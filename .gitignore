@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Environment files
+.env
+**/.env
+.env.local
+**/.env.local
+.env.*.local
+
+# Build outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Generated Prisma client
+backend/src/generated/
+
+# Capacitor native builds & IDE artifacts
+frontend/android/app/build/
+frontend/android/.gradle/
+frontend/ios/App/Pods/
+frontend/.capacitor/
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# All environment variants
+**/.env.*
+!**/.env.example

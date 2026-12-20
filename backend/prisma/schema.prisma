@@ -1,0 +1,355 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountRole {
+  ORCHARD_MANAGER
+}
+
+enum CropType {
+  CITRUS
+  MANGO
+  CRYSTAL_GUAVA
+  OTHER
+}
+
+enum InventoryCategory {
+  FERTILIZER
+  PESTICIDE
+  PLANT_CARE
+}
+
+enum MovementType {
+  IN
+  OUT_REALIZATION
+  ADJUSTMENT
+}
+
+enum VerificationStatus {
+  VERIFIED
+  PENDING_REVIEW
+  SIMULATION_ONLY
+}
+
+enum WorkType {
+  FERTILIZATION
+  SPRAYING
+  INSPECTION
+  PRUNING
+  OTHER_CARE
+}
+
+enum WorkScheduleStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
+enum ApprovalDecision {
+  APPROVED
+  MODIFIED
+  REJECTED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  TOOL
+  SYSTEM
+}
+
+model UserProfile {
+  id          String      @id @db.Uuid
+  email       String      @unique
+  fullName    String
+  phone       String?
+  role        AccountRole @default(ORCHARD_MANAGER)
+  avatarUrl   String?
+  preferences Json?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  orchards          Orchard[]
+  blocks            Block[]
+  inventoryItems    InventoryItem[]
+  stockMovements    StockMovement[]
+  doseRules         DoseRule[]
+  detections        Detection[]
+  workSchedules     WorkSchedule[]
+  approvals         Approval[]
+  workRealizations  WorkRealization[]
+  reports           Report[]
+  aiConversations   AIConversation[]
+  auditLogs         AuditLog[]
+}
+
+model Orchard {
+  id             String   @id @default(uuid()) @db.Uuid
+  ownerId        String   @db.Uuid
+  name           String
+  location       String
+  latitude       Float?
+  longitude      Float?
+  totalAreaHa    Float?
+  primaryCrop    CropType @default(CITRUS)
+  conditionNotes String?
+  isSimulation   Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  owner  UserProfile @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  blocks Block[]
+
+  @@index([ownerId])
+  @@index([ownerId, isSimulation])
+}
+
+model Block {
+  id             String    @id @default(uuid()) @db.Uuid
+  orchardId      String    @db.Uuid
+  ownerId        String    @db.Uuid
+  name           String
+  areaHa         Float
+  cropType       CropType  @default(CITRUS)
+  plantCount     Int?
+  plantAgeMonths Int?
+  plantedAt      DateTime?
+  latitude       Float?
+  longitude      Float?
+  conditionNotes String?
+  isSimulation   Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  owner         UserProfile    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  orchard       Orchard        @relation(fields: [orchardId], references: [id], onDelete: Cascade)
+  detections    Detection[]
+  workSchedules WorkSchedule[]
+
+  @@index([orchardId])
+  @@index([ownerId])
+  @@index([ownerId, isSimulation])
+}
+
+model InventoryItem {
+  id               String            @id @default(uuid()) @db.Uuid
+  ownerId          String            @db.Uuid
+  productName      String
+  category         InventoryCategory
+  activeIngredient String?
+  currentStock     Float             @default(0)
+  unit             String
+  minimumStock     Float             @default(0)
+  notes            String?
+  isSimulation     Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  owner         UserProfile     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  movements     StockMovement[]
+  workSchedules WorkSchedule[]
+
+  @@index([ownerId])
+  @@index([ownerId, category])
+  @@index([ownerId, isSimulation])
+}
+
+model StockMovement {
+  id             String       @id @default(uuid()) @db.Uuid
+  ownerId        String       @db.Uuid
+  itemId         String       @db.Uuid
+  realizationId  String?      @unique @db.Uuid
+  movementType   MovementType
+  quantityChange Float
+  balanceAfter   Float
+  referenceNote  String?
+  createdAt      DateTime     @default(now())
+
+  owner       UserProfile      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  item        InventoryItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  realization WorkRealization? @relation(fields: [realizationId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId])
+  @@index([itemId])
+}
+
+model DoseRule {
+  id                 String             @id @default(uuid()) @db.Uuid
+  ownerId            String             @db.Uuid
+  targetCrop         CropType
+  targetPestOrDisease String
+  productName        String
+  activeIngredient   String?
+  doseAmount         Float
+  doseUnit           String
+  applicationMethod  String
+  sourceReference    String
+  safetyNotes        String?
+  verificationStatus VerificationStatus @default(PENDING_REVIEW)
+  isSimulation       Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  owner         UserProfile    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  workSchedules WorkSchedule[]
+
+  @@index([ownerId])
+  @@index([ownerId, verificationStatus])
+  @@index([ownerId, isSimulation])
+}
+
+model Detection {
+  id                 String   @id @default(uuid()) @db.Uuid
+  ownerId            String   @db.Uuid
+  blockId            String   @db.Uuid
+  storagePath        String
+  mimeType           String
+  suspectedIssue     String?
+  visualSymptoms     String[]
+  followUpAdvice     String?
+  confidenceScore    Float?
+  confidenceNote     String?
+  rawModelSummary    Json?
+  isSimulation       Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  owner UserProfile @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  block Block       @relation(fields: [blockId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([blockId])
+}
+
+model WorkSchedule {
+  id                String             @id @default(uuid()) @db.Uuid
+  ownerId           String             @db.Uuid
+  blockId           String             @db.Uuid
+  inventoryItemId   String?            @db.Uuid
+  doseRuleId        String?            @db.Uuid
+  title             String
+  workType          WorkType
+  scheduledAt       DateTime
+  plannedQuantity   Float?
+  plannedUnit       String?
+  recommendationReason String?
+  weatherContext    Json?
+  limitations       String?
+  generatedByAi     Boolean            @default(false)
+  status            WorkScheduleStatus @default(DRAFT)
+  isSimulation      Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  owner         UserProfile      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  block         Block            @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem?   @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  doseRule      DoseRule?        @relation(fields: [doseRuleId], references: [id], onDelete: SetNull)
+  approvals     Approval[]
+  realization   WorkRealization?
+
+  @@index([ownerId])
+  @@index([blockId])
+  @@index([status])
+}
+
+model Approval {
+  id             String           @id @default(uuid()) @db.Uuid
+  ownerId        String           @db.Uuid
+  workScheduleId String           @db.Uuid
+  decision       ApprovalDecision
+  decisionNotes  String?
+  snapshotPlan   Json?
+  decidedAt      DateTime         @default(now())
+
+  owner        UserProfile  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  workSchedule WorkSchedule @relation(fields: [workScheduleId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([workScheduleId])
+}
+
+model WorkRealization {
+  id                 String   @id @default(uuid()) @db.Uuid
+  ownerId            String   @db.Uuid
+  workScheduleId     String   @unique @db.Uuid
+  idempotencyKey     String   @unique
+  actualDate         DateTime
+  actualQuantityUsed Float    @default(0)
+  quantityUnit       String?
+  observations       String?
+  notes              String?
+  photoStoragePath   String?
+  createdAt          DateTime @default(now())
+
+  owner         UserProfile    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  workSchedule  WorkSchedule   @relation(fields: [workScheduleId], references: [id], onDelete: Cascade)
+  stockMovement StockMovement?
+
+  @@index([ownerId])
+}
+
+model Report {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerId     String   @db.Uuid
+  title       String
+  periodStart DateTime?
+  periodEnd   DateTime?
+  summaryData Json
+  generatedByAi Boolean @default(false)
+  createdAt   DateTime @default(now())
+
+  owner UserProfile @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+}
+
+model AIConversation {
+  id        String      @id @default(uuid()) @db.Uuid
+  ownerId   String      @db.Uuid
+  title     String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  owner    UserProfile @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  messages AIMessage[]
+
+  @@index([ownerId])
+}
+
+model AIMessage {
+  id             String      @id @default(uuid()) @db.Uuid
+  conversationId String      @db.Uuid
+  role           MessageRole
+  content        String
+  metadata       Json?
+  createdAt      DateTime    @default(now())
+
+  conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  ownerId    String   @db.Uuid
+  actorType  String
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  owner UserProfile @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([entityType, entityId])
+}

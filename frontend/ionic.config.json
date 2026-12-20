@@ -1,0 +1,7 @@
+{
+  "name": "TaniPilot",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "react-vite"
+}

@@ -1,0 +1,96 @@
+/* Ionic Core & Required CSS */
+@import '@ionic/react/css/core.css';
+@import '@ionic/react/css/normalize.css';
+@import '@ionic/react/css/structure.css';
+@import '@ionic/react/css/typography.css';
+
+/* Optional Ionic CSS Utilities */
+@import '@ionic/react/css/padding.css';
+@import '@ionic/react/css/float-elements.css';
+@import '@ionic/react/css/text-alignment.css';
+@import '@ionic/react/css/text-transformation.css';
+@import '@ionic/react/css/flex-utils.css';
+@import '@ionic/react/css/display.css';
+
+/* Tailwind v4 without Preflight so Ionic Web Components stay intact */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+:root {
+  /* TaniPilot Modern Plantation Green Palette */
+  --ion-color-primary: #1b6b3a;
+  --ion-color-primary-rgb: 27, 107, 58;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #185e33;
+  --ion-color-primary-tint: #327a4e;
+
+  --ion-color-secondary: #2e8b57;
+  --ion-color-secondary-rgb: 46, 139, 87;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #287a4d;
+  --ion-color-secondary-tint: #439768;
+
+  --ion-color-tertiary: #d97706;
+  --ion-color-tertiary-rgb: 217, 119, 6;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #bf6905;
+  --ion-color-tertiary-tint: #dd851f;
+
+  --ion-color-success: #16a34a;
+  --ion-color-warning: #ea580c;
+  --ion-color-danger: #dc2626;
+  --ion-color-medium: #64748b;
+  --ion-color-light: #f8faf9;
+
+  --ion-background-color: #f4f7f5;
+  --ion-background-color-rgb: 244, 247, 245;
+  --ion-text-color: #102116;
+  --ion-text-color-rgb: 16, 33, 22;
+  --ion-card-background: #ffffff;
+  --ion-toolbar-background: #ffffff;
+  --ion-toolbar-color: #102116;
+  --ion-item-background: #ffffff;
+  --ion-border-color: #e2e8e4;
+
+  --ion-font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+ion-split-pane {
+  --side-width: 268px;
+  --side-max-width: 268px;
+  --border: 1px solid var(--ion-border-color);
+}
+
+ion-card {
+  border-radius: 16px;
+  border: 1px solid var(--ion-border-color);
+  box-shadow: 0 2px 10px rgba(16, 33, 22, 0.04);
+  margin: 0;
+}
+
+ion-toolbar {
+  --border-color: var(--ion-border-color);
+}
+
+.tp-badge-simulation {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
+.tp-surface-card {
+  background: #ffffff;
+  border: 1px solid var(--ion-border-color);
+  border-radius: 16px;
+}
