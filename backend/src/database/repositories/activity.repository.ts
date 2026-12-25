@@ -9,6 +9,11 @@ import { BLOCK_MESSAGES } from './farm.repository';
 
 export type NewDetection = Omit<Detection, 'id' | 'ownerId' | 'createdAt'>;
 export type NewReport = Omit<Report, 'id' | 'ownerId' | 'createdAt'>;
+export const REPORT_MESSAGES = {
+  notFound: 'Laporan tidak ditemukan.',
+  forbidden: 'Anda tidak memiliki akses ke laporan ini.',
+};
+
 export interface NewAuditLog {
   actorType: string;
   action: string;
@@ -68,6 +73,16 @@ export class ActivityRepository extends BaseRepository {
       summaryData: encodeJson(report.summaryData),
     });
     return report;
+  }
+
+  getReport(ownerId: string, reportId: string): Promise<Report> {
+    return this.getOwned<Report>(COLLECTIONS.reports, ownerId, reportId, REPORT_MESSAGES);
+  }
+
+  /** Terbaru dahulu. Diurutkan di memori agar tidak butuh index komposit (jumlah laporan kecil). */
+  async listReports(ownerId: string): Promise<Report[]> {
+    const reports = await this.list<Report>(this.ownedBy(COLLECTIONS.reports, ownerId));
+    return reports.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
   /** Tulis audit log; bila `tx` diberikan, ikut atomik dengan transaksi pemanggil. */

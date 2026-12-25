@@ -39,6 +39,7 @@ async function main() {
     'deteksi: terbaru': () => activity.listDetections(owner, { limit: 30 }),
     'deteksi: per blok': () => activity.listDetections(owner, { blockId: other, limit: 30 }),
     'deteksi: sejak tanggal': () => activity.listDetections(owner, { since, limit: 20 }),
+    'laporan: daftar': () => activity.listReports(owner),
     'audit: terbaru': () => activity.listAuditLogs(owner, 5),
     'audit: per entitas': () => activity.listAuditLogsForEntity(owner, 'WorkSchedule', other),
     'percakapan: daftar': () => conversations.listConversations(owner, 30),
