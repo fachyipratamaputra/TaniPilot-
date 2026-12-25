@@ -7,18 +7,13 @@ import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { signHs256Jwt } from '../src/common/jwt.util';
 import { SupabaseService, VerifiedSupabaseUser } from '../src/common/supabase.service';
-import { PrismaService } from '../src/database/prisma.service';
+import { clearFirestore } from './emulator';
 
-describe('Tahap 2 CRUD, Ownership & Stock Validation (PostgreSQL tanipilot)', () => {
+describe('Tahap 2 CRUD, Ownership & Stock Validation (Firestore Emulator)', () => {
   let app: INestApplication<App>;
-  let prisma: PrismaService;
 
   const userAId = randomUUID();
   const userBId = randomUUID();
-  const createdOrchardIds: string[] = [];
-  const createdBlockIds: string[] = [];
-  const createdItemIds: string[] = [];
-  const createdRuleIds: string[] = [];
   const tokenA = `test-supabase-valid-a-${userAId}`;
   const tokenB = `test-supabase-valid-b-${userBId}`;
   let localJwtToken: string;
@@ -76,35 +71,12 @@ describe('Tahap 2 CRUD, Ownership & Stock Validation (PostgreSQL tanipilot)', ()
       }),
     );
 
+    await clearFirestore();
     await app.init();
-    prisma = app.get(PrismaService);
   });
 
   afterAll(async () => {
-    if (prisma && prisma.isConnected()) {
-      // Hapus hanya record yang dibuat oleh sesi pengujian ini (berdasarkan ID spesifik)
-      for (const blockId of createdBlockIds) {
-        await prisma.block.delete({ where: { id: blockId } }).catch(() => undefined);
-      }
-      for (const orchardId of createdOrchardIds) {
-        await prisma.orchard.delete({ where: { id: orchardId } }).catch(() => undefined);
-      }
-      for (const itemId of createdItemIds) {
-        await prisma.inventoryItem.delete({ where: { id: itemId } }).catch(() => undefined);
-      }
-      for (const ruleId of createdRuleIds) {
-        await prisma.doseRule.delete({ where: { id: ruleId } }).catch(() => undefined);
-      }
-      for (const testUserId of [userAId, userBId]) {
-        const existing = await prisma.userProfile.findUnique({ where: { id: testUserId } });
-        if (existing) {
-          await prisma.userProfile.delete({ where: { id: testUserId } });
-        }
-      }
-    }
-    if (app) {
-      await app.close();
-    }
+    await app?.close();
   });
 
   it('rejects unauthenticated, invalid, expired, and local JWT_SECRET tokens on protected endpoints', async () => {
@@ -165,7 +137,6 @@ describe('Tahap 2 CRUD, Ownership & Stock Validation (PostgreSQL tanipilot)', ()
 
     const orchardId = createOrchard.body.id as string;
     expect(orchardId).toBeTruthy();
-    createdOrchardIds.push(orchardId);
 
     // Reject invalid orchard/block fields
     await request(app.getHttpServer())
@@ -220,7 +191,6 @@ describe('Tahap 2 CRUD, Ownership & Stock Validation (PostgreSQL tanipilot)', ()
 
     const blockId = createBlock.body.id as string;
     expect(blockId).toBeTruthy();
-    createdBlockIds.push(blockId);
     expect(createBlock.body.plantCount).toBe(400);
 
     // User B cannot read, update, or delete User A's block
@@ -282,7 +252,6 @@ describe('Tahap 2 CRUD, Ownership & Stock Validation (PostgreSQL tanipilot)', ()
       .expect(201);
 
     const itemId = createItem.body.id as string;
-    createdItemIds.push(itemId);
     expect(createItem.body.currentStock).toBe(20);
     expect(createItem.body.isLowStock).toBe(true);
 
@@ -390,7 +359,6 @@ describe('Tahap 2 CRUD, Ownership & Stock Validation (PostgreSQL tanipilot)', ()
       .expect(201);
 
     const ruleId = createVerified.body.id as string;
-    createdRuleIds.push(ruleId);
 
     const verifiedList = await request(app.getHttpServer())
       .get('/api/v1/dose-rules?verifiedOnly=true')

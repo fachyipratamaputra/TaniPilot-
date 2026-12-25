@@ -34,3 +34,9 @@ Thumbs.db
 # All environment variants
 **/.env.*
 !**/.env.example
+
+# Firebase: kredensial dan artefak emulator
+*serviceAccount*.json
+*service-account*.json
+*-firebase-adminsdk-*.json
+.firebase/

@@ -5,13 +5,21 @@ import { CurrentUser } from './common/current-user.decorator';
 import { CITRUS_SIMULATION_PREVIEW } from './common/simulation-data';
 import { AuthenticatedUser, SupabaseAuthGuard } from './common/supabase-auth.guard';
 import { SupabaseService } from './common/supabase.service';
-import { PrismaService } from './database/prisma.service';
+import { FirestoreService } from './database/firestore/firestore.service';
+import { ActivityRepository } from './database/repositories/activity.repository';
+import { FarmRepository } from './database/repositories/farm.repository';
+import { InventoryRepository } from './database/repositories/inventory.repository';
+import { WorkRepository } from './database/repositories/work.repository';
 
 @ApiTags('System')
 @Controller()
 export class AppController {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly firestore: FirestoreService,
+    private readonly farm: FarmRepository,
+    private readonly inventory: InventoryRepository,
+    private readonly work: WorkRepository,
+    private readonly activity: ActivityRepository,
     private readonly supabase: SupabaseService,
     private readonly config: ConfigService,
   ) {}
@@ -29,8 +37,8 @@ export class AppController {
       timestamp: new Date().toISOString(),
       integrations: {
         database: {
-          configured: this.prisma.isConfigured,
-          connected: this.prisma.isConnected(),
+          configured: this.firestore.isConfigured,
+          connected: this.firestore.isConnected(),
         },
         supabase: supabaseStatus,
         auth: {
@@ -58,53 +66,48 @@ export class AppController {
   @Get('dashboard/overview')
   @UseGuards(SupabaseAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Ringkasan dashboard aktual milik pengelola kebun dari PostgreSQL' })
+  @ApiOperation({ summary: 'Ringkasan dashboard aktual milik pengelola kebun' })
   async getDashboardOverview(@CurrentUser() user: AuthenticatedUser) {
-    if (!this.prisma.isConfigured || !this.prisma.isConnected()) {
+    if (!this.firestore.isConfigured || !this.firestore.isConnected()) {
       return {
         dataSource: 'database_not_connected',
         connected: false,
         message:
-          'Database PostgreSQL belum terhubung. Konfigurasikan DATABASE_URL dan jalankan migrasi pada Tahap 2 untuk menampilkan data operasional aktual.',
+          'Database Firestore belum terhubung. Konfigurasikan FIREBASE_PROJECT_ID dan kredensial backend untuk menampilkan data operasional aktual.',
         metrics: null,
       };
     }
 
-    const [orchardCount, blockCount, inventoryItems, pendingApprovalCount, activeScheduleCount, recentDetections, recentAuditLogs] =
+    const [orchardCount, blockCount, items, pendingApprovalCount, activeScheduleCount, recentDetections, recentAuditLogs] =
       await Promise.all([
-        this.prisma.orchard.count({ where: { ownerId: user.id, isSimulation: false } }),
-        this.prisma.block.count({ where: { ownerId: user.id, isSimulation: false } }),
-        this.prisma.inventoryItem.findMany({
-          where: { ownerId: user.id, isSimulation: false },
-          select: { id: true, productName: true, currentStock: true, minimumStock: true, unit: true, category: true },
-        }),
-        this.prisma.workSchedule.count({
-          where: { ownerId: user.id, isSimulation: false, status: { in: ['DRAFT', 'PENDING_APPROVAL'] } },
-        }),
-        this.prisma.workSchedule.count({
-          where: { ownerId: user.id, isSimulation: false, status: 'APPROVED' },
-        }),
-        this.prisma.detection.findMany({
-          where: { ownerId: user.id, isSimulation: false },
-          orderBy: { createdAt: 'desc' },
-          take: 5,
-        }),
-        this.prisma.auditLog.findMany({
-          where: { ownerId: user.id },
-          orderBy: { createdAt: 'desc' },
-          take: 5,
-        }),
+        this.farm.countOrchards(user.id),
+        this.farm.countBlocks(user.id),
+        this.inventory.listItems(user.id),
+        this.work.countSchedules(user.id, ['DRAFT', 'PENDING_APPROVAL']),
+        this.work.countSchedules(user.id, ['APPROVED']),
+        this.activity.listDetections(user.id, { limit: 5 }),
+        this.activity.listAuditLogs(user.id, 5),
       ]);
 
-    const lowStockItems = inventoryItems.filter((item) => item.currentStock <= item.minimumStock);
+    const lowStockItems = items
+      .filter((item) => item.currentStock <= item.minimumStock)
+      .map(({ id, productName, currentStock, minimumStock, unit, category }) => ({
+        id,
+        productName,
+        currentStock,
+        minimumStock,
+        unit,
+        category,
+      }));
 
     return {
+      // Nilai dipertahankan demi kontrak tipe frontend; sumber sebenarnya Firestore.
       dataSource: 'postgresql',
       connected: true,
       metrics: {
         orchardCount,
         blockCount,
-        inventoryCount: inventoryItems.length,
+        inventoryCount: items.length,
         lowStockCount: lowStockItems.length,
         pendingApprovalCount,
         activeScheduleCount,

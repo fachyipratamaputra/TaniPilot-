@@ -10,7 +10,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { CropType, VerificationStatus } from '../../generated/prisma/client';
+import { CropType, VerificationStatus } from '../../common/domain.enums';
 
 export class CreateDoseRuleDto {
   @ApiProperty({ enum: CropType, example: CropType.CITRUS })

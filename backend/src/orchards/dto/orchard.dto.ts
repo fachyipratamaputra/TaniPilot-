@@ -11,7 +11,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { CropType } from '../../generated/prisma/client';
+import { CropType } from '../../common/domain.enums';
 
 export class CreateOrchardDto {
   @ApiProperty({ example: 'Kebun Jeruk Sumber Makmur' })

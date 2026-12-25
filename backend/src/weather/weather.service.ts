@@ -1,10 +1,5 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
-import { PrismaService } from '../database/prisma.service';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { FarmRepository } from '../database/repositories/farm.repository';
 
 export interface WeatherForecastResult {
   available: boolean;
@@ -72,7 +67,7 @@ interface OpenMeteoRawResponse {
 
 @Injectable()
 export class WeatherService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly farm: FarmRepository) {}
 
   async getForecastForOwner(
     ownerId: string,
@@ -85,40 +80,24 @@ export class WeatherService {
     let resolvedBlockId: string | null = null;
 
     if (params.blockId) {
-      const block = await this.prisma.block.findUnique({
-        where: { id: params.blockId },
-        include: { orchard: true },
+      const block = await this.farm.requireBlockWithOrchard(ownerId, params.blockId, {
+        notFound: 'Blok kebun tidak ditemukan.',
+        forbidden: 'Anda tidak memiliki akses ke blok kebun ini.',
       });
-      if (!block) {
-        throw new NotFoundException('Blok kebun tidak ditemukan.');
-      }
-      if (block.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke blok kebun ini.');
-      }
       resolvedBlockId = block.id;
       resolvedOrchardId = block.orchardId;
       locationName = `${block.orchard.name} (${block.name}) — ${block.orchard.location}`;
       latitude = block.latitude ?? block.orchard.latitude ?? null;
       longitude = block.longitude ?? block.orchard.longitude ?? null;
     } else if (params.orchardId) {
-      const orchard = await this.prisma.orchard.findUnique({
-        where: { id: params.orchardId },
-      });
-      if (!orchard) {
-        throw new NotFoundException('Data kebun tidak ditemukan.');
-      }
-      if (orchard.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke kebun ini.');
-      }
+      const orchard = await this.farm.getOrchard(ownerId, params.orchardId);
       resolvedOrchardId = orchard.id;
       locationName = `${orchard.name} — ${orchard.location}`;
       latitude = orchard.latitude ?? null;
       longitude = orchard.longitude ?? null;
     } else {
-      const orchards = await this.prisma.orchard.findMany({
-        where: { ownerId, isSimulation: false },
-        orderBy: { createdAt: 'asc' },
-      });
+      // listOrchards mengurutkan terbaru dahulu; di sini dibutuhkan yang terlama dahulu.
+      const orchards = (await this.farm.listOrchards(ownerId)).reverse();
       const orchardWithCoords = orchards.find(
         (o) => typeof o.latitude === 'number' && typeof o.longitude === 'number',
       );
