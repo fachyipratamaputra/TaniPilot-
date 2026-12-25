@@ -8,13 +8,14 @@ import { AppModule } from '../src/app.module';
 import { FunctionCallingService } from '../src/ai/function-calling.service';
 import { signHs256Jwt } from '../src/common/jwt.util';
 import { SupabaseService, VerifiedSupabaseUser } from '../src/common/supabase.service';
-import { PrismaService } from '../src/database/prisma.service';
-import { VerificationStatus, WorkScheduleStatus, WorkType } from '../src/generated/prisma/client';
+import { VerificationStatus, WorkScheduleStatus, WorkType } from '../src/common/domain.enums';
+import { ActivityRepository } from '../src/database/repositories/activity.repository';
+import { clearFirestore } from './emulator';
 
 describe('Tahap 3 AI Agent, Weather, Storage & Draft Work Plan (Integration)', () => {
   let app: INestApplication<App>;
   let failClosedApp: INestApplication<App>;
-  let prisma: PrismaService;
+  let activity: ActivityRepository;
   let functionCalling: FunctionCallingService;
 
   const userAId = randomUUID();
@@ -36,6 +37,8 @@ describe('Tahap 3 AI Agent, Weather, Storage & Draft Work Plan (Integration)', (
       process.env.JWT_SECRET?.trim() || 'unused-local-secret',
     );
 
+    await clearFirestore();
+
     // 1. Un-overridden AppModule to verify real fail-closed behavior when Supabase keys are missing
     const realModule: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -44,7 +47,7 @@ describe('Tahap 3 AI Agent, Weather, Storage & Draft Work Plan (Integration)', (
     failClosedApp.setGlobalPrefix('api/v1');
     await failClosedApp.init();
 
-    // 2. AppModule with test-only SupabaseService stub (keeps real SupabaseAuthGuard & real PostgreSQL)
+    // 2. AppModule with test-only SupabaseService stub (keeps real SupabaseAuthGuard & real Firestore)
     const testSupabaseUsers: Record<string, VerifiedSupabaseUser> = {
       [tokenA]: {
         id: userAId,
@@ -93,19 +96,11 @@ describe('Tahap 3 AI Agent, Weather, Storage & Draft Work Plan (Integration)', (
     );
 
     await app.init();
-    prisma = app.get(PrismaService);
+    activity = app.get(ActivityRepository);
     functionCalling = app.get(FunctionCallingService);
   });
 
   afterAll(async () => {
-    if (prisma && prisma.isConnected()) {
-      for (const userId of [userAId, userBId]) {
-        const existing = await prisma.userProfile.findUnique({ where: { id: userId } });
-        if (existing) {
-          await prisma.userProfile.delete({ where: { id: userId } });
-        }
-      }
-    }
     if (failClosedApp) {
       await failClosedApp.close();
     }
@@ -194,7 +189,7 @@ describe('Tahap 3 AI Agent, Weather, Storage & Draft Work Plan (Integration)', (
       .expect(403);
   });
 
-  it('executes Stage 3 tools against real PostgreSQL, enforces DRAFT & stock immutability', async () => {
+  it('executes Stage 3 tools against Firestore Emulator, enforces DRAFT & stock immutability', async () => {
     // Prepare isolated records owned by userA
     const orchardRes = await request(app.getHttpServer())
       .post('/api/v1/orchards')
@@ -353,9 +348,11 @@ describe('Tahap 3 AI Agent, Weather, Storage & Draft Work Plan (Integration)', (
     expect(itemAfter.body.currentStock).toBe(100);
 
     // Verify AuditLog was written
-    const auditLogs = await prisma.auditLog.findMany({
-      where: { ownerId: userAId, entityId: draftScheduleId },
-    });
+    const auditLogs = await activity.listAuditLogsForEntity(
+      userAId,
+      'WorkSchedule',
+      draftScheduleId!,
+    );
     expect(auditLogs.length).toBeGreaterThanOrEqual(1);
     expect(auditLogs[0].action).toBe('CREATE_DRAFT_WORK_PLAN');
   });

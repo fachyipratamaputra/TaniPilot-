@@ -1,9 +1,29 @@
 import { Global, Module } from '@nestjs/common';
-import { PrismaService } from './prisma.service';
+import { FirestoreService } from './firestore/firestore.service';
+import { ActivityRepository } from './repositories/activity.repository';
+import { ConversationsRepository } from './repositories/conversations.repository';
+import { DoseRulesRepository } from './repositories/dose-rules.repository';
+import { FarmRepository } from './repositories/farm.repository';
+import { InventoryRepository } from './repositories/inventory.repository';
+import { TaniPilotDataService } from './repositories/tanipilot-data.service';
+import { UsersRepository } from './repositories/users.repository';
+import { WorkRepository } from './repositories/work.repository';
+
+const PROVIDERS = [
+  FirestoreService,
+  UsersRepository,
+  FarmRepository,
+  InventoryRepository,
+  DoseRulesRepository,
+  ActivityRepository,
+  ConversationsRepository,
+  WorkRepository,
+  TaniPilotDataService,
+];
 
 @Global()
 @Module({
-  providers: [PrismaService],
-  exports: [PrismaService],
+  providers: PROVIDERS,
+  exports: PROVIDERS,
 })
 export class DatabaseModule {}

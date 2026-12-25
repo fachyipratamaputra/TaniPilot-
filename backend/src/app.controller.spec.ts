@@ -2,7 +2,11 @@ import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { SupabaseService } from './common/supabase.service';
-import { PrismaService } from './database/prisma.service';
+import { FirestoreService } from './database/firestore/firestore.service';
+import { ActivityRepository } from './database/repositories/activity.repository';
+import { FarmRepository } from './database/repositories/farm.repository';
+import { InventoryRepository } from './database/repositories/inventory.repository';
+import { WorkRepository } from './database/repositories/work.repository';
 import { UsersService } from './users/users.service';
 
 describe('AppController', () => {
@@ -13,12 +17,16 @@ describe('AppController', () => {
       controllers: [AppController],
       providers: [
         {
-          provide: PrismaService,
+          provide: FirestoreService,
           useValue: {
             isConfigured: false,
             isConnected: () => false,
           },
         },
+        { provide: FarmRepository, useValue: {} },
+        { provide: InventoryRepository, useValue: {} },
+        { provide: WorkRepository, useValue: {} },
+        { provide: ActivityRepository, useValue: {} },
         {
           provide: SupabaseService,
           useValue: {

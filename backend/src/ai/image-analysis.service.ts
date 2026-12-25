@@ -1,18 +1,16 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client';
+import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { SupabaseService } from '../common/supabase.service';
-import { PrismaService } from '../database/prisma.service';
+import { ActivityRepository } from '../database/repositories/activity.repository';
+import { FarmRepository } from '../database/repositories/farm.repository';
 import { AgentOrchestratorService } from './agent-orchestrator.service';
 import { GeminiService } from './gemini.service';
 
 const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const BLOCK_ACCESS_MESSAGES = {
+  notFound: 'Blok kebun tidak ditemukan.',
+  forbidden: 'Anda tidak memiliki akses ke blok kebun ini.',
+};
 
 export interface UploadedImageFile {
   mimetype: string;
@@ -24,7 +22,8 @@ export interface UploadedImageFile {
 @Injectable()
 export class ImageAnalysisService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly farm: FarmRepository,
+    private readonly activity: ActivityRepository,
     private readonly supabaseService: SupabaseService,
     private readonly geminiService: GeminiService,
     private readonly orchestrator: AgentOrchestratorService,
@@ -56,16 +55,11 @@ export class ImageAnalysisService {
       );
     }
 
-    const block = await this.prisma.block.findUnique({
-      where: { id: params.blockId },
-      include: { orchard: true },
-    });
-    if (!block) {
-      throw new NotFoundException('Blok kebun tidak ditemukan.');
-    }
-    if (block.ownerId !== ownerId) {
-      throw new ForbiddenException('Anda tidak memiliki akses ke blok kebun ini.');
-    }
+    const block = await this.farm.requireBlockWithOrchard(
+      ownerId,
+      params.blockId,
+      BLOCK_ACCESS_MESSAGES,
+    );
 
     if (!this.geminiService.isConfigured()) {
       throw new ServiceUnavailableException(
@@ -99,9 +93,7 @@ export class ImageAnalysisService {
       throw error;
     }
 
-    const detection = await this.prisma.detection.create({
-      data: {
-        ownerId,
+    const created = await this.activity.createDetection(ownerId, {
         blockId: block.id,
         storagePath: uploadResult.storagePath,
         mimeType,
@@ -117,28 +109,28 @@ export class ImageAnalysisService {
           possibleCauses: analysis.parsed.possibleCauses,
           limitations: analysis.parsed.limitations,
           notes: params.notes?.trim() || null,
-        } as Prisma.InputJsonValue,
-        isSimulation: false,
-      },
-      include: {
-        block: {
-          select: { id: true, name: true, cropType: true, orchardId: true },
         },
-      },
+        isSimulation: false,
     });
+    const detection = {
+      ...created,
+      block: {
+        id: block.id,
+        name: block.name,
+        cropType: block.cropType,
+        orchardId: block.orchardId,
+      },
+    };
 
-    await this.prisma.auditLog.create({
-      data: {
-        ownerId,
-        actorType: 'AI_AGENT',
-        action: 'PLANT_IMAGE_DETECTION',
-        entityType: 'Detection',
-        entityId: detection.id,
-        details: {
-          blockId: block.id,
-          storagePath: uploadResult.storagePath,
-          model: analysis.model,
-        } as Prisma.InputJsonValue,
+    await this.activity.appendAuditLog(ownerId, {
+      actorType: 'AI_AGENT',
+      action: 'PLANT_IMAGE_DETECTION',
+      entityType: 'Detection',
+      entityId: detection.id,
+      details: {
+        blockId: block.id,
+        storagePath: uploadResult.storagePath,
+        model: analysis.model,
       },
     });
 
@@ -158,34 +150,29 @@ export class ImageAnalysisService {
 
   async listDetections(ownerId: string, blockId?: string) {
     if (blockId) {
-      const block = await this.prisma.block.findUnique({
-        where: { id: blockId },
-        select: { id: true, ownerId: true },
-      });
-      if (!block) throw new NotFoundException('Blok kebun tidak ditemukan.');
-      if (block.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke blok kebun ini.');
-      }
+      await this.farm.getBlock(ownerId, blockId, BLOCK_ACCESS_MESSAGES);
     }
 
-    const detections = await this.prisma.detection.findMany({
-      where: {
-        ownerId,
-        isSimulation: false,
-        ...(blockId ? { blockId } : {}),
-      },
-      include: {
-        block: {
-          select: {
-            id: true,
-            name: true,
-            cropType: true,
-            orchard: { select: { id: true, name: true } },
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 30,
+    const found = await this.activity.listDetections(ownerId, { blockId, limit: 30 });
+    const blocks = await this.farm.getBlocksByIds(ownerId, found.map((d) => d.blockId));
+    const orchards = await this.farm.getOrchardsByIds(
+      ownerId,
+      [...blocks.values()].map((b) => b.orchardId),
+    );
+    const detections = found.map((det) => {
+      const block = blocks.get(det.blockId);
+      const orchard = block ? orchards.get(block.orchardId) : undefined;
+      return {
+        ...det,
+        block: block
+          ? {
+              id: block.id,
+              name: block.name,
+              cropType: block.cropType,
+              orchard: orchard ? { id: orchard.id, name: orchard.name } : null,
+            }
+          : null,
+      };
     });
 
     return Promise.all(

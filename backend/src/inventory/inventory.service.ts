@@ -1,11 +1,6 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { InventoryCategory } from '../generated/prisma/client';
-import { PrismaService } from '../database/prisma.service';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import type { InventoryCategory } from '../common/domain.enums';
+import { InventoryRepository } from '../database/repositories/inventory.repository';
 import {
   CreateInventoryItemDto,
   CreateStockMovementDto,
@@ -21,116 +16,70 @@ function enrichItem<T extends { currentStock: number; minimumStock: number }>(it
 
 @Injectable()
 export class InventoryService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly inventory: InventoryRepository) {}
 
   async findAllByOwner(ownerId: string, category?: InventoryCategory, lowStockOnly?: boolean) {
-    const items = await this.prisma.inventoryItem.findMany({
-      where: {
-        ownerId,
-        isSimulation: false,
-        ...(category ? { category } : {}),
-      },
-      orderBy: [{ productName: 'asc' }],
-    });
-
+    const items = await this.inventory.listItems(ownerId, category);
     const enriched = items.map(enrichItem);
     return lowStockOnly ? enriched.filter((item) => item.isLowStock) : enriched;
   }
 
   async create(ownerId: string, dto: CreateInventoryItemDto) {
-    const initialStock = dto.initialStock ?? 0;
-
-    return this.prisma.$transaction(async (tx) => {
-      const created = await tx.inventoryItem.create({
-        data: {
-          ownerId,
-          productName: dto.productName.trim(),
-          category: dto.category,
-          activeIngredient: dto.activeIngredient?.trim() || null,
-          currentStock: initialStock,
-          unit: dto.unit.trim(),
-          minimumStock: dto.minimumStock,
-          notes: dto.notes?.trim() || null,
-          isSimulation: false,
-        },
-      });
-
-      if (initialStock > 0) {
-        await tx.stockMovement.create({
-          data: {
-            ownerId,
-            itemId: created.id,
-            movementType: 'IN',
-            quantityChange: initialStock,
-            balanceAfter: initialStock,
-            referenceNote: 'Stok awal saat pendaftaran produk',
-          },
-        });
-      }
-
-      return enrichItem(created);
+    const created = await this.inventory.createItem(ownerId, {
+      productName: dto.productName.trim(),
+      category: dto.category,
+      activeIngredient: dto.activeIngredient?.trim() || null,
+      currentStock: dto.initialStock ?? 0,
+      unit: dto.unit.trim(),
+      minimumStock: dto.minimumStock,
+      notes: dto.notes?.trim() || null,
+      isSimulation: false,
     });
+    return enrichItem(created);
   }
 
   async findOneOwned(ownerId: string, id: string) {
-    const item = await this.prisma.inventoryItem.findUnique({
-      where: { id },
-      include: {
-        movements: {
-          orderBy: { createdAt: 'desc' },
-          take: 50,
-        },
-      },
-    });
-
-    if (!item) {
-      throw new NotFoundException('Produk stok tidak ditemukan.');
-    }
-
-    if (item.ownerId !== ownerId) {
-      throw new ForbiddenException('Anda tidak memiliki akses ke data stok ini.');
-    }
-
-    return enrichItem(item);
+    const item = await this.inventory.getItem(ownerId, id);
+    const movements = await this.inventory.listMovements(ownerId, { itemId: item.id, limit: 50 });
+    return enrichItem({ ...item, movements });
   }
 
   async update(ownerId: string, id: string, dto: UpdateInventoryItemDto) {
-    await this.findOneOwned(ownerId, id);
-
-    const updated = await this.prisma.inventoryItem.update({
-      where: { id },
-      data: {
-        ...(dto.productName !== undefined ? { productName: dto.productName.trim() } : {}),
-        ...(dto.category !== undefined ? { category: dto.category } : {}),
-        ...(dto.activeIngredient !== undefined
-          ? { activeIngredient: dto.activeIngredient.trim() || null }
-          : {}),
-        ...(dto.unit !== undefined ? { unit: dto.unit.trim() } : {}),
-        ...(dto.minimumStock !== undefined ? { minimumStock: dto.minimumStock } : {}),
-        ...(dto.notes !== undefined ? { notes: dto.notes.trim() || null } : {}),
-      },
+    const updated = await this.inventory.updateItem(ownerId, id, {
+      productName: dto.productName?.trim(),
+      category: dto.category,
+      activeIngredient:
+        dto.activeIngredient === undefined ? undefined : dto.activeIngredient.trim() || null,
+      unit: dto.unit?.trim(),
+      minimumStock: dto.minimumStock,
+      notes: dto.notes === undefined ? undefined : dto.notes.trim() || null,
     });
-
     return enrichItem(updated);
   }
 
   async listMovements(ownerId: string, itemId?: string) {
     if (itemId) {
-      await this.findOneOwned(ownerId, itemId);
+      await this.inventory.getItem(ownerId, itemId);
     }
 
-    return this.prisma.stockMovement.findMany({
-      where: {
-        ownerId,
-        ...(itemId ? { itemId } : {}),
-      },
-      include: {
-        item: {
-          select: { id: true, productName: true, unit: true, category: true },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
+    const movements = await this.inventory.listMovements(ownerId, { itemId, limit: 100 });
+    const items = await this.inventory.getItemsByIds(
+      ownerId,
+      movements.map((m) => m.itemId),
+    );
+    return movements.map((movement) => {
+      const item = items.get(movement.itemId);
+      return {
+        ...movement,
+        item: item
+          ? {
+              id: item.id,
+              productName: item.productName,
+              unit: item.unit,
+              category: item.category,
+            }
+          : null,
+      };
     });
   }
 
@@ -143,42 +92,12 @@ export class InventoryService {
       throw new BadRequestException('Barang masuk (IN) harus bernilai lebih dari 0.');
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const item = await tx.inventoryItem.findUnique({ where: { id: dto.itemId } });
-      if (!item) {
-        throw new NotFoundException('Produk stok tidak ditemukan.');
-      }
-      if (item.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke produk stok ini.');
-      }
-
-      const balanceAfter = item.currentStock + dto.quantityChange;
-      if (balanceAfter < 0) {
-        throw new BadRequestException(
-          `Mutasi ditolak: stok aktual (${item.currentStock} ${item.unit}) tidak mencukupi untuk pengurangan (${Math.abs(dto.quantityChange)} ${item.unit}).`,
-        );
-      }
-
-      const updatedItem = await tx.inventoryItem.update({
-        where: { id: item.id },
-        data: { currentStock: balanceAfter },
-      });
-
-      const movement = await tx.stockMovement.create({
-        data: {
-          ownerId,
-          itemId: item.id,
-          movementType: dto.movementType,
-          quantityChange: dto.quantityChange,
-          balanceAfter,
-          referenceNote: dto.referenceNote?.trim() || null,
-        },
-      });
-
-      return {
-        item: enrichItem(updatedItem),
-        movement,
-      };
+    const { item, movement } = await this.inventory.applyMovement(ownerId, {
+      itemId: dto.itemId,
+      movementType: dto.movementType,
+      quantityChange: dto.quantityChange,
+      referenceNote: dto.referenceNote?.trim() || null,
     });
+    return { item: enrichItem(item), movement };
   }
 }

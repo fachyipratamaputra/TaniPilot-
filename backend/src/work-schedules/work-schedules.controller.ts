@@ -1,25 +1,31 @@
 import {
   Controller,
-  ForbiddenException,
   Get,
-  NotFoundException,
   ParseEnumPipe,
   ParseUUIDPipe,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { WorkScheduleStatus } from '../generated/prisma/client';
+import { WorkScheduleStatus } from '../common/domain.enums';
 import { CurrentUser } from '../common/current-user.decorator';
 import { AuthenticatedUser, SupabaseAuthGuard } from '../common/supabase-auth.guard';
-import { PrismaService } from '../database/prisma.service';
+import { DoseRulesRepository } from '../database/repositories/dose-rules.repository';
+import { FarmRepository } from '../database/repositories/farm.repository';
+import { InventoryRepository } from '../database/repositories/inventory.repository';
+import { WorkRepository } from '../database/repositories/work.repository';
 
 @ApiTags('Work Schedules')
 @ApiBearerAuth()
 @UseGuards(SupabaseAuthGuard)
 @Controller('work-schedules')
 export class WorkSchedulesController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly work: WorkRepository,
+    private readonly farm: FarmRepository,
+    private readonly inventory: InventoryRepository,
+    private readonly doseRules: DoseRulesRepository,
+  ) {}
 
   @Get()
   @ApiQuery({ name: 'blockId', required: false, type: String })
@@ -35,38 +41,49 @@ export class WorkSchedulesController {
     status?: WorkScheduleStatus,
   ) {
     if (blockId) {
-      const block = await this.prisma.block.findUnique({
-        where: { id: blockId },
-        select: { id: true, ownerId: true },
+      await this.farm.getBlock(user.id, blockId, {
+        notFound: 'Blok kebun tidak ditemukan.',
+        forbidden: 'Anda tidak memiliki akses ke blok kebun ini.',
       });
-      if (!block) throw new NotFoundException('Blok kebun tidak ditemukan.');
-      if (block.ownerId !== user.id) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke blok kebun ini.');
-      }
     }
 
-    return this.prisma.workSchedule.findMany({
-      where: {
-        ownerId: user.id,
-        isSimulation: false,
-        ...(blockId ? { blockId } : {}),
-        ...(status ? { status } : {}),
-      },
-      include: {
-        block: { select: { id: true, name: true, cropType: true } },
-        inventoryItem: { select: { id: true, productName: true, currentStock: true, unit: true } },
-        doseRule: {
-          select: {
-            id: true,
-            productName: true,
-            doseAmount: true,
-            doseUnit: true,
-            verificationStatus: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 30,
+    const schedules = await this.work.listSchedules(user.id, {
+      blockId,
+      status,
+      orderBy: 'createdAt_desc',
+      limit: 30,
+    });
+    const [blocks, items, rules] = await Promise.all([
+      this.farm.getBlocksByIds(user.id, schedules.map((s) => s.blockId)),
+      this.inventory.getItemsByIds(user.id, schedules.map((s) => s.inventoryItemId)),
+      this.doseRules.getRulesByIds(user.id, schedules.map((s) => s.doseRuleId)),
+    ]);
+
+    return schedules.map((schedule) => {
+      const block = blocks.get(schedule.blockId);
+      const item = items.get(schedule.inventoryItemId ?? '');
+      const rule = rules.get(schedule.doseRuleId ?? '');
+      return {
+        ...schedule,
+        block: block ? { id: block.id, name: block.name, cropType: block.cropType } : null,
+        inventoryItem: item
+          ? {
+              id: item.id,
+              productName: item.productName,
+              currentStock: item.currentStock,
+              unit: item.unit,
+            }
+          : null,
+        doseRule: rule
+          ? {
+              id: rule.id,
+              productName: rule.productName,
+              doseAmount: rule.doseAmount,
+              doseUnit: rule.doseUnit,
+              verificationStatus: rule.verificationStatus,
+            }
+          : null,
+      };
     });
   }
 }
