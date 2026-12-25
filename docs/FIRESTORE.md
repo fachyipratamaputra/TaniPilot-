@@ -10,13 +10,27 @@ Supabase Auth dan Supabase Storage tidak berubah. Prisma/PostgreSQL tidak lagi d
 |---|---|
 | Project | `tanipilot-ba9d7`, database `(default)` |
 | Rules dan indexes | sudah dideploy; 16 index komposit `READY` |
-| Query baca di live (`npm run firebase:check-queries`) | 27 lulus (pemilik acak, hasil kosong) |
+| Query baca di live (`npm run firebase:check-queries`) | 28 lulus (pemilik acak, hasil kosong) |
 | Akses baca client tanpa login di live | ditolak (403) pada semua collection |
 | Penulisan ke live, impor data, cutover | **belum dilakukan** |
 | Migrasi data PostgreSQL asli | **belum diuji** (server lama tidak berjalan); baru diuji dengan data contoh |
 | Frontend terhadap backend baru | **belum diuji** |
 
 ## 1. Konfigurasi
+
+### Membuat project Firebase dan Firestore
+
+Project tim (`tanipilot-ba9d7`) sudah jadi, jadi langkah ini hanya untuk project baru.
+
+1. Buka <https://console.firebase.google.com> → **Create a project**. Google Analytics tidak diperlukan.
+2. Di menu project, buka **Firestore Database** → **Create database**.
+3. Pilih edisi **Standard**, database ID `(default)`, lalu lokasi terdekat (misalnya
+   `asia-southeast2`, Jakarta). **Lokasi tidak bisa diubah setelah dibuat.**
+4. Pilih **production mode** (akses client ditolak).
+5. Deploy rules dan indexes dari repo (bagian 6), dengan `--project` diisi Project ID baru.
+6. Buat service account key (di bawah).
+
+### Variabel lingkungan
 
 Isi `backend/.env`:
 
@@ -146,6 +160,9 @@ Tipe entitas ada di `database/firestore/entities.ts`; tanggal berupa `Date`.
 | `listApprovals(ownerId, scheduleId)` | `Approval[]` terbaru dahulu |
 | `confirmRealization(ownerId, RealizationInput)` | `{ realization, stockMovement \| null, replayed }` |
 | `getRealization(ownerId, scheduleId)` | `WorkRealization \| null` |
+| `saveReport(ownerId, NewReport)` | `Report` |
+| `getReport(ownerId, reportId)` | `Report` |
+| `listReports(ownerId)` | `Report[]` terbaru dahulu |
 | `appendAuditLog(ownerId, { actorType, action, entityType, entityId?, details? })` | `AuditLog` |
 | `listAuditLogs(ownerId, limit = 20)` | `AuditLog[]` terbaru dahulu |
 | `createConversation(ownerId, title)` | `AiConversation` |
@@ -159,6 +176,7 @@ NewDraft = {
   inventoryItemId?, doseRuleId?, plannedQuantity?, plannedUnit?,
   recommendationReason?, weatherContext?, limitations?, generatedByAi?
 }
+NewReport = { title, periodStart: Date | null, periodEnd: Date | null, summaryData, generatedByAi }
 NewApproval = {
   workScheduleId, decision: 'APPROVED' | 'MODIFIED' | 'REJECTED',
   decisionNotes?, snapshotPlan?,

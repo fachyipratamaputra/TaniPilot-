@@ -319,6 +319,25 @@ describe('Kontrak data Firestore: relasi, approval, realisasi, audit', () => {
     );
   });
 
+  it('laporan: simpan, baca, urutan terbaru dahulu, dan tertutup untuk pengguna lain', async () => {
+    const report = (title: string) => ({
+      title,
+      periodStart: new Date('2026-12-01T00:00:00.000Z'),
+      periodEnd: null,
+      summaryData: { total: 1.25, baris: [[1, 2]] },
+      generatedByAi: false,
+    });
+    const first = await data.saveReport(ownerA, report('Pertama'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const second = await data.saveReport(ownerA, report('Kedua'));
+
+    await expect(data.getReport(ownerA, first.id)).resolves.toEqual(first);
+    expect((await data.listReports(ownerA)).map((r) => r.id)).toEqual([second.id, first.id]);
+    expect(await data.listReports(ownerB)).toEqual([]);
+    await expect(data.getReport(ownerB, first.id)).rejects.toThrow(ForbiddenException);
+    await expect(data.getReport(ownerA, randomUUID())).rejects.toThrow(NotFoundException);
+  });
+
   it('Security Rules menolak akses langsung dari client', async () => {
     const base = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/demo-tanipilot/databases/(default)/documents`;
     expect((await fetch(`${base}/users/${ownerA}`)).status).toBe(403);

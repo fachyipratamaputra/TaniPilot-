@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { CropType, InventoryCategory, MessageRole } from '../../common/domain.enums';
-import { ActivityRepository, NewAuditLog } from './activity.repository';
+import { ActivityRepository, NewAuditLog, NewReport } from './activity.repository';
 import { ConversationsRepository } from './conversations.repository';
 import { DoseRulesRepository } from './dose-rules.repository';
 import { FarmRepository } from './farm.repository';
@@ -69,6 +69,17 @@ export class TaniPilotDataService {
   }
   getRealization(ownerId: string, scheduleId: string) {
     return this.work.getRealization(ownerId, scheduleId);
+  }
+
+  // Laporan
+  saveReport(ownerId: string, report: NewReport) {
+    return this.activity.createReport(ownerId, report);
+  }
+  getReport(ownerId: string, reportId: string) {
+    return this.activity.getReport(ownerId, reportId);
+  }
+  listReports(ownerId: string) {
+    return this.activity.listReports(ownerId);
   }
 
   // Audit log
