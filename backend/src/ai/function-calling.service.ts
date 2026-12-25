@@ -1,19 +1,17 @@
 import { FunctionDeclaration, Type } from '@google/genai';
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   CropType,
   InventoryCategory,
-  Prisma,
-  VerificationStatus,
   WorkScheduleStatus,
   WorkType,
-} from '../generated/prisma/client';
-import { PrismaService } from '../database/prisma.service';
+} from '../common/domain.enums';
+import { ActivityRepository } from '../database/repositories/activity.repository';
+import { DoseRulesRepository } from '../database/repositories/dose-rules.repository';
+import { compareText, FarmRepository } from '../database/repositories/farm.repository';
+import { InventoryRepository } from '../database/repositories/inventory.repository';
+import { WorkRepository } from '../database/repositories/work.repository';
+import type { WorkSchedule } from '../database/firestore/entities';
 import { WeatherService } from '../weather/weather.service';
 
 export const ALLOWED_AI_TOOLS = [
@@ -87,7 +85,11 @@ function assertOptionalEnum<T extends string>(
 @Injectable()
 export class FunctionCallingService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly farm: FarmRepository,
+    private readonly inventory: InventoryRepository,
+    private readonly doseRules: DoseRulesRepository,
+    private readonly work: WorkRepository,
+    private readonly activity: ActivityRepository,
     private readonly weatherService: WeatherService,
   ) {}
 
@@ -358,39 +360,31 @@ export class FunctionCallingService {
   private async handleGetOrchardData(ownerId: string, args: Record<string, unknown>) {
     const orchardId = assertOptionalUuid(args.orchardId, 'orchardId');
     if (orchardId) {
-      const orchard = await this.prisma.orchard.findUnique({
-        where: { id: orchardId },
-        include: {
-          blocks: {
-            where: { isSimulation: false },
-            orderBy: { name: 'asc' },
-          },
-        },
+      const orchard = await this.farm.getOrchard(ownerId, orchardId, {
+        notFound: 'Kebun tidak ditemukan.',
+        forbidden: 'Anda tidak memiliki akses ke kebun ini.',
       });
-      if (!orchard) throw new NotFoundException('Kebun tidak ditemukan.');
-      if (orchard.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke kebun ini.');
-      }
-      return { orchard };
+      const blocks = await this.farm.listBlocks(ownerId, orchard.id);
+      return { orchard: { ...orchard, blocks: blocks.sort((a, b) => compareText(a.name, b.name)) } };
     }
 
-    const orchards = await this.prisma.orchard.findMany({
-      where: { ownerId, isSimulation: false },
-      include: {
-        blocks: {
-          where: { isSimulation: false },
-          select: {
-            id: true,
-            name: true,
-            areaHa: true,
-            cropType: true,
-            plantCount: true,
-            plantAgeMonths: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const [ownedOrchards, allBlocks] = await Promise.all([
+      this.farm.listOrchards(ownerId),
+      this.farm.listBlocks(ownerId),
+    ]);
+    const orchards = ownedOrchards.map((orchard) => ({
+      ...orchard,
+      blocks: allBlocks
+        .filter((b) => b.orchardId === orchard.id)
+        .map((b) => ({
+          id: b.id,
+          name: b.name,
+          areaHa: b.areaHa,
+          cropType: b.cropType,
+          plantCount: b.plantCount,
+          plantAgeMonths: b.plantAgeMonths,
+        })),
+    }));
     return { count: orchards.length, orchards };
   }
 
@@ -399,52 +393,42 @@ export class FunctionCallingService {
     const orchardId = assertOptionalUuid(args.orchardId, 'orchardId');
 
     if (blockId) {
-      const block = await this.prisma.block.findUnique({
-        where: { id: blockId },
-        include: {
-          orchard: {
-            select: {
-              id: true,
-              name: true,
-              location: true,
-              latitude: true,
-              longitude: true,
-              primaryCrop: true,
-            },
-          },
-        },
+      const { orchard, ...block } = await this.farm.requireBlockWithOrchard(ownerId, blockId, {
+        notFound: 'Blok tidak ditemukan.',
+        forbidden: 'Anda tidak memiliki akses ke blok ini.',
       });
-      if (!block) throw new NotFoundException('Blok tidak ditemukan.');
-      if (block.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke blok ini.');
-      }
-      return { block };
+      const { id, name, location, latitude, longitude, primaryCrop } = orchard;
+      return {
+        block: { ...block, orchard: { id, name, location, latitude, longitude, primaryCrop } },
+      };
     }
 
     if (orchardId) {
-      const orchard = await this.prisma.orchard.findUnique({
-        where: { id: orchardId },
-        select: { id: true, ownerId: true },
+      await this.farm.getOrchard(ownerId, orchardId, {
+        notFound: 'Kebun induk tidak ditemukan.',
+        forbidden: 'Anda tidak memiliki akses ke kebun ini.',
       });
-      if (!orchard) throw new NotFoundException('Kebun induk tidak ditemukan.');
-      if (orchard.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke kebun ini.');
-      }
     }
 
-    const blocks = await this.prisma.block.findMany({
-      where: {
-        ownerId,
-        isSimulation: false,
-        ...(orchardId ? { orchardId } : {}),
-      },
-      include: {
-        orchard: {
-          select: { id: true, name: true, location: true, latitude: true, longitude: true },
-        },
-      },
-      orderBy: { name: 'asc' },
-    });
+    const found = await this.farm.listBlocks(ownerId, orchardId);
+    const orchards = await this.farm.getOrchardsByIds(ownerId, found.map((b) => b.orchardId));
+    const blocks = found
+      .sort((a, b) => compareText(a.name, b.name))
+      .map((block) => {
+        const o = orchards.get(block.orchardId);
+        return {
+          ...block,
+          orchard: o
+            ? {
+                id: o.id,
+                name: o.name,
+                location: o.location,
+                latitude: o.latitude,
+                longitude: o.longitude,
+              }
+            : null,
+        };
+      });
     return { count: blocks.length, blocks };
   }
 
@@ -453,27 +437,20 @@ export class FunctionCallingService {
     const limit = assertOptionalLimit(args.limit, 5, 20);
 
     if (blockId) {
-      const block = await this.prisma.block.findUnique({
-        where: { id: blockId },
-        select: { id: true, ownerId: true },
+      await this.farm.getBlock(ownerId, blockId, {
+        notFound: 'Blok tidak ditemukan.',
+        forbidden: 'Anda tidak memiliki akses ke blok ini.',
       });
-      if (!block) throw new NotFoundException('Blok tidak ditemukan.');
-      if (block.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke blok ini.');
-      }
     }
 
-    const detections = await this.prisma.detection.findMany({
-      where: {
-        ownerId,
-        isSimulation: false,
-        ...(blockId ? { blockId } : {}),
-      },
-      include: {
-        block: { select: { id: true, name: true, cropType: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: limit,
+    const found = await this.activity.listDetections(ownerId, { blockId, limit });
+    const blocks = await this.farm.getBlocksByIds(ownerId, found.map((d) => d.blockId));
+    const detections = found.map((detection) => {
+      const block = blocks.get(detection.blockId);
+      return {
+        ...detection,
+        block: block ? { id: block.id, name: block.name, cropType: block.cropType } : null,
+      };
     });
 
     return {
@@ -497,14 +474,7 @@ export class FunctionCallingService {
     );
     const lowStockOnly = args.lowStockOnly === true;
 
-    const items = await this.prisma.inventoryItem.findMany({
-      where: {
-        ownerId,
-        isSimulation: false,
-        ...(category ? { category } : {}),
-      },
-      orderBy: { productName: 'asc' },
-    });
+    const items = await this.inventory.listItems(ownerId, category);
 
     const mapped = items.map((item) => ({
       id: item.id,
@@ -530,15 +500,9 @@ export class FunctionCallingService {
     const targetCrop = assertOptionalEnum(args.targetCrop, Object.values(CropType), 'targetCrop');
     const search = typeof args.search === 'string' ? args.search.trim().toLowerCase() : '';
 
-    const rules = await this.prisma.doseRule.findMany({
-      where: {
-        ownerId,
-        verificationStatus: VerificationStatus.VERIFIED,
-        isSimulation: false,
-        ...(targetCrop ? { targetCrop } : {}),
-      },
-      orderBy: { updatedAt: 'desc' },
-    });
+    const rules = (
+      await this.doseRules.listRules(ownerId, { targetCrop, verifiedOnly: true })
+    ).sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 
     const filtered = search
       ? rules.filter(
@@ -602,47 +566,9 @@ export class FunctionCallingService {
         ? args.limitations.trim().slice(0, 2000)
         : null;
 
-    // Ownership checks
-    const block = await this.prisma.block.findUnique({
-      where: { id: blockId },
-      include: { orchard: true },
-    });
-    if (!block) {
-      throw new NotFoundException('Blok kebun sasaran tidak ditemukan.');
-    }
-    if (block.ownerId !== ownerId) {
-      throw new ForbiddenException('Anda tidak memiliki akses ke blok kebun ini.');
-    }
-
-    if (inventoryItemId) {
-      const item = await this.prisma.inventoryItem.findUnique({
-        where: { id: inventoryItemId },
-        select: { id: true, ownerId: true },
-      });
-      if (!item) throw new NotFoundException('Produk stok yang dirujuk tidak ditemukan.');
-      if (item.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke produk stok ini.');
-      }
-    }
-
-    if (doseRuleId) {
-      const rule = await this.prisma.doseRule.findUnique({
-        where: { id: doseRuleId },
-        select: { id: true, ownerId: true, verificationStatus: true, isSimulation: true },
-      });
-      if (!rule) throw new NotFoundException('Aturan dosis yang dirujuk tidak ditemukan.');
-      if (rule.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke aturan dosis ini.');
-      }
-      if (rule.isSimulation || rule.verificationStatus !== VerificationStatus.VERIFIED) {
-        throw new BadRequestException(
-          'Draft rencana kerja tidak boleh memakai aturan dosis simulasi atau yang belum terverifikasi.',
-        );
-      }
-    }
-
-    // Fetch current weather context if coordinates exist (without inventing location)
-    let weatherContext: Prisma.InputJsonValue | undefined;
+    // Fetch current weather context if coordinates exist (without inventing location).
+    // Kepemilikan blok/stok/aturan dosis divalidasi ulang secara atomik di saveDraft.
+    let weatherContext: unknown = null;
     try {
       const forecast = await this.weatherService.getForecastForOwner(ownerId, { blockId });
       if (forecast.available && forecast.current) {
@@ -651,18 +577,18 @@ export class FunctionCallingService {
           fetchedAt: forecast.fetchedAt,
           current: forecast.current,
           nextDays: forecast.daily.slice(0, 3),
-        } as Prisma.InputJsonValue;
+        };
       }
     } catch {
-      weatherContext = undefined;
+      weatherContext = null;
     }
 
-    const created = await this.prisma.workSchedule.create({
-      data: {
-        ownerId,
+    const schedule = await this.work.saveDraft(
+      ownerId,
+      {
         blockId,
-        inventoryItemId: inventoryItemId ?? null,
-        doseRuleId: doseRuleId ?? null,
+        inventoryItemId,
+        doseRuleId,
         title,
         workType,
         scheduledAt,
@@ -672,47 +598,50 @@ export class FunctionCallingService {
         weatherContext,
         limitations,
         generatedByAi: true,
-        status: WorkScheduleStatus.DRAFT,
-        isSimulation: false,
       },
-      include: {
-        block: { select: { id: true, name: true, cropType: true } },
-        inventoryItem: {
-          select: { id: true, productName: true, currentStock: true, unit: true },
-        },
-        doseRule: {
-          select: {
-            id: true,
-            productName: true,
-            doseAmount: true,
-            doseUnit: true,
-            verificationStatus: true,
-          },
-        },
-      },
-    });
-
-    await this.prisma.auditLog.create({
-      data: {
-        ownerId,
-        actorType: 'AI_AGENT',
-        action: 'CREATE_DRAFT_WORK_PLAN',
-        entityType: 'WorkSchedule',
-        entityId: created.id,
-        details: {
-          status: created.status,
-          blockId: created.blockId,
-          workType: created.workType,
-          note: 'Dibuat sebagai DRAFT oleh AI Agent; stok belum dikurangi dan jadwal belum aktif.',
-        } as Prisma.InputJsonValue,
-      },
-    });
+      'AI_AGENT',
+    );
+    const [createdDraft] = await this.attachScheduleRelations(ownerId, [schedule]);
 
     return {
-      createdDraft: created,
+      createdDraft,
       notice:
         'Draft rencana pekerjaan tersimpan dengan status DRAFT. Belum aktif dan belum mengurangi stok hingga disetujui pengelola pada Tahap 4.',
     };
+  }
+
+  private async attachScheduleRelations(ownerId: string, schedules: WorkSchedule[]) {
+    const [blocks, items, rules] = await Promise.all([
+      this.farm.getBlocksByIds(ownerId, schedules.map((s) => s.blockId)),
+      this.inventory.getItemsByIds(ownerId, schedules.map((s) => s.inventoryItemId)),
+      this.doseRules.getRulesByIds(ownerId, schedules.map((s) => s.doseRuleId)),
+    ]);
+    return schedules.map((schedule) => {
+      const block = blocks.get(schedule.blockId);
+      const item = items.get(schedule.inventoryItemId ?? '');
+      const rule = rules.get(schedule.doseRuleId ?? '');
+      return {
+        ...schedule,
+        block: block ? { id: block.id, name: block.name, cropType: block.cropType } : null,
+        inventoryItem: item
+          ? {
+              id: item.id,
+              productName: item.productName,
+              currentStock: item.currentStock,
+              unit: item.unit,
+            }
+          : null,
+        doseRule: rule
+          ? {
+              id: rule.id,
+              productName: rule.productName,
+              doseAmount: rule.doseAmount,
+              doseUnit: rule.doseUnit,
+              verificationStatus: rule.verificationStatus,
+            }
+          : null,
+      };
+    });
   }
 
   private async handleGetWorkSchedule(ownerId: string, args: Record<string, unknown>) {
@@ -721,33 +650,38 @@ export class FunctionCallingService {
     const limit = assertOptionalLimit(args.limit, 10, 30);
 
     if (blockId) {
-      const block = await this.prisma.block.findUnique({
-        where: { id: blockId },
-        select: { id: true, ownerId: true },
+      await this.farm.getBlock(ownerId, blockId, {
+        notFound: 'Blok tidak ditemukan.',
+        forbidden: 'Anda tidak memiliki akses ke blok ini.',
       });
-      if (!block) throw new NotFoundException('Blok tidak ditemukan.');
-      if (block.ownerId !== ownerId) {
-        throw new ForbiddenException('Anda tidak memiliki akses ke blok ini.');
-      }
     }
 
-    const schedules = await this.prisma.workSchedule.findMany({
-      where: {
-        ownerId,
-        isSimulation: false,
-        ...(blockId ? { blockId } : {}),
-        ...(status ? { status } : {}),
-      },
-      include: {
-        block: { select: { id: true, name: true, cropType: true } },
-        inventoryItem: { select: { id: true, productName: true, unit: true } },
-        doseRule: {
-          select: { id: true, productName: true, doseAmount: true, doseUnit: true },
-        },
-      },
-      orderBy: { scheduledAt: 'asc' },
-      take: limit,
+    const found = await this.work.listSchedules(ownerId, {
+      blockId,
+      status,
+      orderBy: 'scheduledAt_asc',
+      limit,
     });
+    const schedules = (await this.attachScheduleRelations(ownerId, found)).map(
+      ({ inventoryItem, doseRule, ...schedule }) => ({
+        ...schedule,
+        inventoryItem: inventoryItem
+          ? {
+              id: inventoryItem.id,
+              productName: inventoryItem.productName,
+              unit: inventoryItem.unit,
+            }
+          : null,
+        doseRule: doseRule
+          ? {
+              id: doseRule.id,
+              productName: doseRule.productName,
+              doseAmount: doseRule.doseAmount,
+              doseUnit: doseRule.doseUnit,
+            }
+          : null,
+      }),
+    );
 
     return { count: schedules.length, schedules };
   }
@@ -762,33 +696,46 @@ export class FunctionCallingService {
         ? args.title.trim().slice(0, 180)
         : `Ringkasan Operasional Kebun (${periodDays} Hari Terakhir)`;
 
-    const [orchards, blocks, detections, inventoryItems, recentMovements, schedules] =
+    const [orchards, blocks, foundDetections, items, movements, foundSchedules] =
       await Promise.all([
-        this.prisma.orchard.count({ where: { ownerId, isSimulation: false } }),
-        this.prisma.block.count({ where: { ownerId, isSimulation: false } }),
-        this.prisma.detection.findMany({
-          where: { ownerId, isSimulation: false, createdAt: { gte: periodStart } },
-          select: { id: true, suspectedIssue: true, createdAt: true, blockId: true },
-          orderBy: { createdAt: 'desc' },
-          take: 20,
-        }),
-        this.prisma.inventoryItem.findMany({
-          where: { ownerId, isSimulation: false },
-          select: { id: true, productName: true, currentStock: true, minimumStock: true, unit: true },
-        }),
-        this.prisma.stockMovement.findMany({
-          where: { ownerId, createdAt: { gte: periodStart } },
-          select: { id: true, movementType: true, quantityChange: true, createdAt: true },
-          orderBy: { createdAt: 'desc' },
-          take: 20,
-        }),
-        this.prisma.workSchedule.findMany({
-          where: { ownerId, isSimulation: false, createdAt: { gte: periodStart } },
-          select: { id: true, title: true, workType: true, status: true, scheduledAt: true },
-          orderBy: { scheduledAt: 'desc' },
-          take: 20,
+        this.farm.countOrchards(ownerId),
+        this.farm.countBlocks(ownerId),
+        this.activity.listDetections(ownerId, { since: periodStart, limit: 20 }),
+        this.inventory.listItems(ownerId),
+        this.inventory.listMovementsSince(ownerId, periodStart, 20),
+        this.work.listSchedules(ownerId, {
+          createdSince: periodStart,
+          orderBy: 'scheduledAt_desc',
+          limit: 20,
         }),
       ]);
+
+    const detections = foundDetections.map(({ id, suspectedIssue, createdAt, blockId }) => ({
+      id,
+      suspectedIssue,
+      createdAt,
+      blockId,
+    }));
+    const inventoryItems = items.map(({ id, productName, currentStock, minimumStock, unit }) => ({
+      id,
+      productName,
+      currentStock,
+      minimumStock,
+      unit,
+    }));
+    const recentMovements = movements.map(({ id, movementType, quantityChange, createdAt }) => ({
+      id,
+      movementType,
+      quantityChange,
+      createdAt,
+    }));
+    const schedules = foundSchedules.map(({ id, title, workType, status, scheduledAt }) => ({
+      id,
+      title,
+      workType,
+      status,
+      scheduledAt,
+    }));
 
     const lowStockItems = inventoryItems.filter((item) => item.currentStock <= item.minimumStock);
     const summaryData = {
@@ -806,26 +753,20 @@ export class FunctionCallingService {
       recentSchedules: schedules.slice(0, 10),
     };
 
-    const report = await this.prisma.report.create({
-      data: {
-        ownerId,
-        title,
-        periodStart,
-        periodEnd,
-        summaryData: summaryData as unknown as Prisma.InputJsonValue,
-        generatedByAi: true,
-      },
+    const report = await this.activity.createReport(ownerId, {
+      title,
+      periodStart,
+      periodEnd,
+      summaryData,
+      generatedByAi: true,
     });
 
-    await this.prisma.auditLog.create({
-      data: {
-        ownerId,
-        actorType: 'AI_AGENT',
-        action: 'GENERATE_WORK_REPORT',
-        entityType: 'Report',
-        entityId: report.id,
-        details: { title, periodDays } as Prisma.InputJsonValue,
-      },
+    await this.activity.appendAuditLog(ownerId, {
+      actorType: 'AI_AGENT',
+      action: 'GENERATE_WORK_REPORT',
+      entityType: 'Report',
+      entityId: report.id,
+      details: { title, periodDays },
     });
 
     return { report };

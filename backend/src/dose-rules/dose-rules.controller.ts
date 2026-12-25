@@ -13,7 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { CropType } from '../generated/prisma/client';
+import { CropType } from '../common/domain.enums';
 import { CurrentUser } from '../common/current-user.decorator';
 import { AuthenticatedUser, SupabaseAuthGuard } from '../common/supabase-auth.guard';
 import { CreateDoseRuleDto, UpdateDoseRuleDto } from './dto/dose-rule.dto';

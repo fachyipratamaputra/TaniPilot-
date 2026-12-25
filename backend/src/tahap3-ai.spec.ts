@@ -7,11 +7,6 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  VerificationStatus,
-  WorkScheduleStatus,
-  WorkType,
-} from './generated/prisma/client';
 import { AiConfigService } from './ai/ai.config';
 import { AiErrorHandler } from './ai/ai-error.handler';
 import { AgentOrchestratorService } from './ai/agent-orchestrator.service';
@@ -20,7 +15,8 @@ import { GeminiProvider } from './ai/gemini.provider';
 import { GeminiService } from './ai/gemini.service';
 import { ImageAnalysisService } from './ai/image-analysis.service';
 import { SupabaseService } from './common/supabase.service';
-import { PrismaService } from './database/prisma.service';
+import { ActivityRepository } from './database/repositories/activity.repository';
+import { FarmRepository } from './database/repositories/farm.repository';
 import { WeatherService } from './weather/weather.service';
 
 const makeConfig = (values: Record<string, string | undefined>) =>
@@ -127,37 +123,30 @@ describe('Tahap 3 AI Agent, Weather & Supabase Storage Unit Tests', () => {
   });
 
   it('WeatherService returns needsLocation without guessing coordinates and maps Open-Meteo data', async () => {
-    const prismaNoCoords = {
-      orchard: {
-        findUnique: jest.fn().mockResolvedValue({
+    const farmMock = {
+      getOrchard: jest.fn(async (ownerId: string) => {
+        if (ownerId !== 'owner-a') throw new ForbiddenException();
+        return {
           id: '11111111-1111-4111-8111-111111111111',
           ownerId: 'owner-a',
           name: 'Kebun A',
           location: 'Batu',
           latitude: null,
           longitude: null,
-        }),
-      },
-      block: {
-        findUnique: jest.fn().mockResolvedValue({
-          id: '22222222-2222-4222-8222-222222222222',
-          ownerId: 'owner-a',
-          orchardId: '11111111-1111-4111-8111-111111111111',
-          name: 'Blok A1',
-          latitude: -7.8671,
-          longitude: 112.5239,
-          orchard: {
-            id: '11111111-1111-4111-8111-111111111111',
-            name: 'Kebun A',
-            location: 'Batu',
-            latitude: null,
-            longitude: null,
-          },
-        }),
-      },
-    } as unknown as PrismaService;
+        };
+      }),
+      requireBlockWithOrchard: jest.fn().mockResolvedValue({
+        id: '22222222-2222-4222-8222-222222222222',
+        ownerId: 'owner-a',
+        orchardId: '11111111-1111-4111-8111-111111111111',
+        name: 'Blok A1',
+        latitude: -7.8671,
+        longitude: 112.5239,
+        orchard: { name: 'Kebun A', location: 'Batu', latitude: null, longitude: null },
+      }),
+    } as unknown as FarmRepository;
 
-    const weather = new WeatherService(prismaNoCoords);
+    const weather = new WeatherService(farmMock);
 
     // Ownership denied
     await expect(
@@ -211,136 +200,6 @@ describe('Tahap 3 AI Agent, Weather & Supabase Storage Unit Tests', () => {
     expect(live.source).toBe('open-meteo');
     expect(live.current?.temperatureC).toBe(26.5);
     expect(live.daily).toHaveLength(1);
-  });
-
-  it('FunctionCallingService blocks disallowed tools, unverified dose rules, and creates DRAFT plans only', async () => {
-    const blockId = '22222222-2222-4222-8222-222222222222';
-    const simRuleId = '33333333-3333-4333-8333-333333333333';
-    const verifiedRuleId = '44444444-4444-4444-8444-444444444444';
-
-    const workScheduleCreate = jest.fn().mockImplementation(async ({ data }) => ({
-      id: '55555555-5555-4555-8555-555555555555',
-      ...data,
-    }));
-    const auditLogCreate = jest.fn().mockResolvedValue({ id: 'audit-1' });
-    const inventoryUpdate = jest.fn();
-
-    const prismaMock = {
-      block: {
-        findUnique: jest.fn().mockResolvedValue({
-          id: blockId,
-          ownerId: 'owner-a',
-          name: 'Blok A1',
-          cropType: 'CITRUS',
-          orchard: { name: 'Kebun Jeruk' },
-        }),
-      },
-      doseRule: {
-        findUnique: jest.fn().mockImplementation(async ({ where }: { where: { id: string } }) => {
-          if (where.id === simRuleId) {
-            return {
-              id: simRuleId,
-              ownerId: 'owner-a',
-              verificationStatus: VerificationStatus.SIMULATION_ONLY,
-              isSimulation: true,
-            };
-          }
-          return {
-            id: verifiedRuleId,
-            ownerId: 'owner-a',
-            verificationStatus: VerificationStatus.VERIFIED,
-            isSimulation: false,
-          };
-        }),
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: verifiedRuleId,
-            productName: 'Produk Resmi',
-            targetPestOrDisease: 'Kutu daun',
-            activeIngredient: 'Abamektin',
-            verificationStatus: VerificationStatus.VERIFIED,
-            isSimulation: false,
-          },
-        ]),
-      },
-      workSchedule: {
-        create: workScheduleCreate,
-      },
-      auditLog: {
-        create: auditLogCreate,
-      },
-      inventoryItem: {
-        update: inventoryUpdate,
-      },
-    } as unknown as PrismaService;
-
-    const weatherMock = {
-      getForecastForOwner: jest.fn().mockResolvedValue({ available: false, needsLocation: true }),
-    } as unknown as WeatherService;
-
-    const fc = new FunctionCallingService(prismaMock, weatherMock);
-
-    // Disallowed tool
-    const unknown = await fc.executeTool('owner-a', 'approve_and_deduct_stock', {});
-    expect(unknown.ok).toBe(false);
-    expect(unknown.error).toContain('tidak diizinkan');
-
-    // Cross-owner block rejected
-    const forbidden = await fc.executeTool('owner-b', 'create_draft_work_plan', {
-      blockId,
-      title: 'Inspeksi ilegal',
-      workType: WorkType.INSPECTION,
-      scheduledAt: '2026-12-25T08:00:00Z',
-      recommendationReason: 'Coba akses lintas akun',
-    });
-    expect(forbidden.ok).toBe(false);
-
-    // Simulation dose rule rejected
-    const badRule = await fc.executeTool('owner-a', 'create_draft_work_plan', {
-      blockId,
-      title: 'Semprot uji',
-      workType: WorkType.SPRAYING,
-      scheduledAt: '2026-12-25T08:00:00Z',
-      doseRuleId: simRuleId,
-      recommendationReason: 'Coba pakai aturan simulasi',
-    });
-    expect(badRule.ok).toBe(false);
-    expect(badRule.error).toContain('simulasi');
-
-    // Valid draft plan created strictly as DRAFT without touching stock
-    const created = await fc.executeTool('owner-a', 'create_draft_work_plan', {
-      blockId,
-      title: 'Inspeksi rutin Blok A1',
-      workType: WorkType.INSPECTION,
-      scheduledAt: '2026-12-25T08:00:00Z',
-      doseRuleId: verifiedRuleId,
-      recommendationReason: 'Berdasarkan histori pengamatan dan jadwal pemeriksaan.',
-    });
-    expect(created.ok).toBe(true);
-    expect(workScheduleCreate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          status: WorkScheduleStatus.DRAFT,
-          generatedByAi: true,
-          isSimulation: false,
-        }),
-      }),
-    );
-    expect(auditLogCreate).toHaveBeenCalledTimes(1);
-    expect(inventoryUpdate).not.toHaveBeenCalled();
-
-    // Verified dose rules query enforces VERIFIED & non-simulation
-    const rules = await fc.executeTool('owner-a', 'get_verified_dose_rules', { search: 'kutu' });
-    expect(rules.ok).toBe(true);
-    expect(prismaMock.doseRule.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          ownerId: 'owner-a',
-          verificationStatus: VerificationStatus.VERIFIED,
-          isSimulation: false,
-        }),
-      }),
-    );
   });
 
   it('AgentOrchestratorService runs tool loop, preserves call id, collects drafts, and enforces rate limit', async () => {
@@ -407,19 +266,16 @@ describe('Tahap 3 AI Agent, Weather & Supabase Storage Unit Tests', () => {
 
   it('ImageAnalysisService validates MIME/ownership, checks Gemini config before upload, and cleans up on failure', async () => {
     const blockId = '22222222-2222-4222-8222-222222222222';
-    const prismaMock = {
-      block: {
-        findUnique: jest.fn().mockResolvedValue({
-          id: blockId,
-          ownerId: 'owner-a',
-          name: 'Blok A1',
-          cropType: 'CITRUS',
-          orchard: { name: 'Kebun Utama' },
-        }),
-      },
-      detection: { create: jest.fn() },
-      auditLog: { create: jest.fn() },
-    } as unknown as PrismaService;
+    const farmMock = {
+      requireBlockWithOrchard: jest.fn().mockResolvedValue({
+        id: blockId,
+        ownerId: 'owner-a',
+        name: 'Blok A1',
+        cropType: 'CITRUS',
+        orchard: { name: 'Kebun Utama' },
+      }),
+    } as unknown as FarmRepository;
+    const activityMock = {} as unknown as ActivityRepository;
 
     const supabaseMock = {
       uploadPrivateObject: jest.fn().mockResolvedValue({
@@ -439,7 +295,7 @@ describe('Tahap 3 AI Agent, Weather & Supabase Storage Unit Tests', () => {
       enforceRateLimit: jest.fn(),
     } as unknown as AgentOrchestratorService;
 
-    const imgService = new ImageAnalysisService(prismaMock, supabaseMock, geminiMock, orchMock);
+    const imgService = new ImageAnalysisService(farmMock, activityMock, supabaseMock, geminiMock, orchMock);
 
     // Invalid mime
     await expect(

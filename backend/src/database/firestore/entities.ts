@@ -1,0 +1,205 @@
+import type {
+  AccountRole,
+  ApprovalDecision,
+  CropType,
+  InventoryCategory,
+  MessageRole,
+  MovementType,
+  VerificationStatus,
+  WorkScheduleStatus,
+  WorkType,
+} from '../../common/domain.enums';
+
+/** Nilai JSON bebas (setara kolom jsonb). */
+export type JsonValue = unknown;
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string | null;
+  role: AccountRole;
+  avatarUrl: string | null;
+  preferences: JsonValue;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Orchard {
+  id: string;
+  ownerId: string;
+  name: string;
+  location: string;
+  latitude: number | null;
+  longitude: number | null;
+  totalAreaHa: number | null;
+  primaryCrop: CropType;
+  conditionNotes: string | null;
+  isSimulation: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Block {
+  id: string;
+  orchardId: string;
+  ownerId: string;
+  name: string;
+  areaHa: number;
+  cropType: CropType;
+  plantCount: number | null;
+  plantAgeMonths: number | null;
+  plantedAt: Date | null;
+  latitude: number | null;
+  longitude: number | null;
+  conditionNotes: string | null;
+  isSimulation: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface InventoryItem {
+  id: string;
+  ownerId: string;
+  productName: string;
+  category: InventoryCategory;
+  activeIngredient: string | null;
+  currentStock: number;
+  unit: string;
+  minimumStock: number;
+  notes: string | null;
+  isSimulation: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface StockMovement {
+  id: string;
+  ownerId: string;
+  itemId: string;
+  realizationId: string | null;
+  movementType: MovementType;
+  quantityChange: number;
+  balanceAfter: number;
+  referenceNote: string | null;
+  createdAt: Date;
+}
+
+export interface DoseRule {
+  id: string;
+  ownerId: string;
+  targetCrop: CropType;
+  targetPestOrDisease: string;
+  productName: string;
+  activeIngredient: string | null;
+  doseAmount: number;
+  doseUnit: string;
+  applicationMethod: string;
+  sourceReference: string;
+  safetyNotes: string | null;
+  verificationStatus: VerificationStatus;
+  isSimulation: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Detection {
+  id: string;
+  ownerId: string;
+  blockId: string;
+  storagePath: string;
+  mimeType: string;
+  suspectedIssue: string | null;
+  visualSymptoms: string[];
+  followUpAdvice: string | null;
+  confidenceScore: number | null;
+  confidenceNote: string | null;
+  rawModelSummary: JsonValue;
+  isSimulation: boolean;
+  createdAt: Date;
+}
+
+export interface WorkSchedule {
+  id: string;
+  ownerId: string;
+  blockId: string;
+  inventoryItemId: string | null;
+  doseRuleId: string | null;
+  title: string;
+  workType: WorkType;
+  scheduledAt: Date;
+  plannedQuantity: number | null;
+  plannedUnit: string | null;
+  recommendationReason: string | null;
+  weatherContext: JsonValue;
+  limitations: string | null;
+  generatedByAi: boolean;
+  status: WorkScheduleStatus;
+  isSimulation: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Approval {
+  id: string;
+  ownerId: string;
+  workScheduleId: string;
+  decision: ApprovalDecision;
+  decisionNotes: string | null;
+  snapshotPlan: JsonValue;
+  decidedAt: Date;
+}
+
+export interface WorkRealization {
+  id: string;
+  ownerId: string;
+  workScheduleId: string;
+  idempotencyKey: string;
+  actualDate: Date;
+  actualQuantityUsed: number;
+  quantityUnit: string | null;
+  observations: string | null;
+  notes: string | null;
+  photoStoragePath: string | null;
+  createdAt: Date;
+}
+
+export interface Report {
+  id: string;
+  ownerId: string;
+  title: string;
+  periodStart: Date | null;
+  periodEnd: Date | null;
+  summaryData: JsonValue;
+  generatedByAi: boolean;
+  createdAt: Date;
+}
+
+export interface AiConversation {
+  id: string;
+  ownerId: string;
+  title: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** Sama seperti schema lama: AIMessage tidak punya ownerId; akses diturunkan dari percakapan. */
+export interface AiMessage {
+  id: string;
+  conversationId: string;
+  role: MessageRole;
+  content: string;
+  metadata: JsonValue;
+  createdAt: Date;
+}
+
+export interface AuditLog {
+  id: string;
+  ownerId: string;
+  actorType: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  details: JsonValue;
+  createdAt: Date;
+}

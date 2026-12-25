@@ -11,7 +11,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { InventoryCategory } from '../../generated/prisma/client';
+import { InventoryCategory } from '../../common/domain.enums';
 
 export class CreateInventoryItemDto {
   @ApiProperty({ example: 'Pupuk NPK 16-16-16' })

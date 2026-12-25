@@ -1,6 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client';
-import { PrismaService } from '../database/prisma.service';
+import { Injectable } from '@nestjs/common';
+import { UsersRepository } from '../database/repositories/users.repository';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
 export interface SyncUserIdentity {
@@ -11,53 +10,29 @@ export interface SyncUserIdentity {
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly users: UsersRepository) {}
 
   async ensureProfile(identity: SyncUserIdentity) {
-    if (!this.prisma.isConnected()) {
+    if (!this.users.isConnected) {
       return null;
     }
 
     const fallbackName =
       identity.fullName?.trim() || identity.email.split('@')[0] || 'Pengelola Kebun';
 
-    return this.prisma.userProfile.upsert({
-      where: { id: identity.id },
-      update: {
-        email: identity.email,
-        ...(identity.fullName?.trim() ? { fullName: identity.fullName.trim() } : {}),
-      },
-      create: {
-        id: identity.id,
-        email: identity.email,
-        fullName: fallbackName,
-        role: 'ORCHARD_MANAGER',
-      },
-    });
+    return this.users.upsertFromIdentity({ ...identity, fallbackName });
   }
 
-  async getProfile(userId: string) {
-    const profile = await this.prisma.userProfile.findUnique({
-      where: { id: userId },
-    });
-    if (!profile) {
-      throw new NotFoundException('Profil pengelola kebun tidak ditemukan.');
-    }
-    return profile;
+  getProfile(userId: string) {
+    return this.users.getProfile(userId);
   }
 
-  async updateProfile(userId: string, dto: UpdateProfileDto) {
-    await this.getProfile(userId);
-    return this.prisma.userProfile.update({
-      where: { id: userId },
-      data: {
-        ...(dto.fullName !== undefined ? { fullName: dto.fullName.trim() } : {}),
-        ...(dto.phone !== undefined ? { phone: dto.phone.trim() || null } : {}),
-        ...(dto.avatarUrl !== undefined ? { avatarUrl: dto.avatarUrl.trim() || null } : {}),
-        ...(dto.preferences !== undefined
-          ? { preferences: dto.preferences as Prisma.InputJsonValue }
-          : {}),
-      },
+  updateProfile(userId: string, dto: UpdateProfileDto) {
+    return this.users.updateProfile(userId, {
+      fullName: dto.fullName?.trim(),
+      phone: dto.phone === undefined ? undefined : dto.phone.trim() || null,
+      avatarUrl: dto.avatarUrl === undefined ? undefined : dto.avatarUrl.trim() || null,
+      preferences: dto.preferences,
     });
   }
 }
