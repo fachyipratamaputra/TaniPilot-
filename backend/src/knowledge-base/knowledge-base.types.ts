@@ -5,7 +5,9 @@ export type KnowledgeTopic =
   | 'pest'
   | 'vector'
   | 'secondary_condition'
-  | 'quarantine';
+  | 'quarantine'
+  | 'nutrient_deficiency'
+  | 'physiological_disorder';
 
 export interface KnowledgeBaseDocument {
   id: string;

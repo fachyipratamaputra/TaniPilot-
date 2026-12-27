@@ -19,6 +19,8 @@ const KNOWLEDGE_TOPICS: KnowledgeTopic[] = [
   'vector',
   'secondary_condition',
   'quarantine',
+  'nutrient_deficiency',
+  'physiological_disorder',
 ];
 
 function trimIfString(value: unknown): unknown {
