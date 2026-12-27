@@ -214,7 +214,7 @@ export class SupabaseService {
 
   async uploadPrivateObject(params: {
     ownerId: string;
-    blockId: string;
+    blockId?: string;
     buffer: Buffer;
     mimeType: string;
   }): Promise<{ storagePath: string; bucket: string }> {
@@ -224,8 +224,11 @@ export class SupabaseService {
       );
     }
 
-    if (!UUID_REGEX.test(params.ownerId) || !UUID_REGEX.test(params.blockId)) {
-      throw new BadRequestException('Identitas pengguna atau blok tidak valid untuk path storage.');
+    if (!UUID_REGEX.test(params.ownerId)) {
+      throw new BadRequestException('Identitas pengguna tidak valid untuk path storage.');
+    }
+    if (params.blockId && !UUID_REGEX.test(params.blockId)) {
+      throw new BadRequestException('Identitas blok tidak valid untuk path storage.');
     }
 
     const normalizedMime = params.mimeType.toLowerCase() === 'image/jpg'
@@ -247,7 +250,8 @@ export class SupabaseService {
       'image/webp': 'webp',
     };
     const ext = extMap[normalizedMime];
-    const storagePath = `${params.ownerId}/${params.blockId}/${Date.now()}-${randomUUID()}.${ext}`;
+    const folder = params.blockId ?? 'general';
+    const storagePath = `${params.ownerId}/${folder}/${Date.now()}-${randomUUID()}.${ext}`;
 
     const { error } = await this.adminClient.storage
       .from(this.storageBucket)
@@ -287,6 +291,53 @@ export class SupabaseService {
         `Gagal membersihkan file sementara di Supabase Storage (${storagePath}): ${error.message}`,
       );
     }
+  }
+
+  /**
+   * Mengunduh objek privat dari Supabase Storage setelah validasi kepemilikan ownerId ketat.
+   * Dipakai oleh adapter PLANT_IMAGE_ANALYSIS_PORT tanpa membuka URL publik.
+   */
+  async downloadPrivateObject(
+    storagePath: string,
+    ownerId: string,
+  ): Promise<{ buffer: Buffer; mimeType: string } | null> {
+    if (!this.adminClient || !this.hasServiceRoleKey) {
+      throw new ServiceUnavailableException(
+        'Supabase Storage belum dikonfigurasi. Lengkapi SUPABASE_URL dan SUPABASE_SECRET_KEY (atau SUPABASE_SERVICE_ROLE_KEY) di backend/.env.',
+      );
+    }
+
+    if (!this.validateStoragePath(storagePath, ownerId)) {
+      throw new BadRequestException(
+        'Path foto tanaman tidak valid atau bukan milik akun yang sedang login.',
+      );
+    }
+
+    const { data, error } = await this.adminClient.storage
+      .from(this.storageBucket)
+      .download(storagePath);
+
+    if (error || !data) {
+      return null;
+    }
+
+    const arrayBuffer = await data.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    if (buffer.length <= 0 || buffer.length > MAX_UPLOAD_SIZE_BYTES) {
+      throw new BadRequestException('Ukuran file gambar di penyimpanan tidak valid.');
+    }
+
+    const lowerPath = storagePath.toLowerCase();
+    const inferredMime =
+      data.type && ALLOWED_UPLOAD_MIME_TYPES.includes(data.type as (typeof ALLOWED_UPLOAD_MIME_TYPES)[number])
+        ? data.type
+        : lowerPath.endsWith('.png')
+          ? 'image/png'
+          : lowerPath.endsWith('.webp')
+            ? 'image/webp'
+            : 'image/jpeg';
+
+    return { buffer, mimeType: inferredMime };
   }
 
   async createSignedUrl(

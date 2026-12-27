@@ -13,7 +13,7 @@ import {
   IonSpinner,
   IonToast,
 } from '@ionic/react';
-import { personCircleOutline, saveOutline } from 'ionicons/icons';
+import { locationOutline, personCircleOutline, saveOutline } from 'ionicons/icons';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
 import { apiClient } from '../services/api';
@@ -24,6 +24,10 @@ export const ProfilePage: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [weatherLabel, setWeatherLabel] = useState('');
+  const [weatherLat, setWeatherLat] = useState('');
+  const [weatherLon, setWeatherLon] = useState('');
+  const [gettingGps, setGettingGps] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ open: boolean; message: string; color: string }>({
@@ -40,6 +44,12 @@ export const ProfilePage: React.FC = () => {
       setProfile(data);
       setFullName(data.fullName);
       setPhone(data.phone ?? '');
+      const savedLoc = (data.preferences?.weatherLocation as Record<string, unknown> | undefined) ?? undefined;
+      if (savedLoc) {
+        setWeatherLabel(typeof savedLoc.label === 'string' ? savedLoc.label : '');
+        setWeatherLat(typeof savedLoc.latitude === 'number' ? String(savedLoc.latitude) : '');
+        setWeatherLon(typeof savedLoc.longitude === 'number' ? String(savedLoc.longitude) : '');
+      }
     } catch (err) {
       setToast({
         open: true,
@@ -55,14 +65,81 @@ export const ProfilePage: React.FC = () => {
     loadProfile();
   }, [loadProfile]);
 
+  const handleCaptureGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setToast({
+        open: true,
+        message: 'Perangkat ini tidak mendukung akses lokasi GPS.',
+        color: 'warning',
+      });
+      return;
+    }
+    setGettingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setWeatherLat(pos.coords.latitude.toFixed(6));
+        setWeatherLon(pos.coords.longitude.toFixed(6));
+        if (!weatherLabel.trim()) {
+          setWeatherLabel('Lokasi Pengelola');
+        }
+        setGettingGps(false);
+        setToast({
+          open: true,
+          message: 'Koordinat GPS berhasil diambil. Klik Simpan Profil untuk menyimpannya.',
+          color: 'success',
+        });
+      },
+      () => {
+        setGettingGps(false);
+        setToast({
+          open: true,
+          message: 'Izin lokasi ditolak atau belum tersedia. Anda dapat mengisinya secara manual.',
+          color: 'warning',
+        });
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!accessToken) return;
+
+    let nextWeatherLocation: Record<string, unknown> | undefined;
+    const hasLat = weatherLat.trim() !== '';
+    const hasLon = weatherLon.trim() !== '';
+    if (hasLat || hasLon) {
+      const lat = Number(weatherLat.trim());
+      const lon = Number(weatherLon.trim());
+      if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+        setToast({
+          open: true,
+          message: 'Koordinat lokasi tidak valid (latitude -90..90, longitude -180..180).',
+          color: 'warning',
+        });
+        return;
+      }
+      nextWeatherLocation = {
+        latitude: lat,
+        longitude: lon,
+        ...(weatherLabel.trim() ? { label: weatherLabel.trim() } : {}),
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
     setSaving(true);
     try {
+      const mergedPrefs: Record<string, unknown> = {
+        ...(profile?.preferences ?? {}),
+        ...(nextWeatherLocation ? { weatherLocation: nextWeatherLocation } : {}),
+      };
+      if (!hasLat && !hasLon && 'weatherLocation' in mergedPrefs) {
+        delete mergedPrefs.weatherLocation;
+      }
       const updated = await apiClient.updateProfile(accessToken, {
         fullName: fullName.trim(),
         phone: phone.trim() || undefined,
+        preferences: mergedPrefs,
       });
       setProfile(updated);
       setToast({ open: true, message: 'Profil pengelola berhasil diperbarui.', color: 'success' });
@@ -131,6 +208,60 @@ export const ProfilePage: React.FC = () => {
                     />
                   </IonItem>
                 </IonList>
+
+                <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#102116]">
+                      <IonIcon icon={locationOutline} className="text-lg text-[#1b6b3a]" />
+                      <span>Lokasi Cuaca Pengelola (Opsional)</span>
+                    </div>
+                    <IonButton
+                      type="button"
+                      size="small"
+                      fill="outline"
+                      disabled={gettingGps}
+                      onClick={handleCaptureGps}
+                    >
+                      {gettingGps ? 'Mengambil GPS...' : 'Gunakan Lokasi GPS'}
+                    </IonButton>
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    Digunakan sebagai cadangan untuk informasi cuaca ketika izin lokasi perangkat tidak aktif.
+                  </p>
+                  <IonList lines="full" className="rounded-xl border border-slate-200 bg-white">
+                    <IonItem>
+                      <IonInput
+                        label="Nama / Label Lokasi"
+                        labelPlacement="stacked"
+                        value={weatherLabel}
+                        placeholder="Contoh: Rumah / Kota Anda"
+                        onIonInput={(e) => setWeatherLabel(String(e.detail.value ?? ''))}
+                      />
+                    </IonItem>
+                    <IonItem>
+                      <IonInput
+                        label="Latitude"
+                        labelPlacement="stacked"
+                        type="number"
+                        step="any"
+                        value={weatherLat}
+                        placeholder="Contoh: -7.8705"
+                        onIonInput={(e) => setWeatherLat(String(e.detail.value ?? ''))}
+                      />
+                    </IonItem>
+                    <IonItem lines="none">
+                      <IonInput
+                        label="Longitude"
+                        labelPlacement="stacked"
+                        type="number"
+                        step="any"
+                        value={weatherLon}
+                        placeholder="Contoh: 112.5269"
+                        onIonInput={(e) => setWeatherLon(String(e.detail.value ?? ''))}
+                      />
+                    </IonItem>
+                  </IonList>
+                </div>
 
                 <IonButton type="submit" color="primary" disabled={saving}>
                   {saving ? (

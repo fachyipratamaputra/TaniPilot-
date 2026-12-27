@@ -41,8 +41,20 @@ export class AiErrorHandler {
       lower.includes('rate limit')
     ) {
       throw new HttpException(
-        'Kuota Gemini API Free Tier sementara tercapai (429). Mohon tunggu beberapa saat sebelum mencoba lagi.',
+        'Layanan asisten AI sedang menerima banyak permintaan. Mohon tunggu sebentar lalu coba kembali.',
         HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    if (
+      status === 503 ||
+      lower.includes('high demand') ||
+      lower.includes('overloaded') ||
+      lower.includes('service unavailable') ||
+      (status !== 404 && lower.includes('unavailable'))
+    ) {
+      throw new ServiceUnavailableException(
+        'Layanan asisten AI sedang sibuk karena tingginya permintaan. Mohon coba kembali beberapa saat lagi.',
       );
     }
 

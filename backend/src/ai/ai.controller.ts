@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   UploadedFile,
   UseGuards,
@@ -19,10 +21,17 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../common/current-user.decorator';
 import { AuthenticatedUser, SupabaseAuthGuard } from '../common/supabase-auth.guard';
-import { ChatMessageDto, CreateConversationDto, DetectPlantImageDto } from './dto/ai.dto';
+import {
+  ChatMessageDto,
+  CreateConversationDto,
+  DetectPlantImageDto,
+  UpdateConversationDto,
+} from './dto/ai.dto';
 import { GeminiChatService } from './gemini-chat.service';
 import { GeminiService } from './gemini.service';
 import { ImageAnalysisService, UploadedImageFile } from './image-analysis.service';
+import { getCommodityCatalogSummary } from './knowledge/plantation-commodities.registry';
+import { ToolRegistryService } from './tools/tool-registry.service';
 
 @ApiTags('AI Agent')
 @ApiBearerAuth()
@@ -33,12 +42,26 @@ export class AiController {
     private readonly geminiService: GeminiService,
     private readonly chatService: GeminiChatService,
     private readonly imageAnalysisService: ImageAnalysisService,
+    private readonly toolRegistry: ToolRegistryService,
   ) {}
 
   @Get('status')
   @ApiOperation({ summary: 'Cek status konfigurasi Gemini API dan batas runtime AI Agent' })
   getStatus() {
     return this.geminiService.getConfigSummary();
+  }
+
+  @Get('tools/registry')
+  @ApiOperation({
+    summary:
+      'Daftar kontrak tool, pengelompokan 4 kapabilitas perkebunan, dan cakupan komoditas AI Agent',
+  })
+  getToolRegistry() {
+    return {
+      tools: this.toolRegistry.getCatalog(),
+      capabilities: this.toolRegistry.getCapabilityGroups(),
+      commodities: getCommodityCatalogSummary(),
+    };
   }
 
   @Get('conversations')
@@ -65,6 +88,25 @@ export class AiController {
     return this.chatService.getConversationOwned(user.id, id);
   }
 
+  @Patch('conversations/:id')
+  @ApiOperation({ summary: 'Ubah judul percakapan AI milik pengelola' })
+  renameConversation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateConversationDto,
+  ) {
+    return this.chatService.renameConversation(user.id, id, dto.title);
+  }
+
+  @Delete('conversations/:id')
+  @ApiOperation({ summary: 'Hapus percakapan AI milik pengelola' })
+  deleteConversation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.chatService.deleteConversation(user.id, id);
+  }
+
   @Post('chat')
   @ApiOperation({ summary: 'Kirim pesan ke TaniPilot AI Agent (multi-turn + function calling)' })
   chat(@CurrentUser() user: AuthenticatedUser, @Body() dto: ChatMessageDto) {
@@ -83,9 +125,9 @@ export class AiController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['blockId', 'image'],
+      required: ['image'],
       properties: {
-        blockId: { type: 'string', format: 'uuid' },
+        blockId: { type: 'string', format: 'uuid', description: 'Opsional UUID blok kebun' },
         notes: { type: 'string' },
         image: { type: 'string', format: 'binary' },
       },

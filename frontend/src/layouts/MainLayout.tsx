@@ -22,7 +22,6 @@ import {
 import {
   analyticsOutline,
   calendarOutline,
-  cameraOutline,
   checkmarkDoneCircleOutline,
   clipboardOutline,
   cubeOutline,
@@ -32,9 +31,8 @@ import {
   logOutOutline,
   personCircleOutline,
   settingsOutline,
-  sparklesOutline,
 } from 'ionicons/icons';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 interface NavItem {
@@ -47,14 +45,12 @@ interface NavItem {
 const PRIMARY_NAV: NavItem[] = [
   { label: 'Dashboard', path: '/dashboard', icon: gridOutline },
   { label: 'Kebun & Blok', path: '/orchards', icon: leafOutline },
-  { label: 'Deteksi Tanaman', path: '/detections', icon: cameraOutline },
   { label: 'Stok Bahan', path: '/inventory', icon: cubeOutline },
   { label: 'Aturan Dosis', path: '/dose-rules', icon: flaskOutline },
   { label: 'Jadwal Kerja', path: '/schedules', icon: calendarOutline },
   { label: 'Persetujuan', path: '/approvals', icon: checkmarkDoneCircleOutline },
   { label: 'Realisasi', path: '/realizations', icon: clipboardOutline },
   { label: 'Laporan', path: '/reports', icon: analyticsOutline },
-  { label: 'TaniPilot AI', path: '/ai-assistant', icon: sparklesOutline, badge: 'Agent' },
 ];
 
 const ACCOUNT_NAV: NavItem[] = [
@@ -62,19 +58,21 @@ const ACCOUNT_NAV: NavItem[] = [
   { label: 'Pengaturan', path: '/settings', icon: settingsOutline },
 ];
 
-const MOBILE_BAR_NAV: NavItem[] = [
-  { label: 'Dashboard', path: '/dashboard', icon: gridOutline },
-  { label: 'Kebun', path: '/orchards', icon: leafOutline },
-  { label: 'Deteksi', path: '/detections', icon: cameraOutline },
-  { label: 'Persetujuan', path: '/approvals', icon: checkmarkDoneCircleOutline },
-  { label: 'AI Agent', path: '/ai-assistant', icon: sparklesOutline },
-];
-
 interface MainLayoutProps {
   title: string;
   previewMode?: boolean;
   children: React.ReactNode;
 }
+
+const isNavItemActive = (pathname: string, targetPath: string): boolean => {
+  if (targetPath === '/dashboard') {
+    return pathname === '/dashboard' || pathname === '/preview';
+  }
+  if (targetPath === '/orchards') {
+    return pathname === '/orchards' || pathname.startsWith('/orchards/') || pathname.startsWith('/blocks/');
+  }
+  return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
+};
 
 export const MainLayout: React.FC<MainLayoutProps> = ({
   title,
@@ -114,7 +112,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
             </IonListHeader>
             {PRIMARY_NAV.map((item) => {
               const targetPath = previewMode && item.path === '/dashboard' ? '/preview' : item.path;
-              const isActive = location.pathname === targetPath;
+              const isActive = isNavItemActive(location.pathname, targetPath);
               return (
                 <IonMenuToggle key={item.path} autoHide={false}>
                   <IonItem
@@ -186,7 +184,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
             </div>
           ) : (
             <div className="space-y-2">
-              <p className="px-1 text-xs text-amber-800">Mode Pratinjau Tahap 1 (Belum Login)</p>
+              <p className="px-1 text-xs text-slate-500">Belum masuk ke akun pengelola</p>
               <IonButton
                 expand="block"
                 color="primary"
@@ -208,43 +206,14 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
             </IonButtons>
             <IonTitle className="text-base font-bold text-[#102116]">{title}</IonTitle>
             <IonButtons slot="end" className="pr-2">
-              {previewMode ? (
-                <span className="tp-badge-simulation">PRATINJAU LOKAL</span>
-              ) : (
-                <IonBadge color="success" className="px-2.5 py-1 text-[11px]">
-                  Pengelola Kebun
-                </IonBadge>
-              )}
+              <IonBadge color="success" className="px-2.5 py-1 text-[11px]">
+                Pengelola Kebun
+              </IonBadge>
             </IonButtons>
           </IonToolbar>
         </IonHeader>
 
         <IonContent className="ion-padding">{children}</IonContent>
-
-        {/* Bottom navigation bar on mobile/tablet screens */}
-        <IonFooter className="border-t border-slate-200 bg-white lg:hidden">
-          <nav
-            aria-label="Navigasi Cepat Mobile"
-            className="grid grid-cols-5 items-center py-1.5"
-          >
-            {MOBILE_BAR_NAV.map((item) => {
-              const targetPath = previewMode && item.path === '/dashboard' ? '/preview' : item.path;
-              const isActive = location.pathname === targetPath;
-              return (
-                <Link
-                  key={item.path}
-                  to={targetPath}
-                  className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] no-underline ${
-                    isActive ? 'font-bold text-[#1b6b3a]' : 'text-slate-500'
-                  }`}
-                >
-                  <IonIcon icon={item.icon} className="text-lg" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </IonFooter>
       </IonPage>
     </IonSplitPane>
   );

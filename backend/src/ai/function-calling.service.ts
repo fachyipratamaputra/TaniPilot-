@@ -1,5 +1,5 @@
 import { FunctionDeclaration, Type } from '@google/genai';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
   CropType,
   InventoryCategory,
@@ -13,6 +13,7 @@ import { InventoryRepository } from '../database/repositories/inventory.reposito
 import { WorkRepository } from '../database/repositories/work.repository';
 import type { WorkSchedule } from '../database/firestore/entities';
 import { WeatherService } from '../weather/weather.service';
+import { ApprovalWorkflowRepository } from '../approvals/approval-workflow.repository';
 
 export const ALLOWED_AI_TOOLS = [
   'get_orchard_data',
@@ -24,6 +25,8 @@ export const ALLOWED_AI_TOOLS = [
   'create_draft_work_plan',
   'get_work_schedule',
   'generate_work_report',
+  'submit_for_approval',
+  'get_approval_status',
 ] as const;
 
 export type AllowedAiToolName = (typeof ALLOWED_AI_TOOLS)[number];
@@ -84,6 +87,8 @@ function assertOptionalEnum<T extends string>(
 
 @Injectable()
 export class FunctionCallingService {
+   @Inject(ApprovalWorkflowRepository)
+  private readonly approvals!: ApprovalWorkflowRepository;
   constructor(
     private readonly farm: FarmRepository,
     private readonly inventory: InventoryRepository,
@@ -272,6 +277,23 @@ export class FunctionCallingService {
           },
         },
       },
+      {name: 'submit_for_approval',
+        description: 'Mengajukan DRAFT untuk ditinjau pengelola. Tidak menyetujui.',
+        parameters: {
+          type: Type.OBJECT,
+          properties: { scheduleId: { type: Type.STRING } },
+          required: ['scheduleId'],
+        },
+      },
+      {
+        name: 'get_approval_status',
+        description: 'Membaca status rencana dan riwayat keputusan pengelola.',
+        parameters: {
+          type: Type.OBJECT,
+          properties: { scheduleId: { type: Type.STRING } },
+          required: ['scheduleId'],
+        },
+      },
       {
         name: 'generate_work_report',
         description:
@@ -354,6 +376,17 @@ export class FunctionCallingService {
         return this.handleGetWorkSchedule(ownerId, args);
       case 'generate_work_report':
         return this.handleGenerateWorkReport(ownerId, args);
+              case 'submit_for_approval': {
+        const id = assertRequiredUuid(args.scheduleId, 'scheduleId');
+        const schedule = await this.approvals.submitForApproval(ownerId, id, 'AI_AGENT');
+        return { scheduleId: schedule.id, status: schedule.status };
+      }
+      case 'get_approval_status': {
+        const id = assertRequiredUuid(args.scheduleId, 'scheduleId');
+        const schedule = await this.work.getSchedule(ownerId, id);
+        const history = await this.work.listApprovals(ownerId, id);
+        return { scheduleId: schedule.id, status: schedule.status, history };
+      }
     }
   }
 
@@ -443,7 +476,13 @@ export class FunctionCallingService {
       });
     }
 
-    const found = await this.activity.listDetections(ownerId, { blockId, limit });
+    const [found, standaloneLogs] = await Promise.all([
+      this.activity.listDetections(ownerId, { blockId, limit }),
+      blockId
+        ? Promise.resolve([])
+        : this.activity.listStandaloneDetections(ownerId, limit),
+    ]);
+
     const blocks = await this.farm.getBlocksByIds(ownerId, found.map((d) => d.blockId));
     const detections = found.map((detection) => {
       const block = blocks.get(detection.blockId);
@@ -453,17 +492,62 @@ export class FunctionCallingService {
       };
     });
 
+    const standaloneMapped = standaloneLogs.map((log) => {
+      const details = (log.details as Record<string, unknown> | null) ?? {};
+      return {
+        id: log.entityId ?? log.id,
+        ownerId: log.ownerId,
+        blockId: null,
+        block: null,
+        storagePath: typeof details.storagePath === 'string' ? details.storagePath : '',
+        suspectedIssue:
+          typeof details.suspectedIssue === 'string' ? details.suspectedIssue : null,
+        visualSymptoms: Array.isArray(details.visualSymptoms) ? details.visualSymptoms : [],
+        followUpAdvice:
+          typeof details.followUpAdvice === 'string' ? details.followUpAdvice : null,
+        createdAt: log.createdAt,
+      };
+    });
+
+    const combined = [...detections, ...standaloneMapped]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, limit);
+
     return {
-      count: detections.length,
-      note: 'Seluruh deteksi merupakan indikasi visual awal berbasis AI, bukan diagnosis pasti.',
-      detections,
+      count: combined.length,
+      note: 'Seluruh deteksi merupakan indikasi visual awal berbasis foto, bukan diagnosis pasti.',
+      detections: combined,
     };
   }
 
   private async handleGetWeatherForecast(ownerId: string, args: Record<string, unknown>) {
     const orchardId = assertOptionalUuid(args.orchardId, 'orchardId');
     const blockId = assertOptionalUuid(args.blockId, 'blockId');
-    return this.weatherService.getForecastForOwner(ownerId, { orchardId, blockId });
+    const latRaw = args.latitude;
+    const lonRaw = args.longitude;
+    const latitude =
+      latRaw !== undefined && latRaw !== null && latRaw !== '' ? Number(latRaw) : undefined;
+    const longitude =
+      lonRaw !== undefined && lonRaw !== null && lonRaw !== '' ? Number(lonRaw) : undefined;
+    const locationLabel =
+      typeof args.locationLabel === 'string' && args.locationLabel.trim()
+        ? args.locationLabel.trim().slice(0, 150)
+        : undefined;
+    const locationSource =
+      args.locationSource === 'device_gps' ||
+      args.locationSource === 'profile_location' ||
+      args.locationSource === 'manual'
+        ? args.locationSource
+        : undefined;
+
+    return this.weatherService.getForecastForOwner(ownerId, {
+      orchardId,
+      blockId,
+      latitude: latitude !== undefined && Number.isFinite(latitude) ? latitude : undefined,
+      longitude: longitude !== undefined && Number.isFinite(longitude) ? longitude : undefined,
+      locationLabel,
+      locationSource,
+    });
   }
 
   private async handleGetInventoryStatus(ownerId: string, args: Record<string, unknown>) {
