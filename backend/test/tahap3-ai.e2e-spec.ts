@@ -5,7 +5,9 @@ import { randomUUID } from 'crypto';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { AgentOrchestratorService } from '../src/ai/agent-orchestrator.service';
 import { FunctionCallingService } from '../src/ai/function-calling.service';
+import { GeminiService } from '../src/ai/gemini.service';
 import { signHs256Jwt } from '../src/common/jwt.util';
 import { SupabaseService, VerifiedSupabaseUser } from '../src/common/supabase.service';
 import { VerificationStatus, WorkScheduleStatus, WorkType } from '../src/common/domain.enums';
@@ -355,6 +357,100 @@ describe('Tahap 3 AI Agent, Weather, Storage & Draft Work Plan (Integration)', (
     );
     expect(auditLogs.length).toBeGreaterThanOrEqual(1);
     expect(auditLogs[0].action).toBe('CREATE_DRAFT_WORK_PLAN');
+  });
+
+  it('runs end-to-end AgentOrchestrator DRAFT_PLANNING -> Firestore WorkRepository (DRAFT only, stock untouched, no false claim)', async () => {
+    const orchestrator = app.get(AgentOrchestratorService);
+    const geminiService = app.get(GeminiService);
+
+    const generateSpy = jest
+      .spyOn(geminiService, 'generateChatTurn')
+      // 1) Guard test: Gemini falsely claims draft saved without calling create_draft_work_plan
+      .mockResolvedValueOnce({
+        functionCalls: [],
+        text: 'Rencana perawatan 7 hari telah disimpan sebagai DRAFT.',
+      } as never)
+      // 2) Proper HITL flow: fetch orchard/block -> create_draft_work_plan -> truthful response
+      .mockResolvedValueOnce({
+        functionCalls: [{ id: 'orch-1', name: 'get_orchard_data', args: {} }],
+      } as never)
+      .mockResolvedValueOnce({
+        functionCalls: [
+          {
+            id: 'draft-e2e-1',
+            name: 'create_draft_work_plan',
+            args: {
+              blockId: blockAId!,
+              inventoryItemId: itemAId!,
+              plannedQuantity: 10,
+              plannedUnit: 'kg',
+              title: 'Hari 1 - Inspeksi & Pemupukan E2E',
+              workType: WorkType.FERTILIZATION,
+              scheduledAt: '2026-12-29T08:00:00Z',
+              recommendationReason: 'Pengujian E2E penyimpanan draft AI Agent ke Firestore Emulator.',
+            },
+          },
+        ],
+      } as never)
+      .mockResolvedValueOnce({
+        functionCalls: [],
+        text: '1 draft "Hari 1 - Inspeksi & Pemupukan E2E" telah disimpan sebagai DRAFT.',
+      } as never);
+
+    try {
+      // A. Hallucinated claim caught by post-response guard
+      const guarded = await orchestrator.runChatTurn({
+        ownerId: userAId,
+        history: [],
+        userMessage: 'Buatkan rencana perawatan 7 hari untuk kebun saya',
+      });
+      expect(guarded.createdDrafts).toHaveLength(0);
+      expect(guarded.replyText).toContain('BELUM tersimpan');
+
+      // B. Real draft persisted in Firestore Emulator with status DRAFT
+      const saved = await orchestrator.runChatTurn({
+        ownerId: userAId,
+        history: [],
+        userMessage: 'Simpan rencana sebagai draft untuk Blok Jeruk Uji AI',
+      });
+      expect(saved.createdDrafts).toHaveLength(1);
+      const savedDraft = saved.createdDrafts[0] as { id: string; status: string; generatedByAi: boolean };
+      expect(savedDraft.status).toBe(WorkScheduleStatus.DRAFT);
+      expect(savedDraft.generatedByAi).toBe(true);
+      expect(saved.humanApprovalRequired).toBe(true);
+
+      // Confirm persisted in Firestore Emulator via HTTP API and isolated from User B
+      const schedulesA = await request(app.getHttpServer())
+        .get(`/api/v1/work-schedules?blockId=${blockAId}&status=DRAFT`)
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(200);
+      expect(schedulesA.body.some((s: { id: string; status: string }) => s.id === savedDraft.id && s.status === 'DRAFT')).toBe(true);
+
+      // Confirm stock remained untouched at 100
+      const itemAfter = await request(app.getHttpServer())
+        .get(`/api/v1/inventory/${itemAId}`)
+        .set('Authorization', `Bearer ${tokenA}`)
+        .expect(200);
+      expect(itemAfter.body.currentStock).toBe(100);
+
+      // Confirm audit log persisted
+      const auditLogs = await activity.listAuditLogsForEntity(userAId, 'WorkSchedule', savedDraft.id);
+      expect(auditLogs.length).toBeGreaterThanOrEqual(1);
+      expect(auditLogs[0].action).toBe('CREATE_DRAFT_WORK_PLAN');
+      expect(auditLogs[0].actorType).toBe('AI_AGENT');
+
+      // Cross-owner draft attempt rejected
+      const crossOwner = await functionCalling.executeTool(userBId, 'create_draft_work_plan', {
+        blockId: blockAId!,
+        title: 'Percobaan lintas akun',
+        workType: WorkType.INSPECTION,
+        scheduledAt: '2026-12-29T08:00:00Z',
+        recommendationReason: 'Memastikan isolasi kepemilikan blok di Firestore.',
+      });
+      expect(crossOwner.ok).toBe(false);
+    } finally {
+      generateSpy.mockRestore();
+    }
   });
 
   it('validates /api/v1/ai/detect upload and reports missing Supabase Storage key honestly', async () => {

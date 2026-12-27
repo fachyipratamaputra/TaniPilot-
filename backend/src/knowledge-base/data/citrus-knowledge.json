@@ -1,0 +1,1354 @@
+{
+  "version": "1.1.0",
+  "updatedAt": "2026-12-27",
+  "defaultFocusCrop": "CITRUS",
+  "supportedCrops": ["CITRUS"],
+  "disclaimer": "Ringkasan pengetahuan disusun dari sumber publik yang benar-benar berhasil diakses (HTTP 200) pada 2026-12-27. Informasi ini bersifat referensi edukasi awal — bukan diagnosis laboratorium dan tidak memuat resep dosis bahan kimia.",
+  "entries": [
+    {
+      "id": "citrus-hlb-ucipm",
+      "title": "Huanglongbing (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/huanglongbing/",
+      "documentId": "ucipm:agriculture/citrus/huanglongbing",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Huanglongbing (HLB / Citrus Greening / CVPD)",
+      "scientificName": "Candidatus Liberibacter asiaticus",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2023-07",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). URL copyright (/about/copyright/) berstatus 'Page not published' saat diuji; gunakan ringkasan sendiri dengan atribusi dan tautan sumber asli.",
+      "summary": "Penyakit bakteri pembuluh serius pada jeruk yang menurunkan mutu dan hasil buah, menyebabkan kemunduran pohon, hingga kematian pohon. Gejala sering menyerupai gangguan nutrisi lain sehingga konfirmasi memerlukan uji laboratorium (PCR). Tidak ada obat penyembuh untuk pohon terinfeksi; ditularkan oleh kutu loncat jeruk (Diaphorina citri) dan okulasi/sambung pucuk.",
+      "symptoms": [
+        "tunas menguning dengan daun muda hijau pucat hingga kuning",
+        "belang kuning tidak simetris pada kedua sisi tulang daun tengah (blotchy mottle)",
+        "daun menebal dan terasa kaku seperti kulit",
+        "tulang daun tengah membesar dan bergabus",
+        "gejala mirip defisiensi seng dengan daun tumbuh lebih tegak",
+        "daun rontok, buah gugur, dan mati pucuk pada tahap lanjut",
+        "buah kecil, tidak simetris/miring, warna tidak merata (tetap hijau di ujung bawah)",
+        "jaringan pembuluh di pangkal buah kecokelatan dan biji kecil kecokelatan/abortif"
+      ],
+      "environmentalFactors": [
+        "keberadaan serangga vektor kutu loncat jeruk (Diaphorina citri atau Trioza erytreae)",
+        "strain patogen dan tanaman inang Rutaceae di sekitar kebun"
+      ],
+      "managementRecommendations": [
+        "Jaga kesehatan umum pohon terutama sistem perakaran sebagai upaya pendukung ketahanan.",
+        "Pantau dan kendalikan keberadaan vektor kutu loncat jeruk (Diaphorina citri) sesuai pedoman otoritas pertanian setempat.",
+        "Lakukan pengambilan sampel daun atau vektor untuk uji konfirmasi laboratorium (PCR) karena gejala visual dapat menyerupai gangguan lain.",
+        "Pada program pengendalian resmi, pohon terkonfirmasi positif perlu ditangani sesuai aturan karantina/eradikasi setempat; tidak ada obat penyembuh."
+      ],
+      "keywords": [
+        "hlb",
+        "huanglongbing",
+        "cvpd",
+        "citrus greening",
+        "greening",
+        "liberibacter",
+        "belang kuning",
+        "tidak simetris",
+        "blotchy mottle",
+        "tulang daun bergabus",
+        "tunas kuning",
+        "buah miring",
+        "kutu loncat",
+        "mati pucuk",
+        "defisiensi seng"
+      ],
+      "limitations": "Panduan berasal dari UC IPM (konteks California, AS). Status karantina dan regulasi penanganan berbeda di Indonesia — ikuti arahan dinas pertanian/karantina setempat dan jangan membuat diagnosis pasti hanya dari foto."
+    },
+    {
+      "id": "citrus-acp-ucipm",
+      "title": "Asian Citrus Psyllid (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/asian-citrus-psyllid/",
+      "documentId": "ucipm:agriculture/citrus/asian-citrus-psyllid",
+      "cropTypes": ["CITRUS"],
+      "topic": "vector",
+      "issueName": "Kutu Loncat Jeruk (Asian Citrus Psyllid / ACP)",
+      "scientificName": "Diaphorina citri",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2024-11",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Serangga kecil sekitar 3 mm berwarna cokelat berbintik seukuran kutu daun. Imago makan dengan posisi kepala menunduk dan tubuh terangkat sekitar 45 derajat. Selain merusak tunas muda, ACP adalah vektor utama bakteri penyebab Huanglongbing (HLB/CVPD). Telur kuning-oranye diletakkan pada lipatan daun muda (feather flush) dan nimfa menghasilkan tabung lilin berisi embun madu.",
+      "symptoms": [
+        "serangga kecil cokelat berbintik sekitar 3 mm bertengger miring 45 derajat pada daun/tunas",
+        "telur kecil kuning-oranye berbentuk almond pada lipatan tunas muda",
+        "nimfa kuning-oranye/kehijauan berkumpul pada batang dan ketiak tunas muda",
+        "tabung lilin putih berisi embun madu di tunas muda",
+        "ujung daun muda melengkung atau terpilin akibat racun air liur saat menghisap cairan"
+      ],
+      "environmentalFactors": [
+        "munculnya tunas daun muda (feather flush) yang menjadi lokasi tunggal perkembangan nimfa",
+        "suhu sangat tinggi (sekitar 40 C memperlambat perkembangan nimfa; >= 42.2 C berjam-jam dapat membunuh nimfa)",
+        "keberadaan tanaman inang Rutaceae di sekitar kebun seperti kemuning (Murraya spp.)"
+      ],
+      "managementRecommendations": [
+        "Lakukan pemantauan rutin pada tunas daun muda (feather flush) karena nimfa hanya dapat hidup di sana.",
+        "Singkirkan atau kelola tanaman inang alternatif genus Murraya (mis. kemuning) di sekitar kebun agar populasi tidak berkembang cepat.",
+        "Lakukan konfirmasi identitas serangga dan tindak lanjuti sesuai protokol pengendalian vektor setempat bila terdeteksi, terutama untuk mencegah penularan HLB.",
+        "Jangan menentukan dosis insektisida tanpa label resmi atau aturan dosis terverifikasi."
+      ],
+      "keywords": [
+        "acp",
+        "asian citrus psyllid",
+        "diaphorina citri",
+        "kutu loncat",
+        "vektor hlb",
+        "vektor cvpd",
+        "tabung lilin",
+        "embun madu",
+        "feather flush",
+        "tunas muda melengkung",
+        "posisi 45 derajat",
+        "murraya",
+        "kemuning"
+      ],
+      "limitations": "Detail tabel perlakuan kimia UC IPM ditujukan untuk regulasi California dan sengaja tidak disalin sebagai resep dosis. Gunakan hanya aturan dosis terverifikasi milik pengelola/label resmi."
+    },
+    {
+      "id": "citrus-leafminer-ucipm",
+      "title": "Citrus Leafminer (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/citrus-leafminer/",
+      "documentId": "ucipm:agriculture/citrus/citrus-leafminer",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Penggerek / Ulat Peliang Daun Jeruk (Citrus Leafminer)",
+      "scientificName": "Phyllocnistis citrella",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2025-02",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Ngengat sangat kecil yang larvanya menggali liang dangkal berkelok-kelok di permukaan atas atau bawah daun muda jeruk. Daun tampak menggulung dan terdistorsi. Pohon jeruk dewasa (>4 tahun) umumnya toleran tanpa menurunkan hasil secara nyata, sedangkan bibit dan pohon muda (<4 tahun) dapat terhambat pertumbuhannya.",
+      "symptoms": [
+        "alur atau liang dangkal berkelok-kelok keperakan pada permukaan daun muda",
+        "jejak kotoran larva tipis memanjang di tengah liang",
+        "daun muda menggulung, keriting, dan berubah bentuk",
+        "tepi daun terlipat tempat pupa berlindung dengan benang sutra"
+      ],
+      "environmentalFactors": [
+        "periode pertunasan daun muda (flush) yang menjadi lokasi bertelur utama",
+        "siklus hidup 2 sampai 7 minggu bergantung pada suhu dan cuaca",
+        "hilangnya musuh alami akibat penyemprotan insektisida berspektrum luas"
+      ],
+      "managementRecommendations": [
+        "Bedakan umur pohon: pada pohon dewasa (>4 tahun), kerusakan daun muda umumnya tidak memerlukan penyemprotan insektisida.",
+        "Hindari penyemprotan insektisida berspektrum luas yang dapat mengganggu tawon parasitoid musuh alami (mis. Cirrospilus dan Pnigalio spp.).",
+        "Prioritaskan pemantauan dan perlindungan pada pembibitan atau pohon muda (<4 tahun) saat muncul tunas baru.",
+        "Rujuk rekomendasi resmi/aturan dosis terverifikasi bila perlindungan kimia memang dibutuhkan pada pohon muda."
+      ],
+      "keywords": [
+        "citrus leafminer",
+        "leafminer",
+        "phyllocnistis citrella",
+        "penggerek daun",
+        "ulat peliang daun",
+        "liang perak",
+        "alur berkelok",
+        "daun menggulung",
+        "daun keriting",
+        "tunas muda",
+        "pohon muda"
+      ],
+      "limitations": "Ambang tindakan dan pilihan insektisida perlu disesuaikan dengan umur pohon dan regulasi setempat; tidak mencantumkan dosis bahan kimia."
+    },
+    {
+      "id": "citrus-aphids-ucipm",
+      "title": "Aphids (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/aphids/",
+      "documentId": "ucipm:agriculture/citrus/aphids",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Kutu Daun Jeruk (Aphids)",
+      "scientificName": "Aphis spiraecola / Aphis gossypii / Toxoptera aurantii",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2020-07",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Kutu daun menyerang kuncup bunga, tunas, dan sisi bawah daun muda sehingga daun menggulung ke arah batang. Beberapa spesies dapat menularkan virus tristeza (CTV). Kutu daun juga mengeluarkan embun madu lengket yang menarik semut dan memicu embun jelaga. Pada pohon dewasa, musuh alami biasanya mampu mengendalikannya secara efektif.",
+      "symptoms": [
+        "koloni serangga kecil lunak (hijau terang, hitam mengilap, atau kuning-hijau-hitam) di tunas dan sisi bawah daun muda",
+        "daun muda menggulung ke arah batang",
+        "permukaan daun lengket akibat embun madu",
+        "kehadiran semut di sekitar koloni atau lapisan hitam embun jelaga"
+      ],
+      "environmentalFactors": [
+        "munculnya tunas daun muda secara terus-menerus atau pada pohon muda",
+        "kondisi populasi dapat meningkat cepat saat musim bertunas sebelum daun mengeras"
+      ],
+      "managementRecommendations": [
+        "Andalkan dan jaga musuh alami (tawon parasitoid braconid/chalcidoid, kepik/lady beetle, larva lacewing, dan lalat syrphid) yang umumnya menekan populasi dalam beberapa minggu.",
+        "Pada pohon dewasa, keberadaan kutu daun dalam jumlah sedang jarang memerlukan insektisida karena jumlahnya turun saat daun mengeras.",
+        "Prioritaskan pengawasan pada bibit, pohon muda, atau varietas yang terus bertunas.",
+        "Perhatikan keberadaan embun madu dan semut karena berpotensi memicu embun jelaga."
+      ],
+      "keywords": [
+        "aphid",
+        "aphids",
+        "kutu daun",
+        "daun menggulung",
+        "tunas muda",
+        "embun madu",
+        "honeydew",
+        "lengket",
+        "semut",
+        "tristeza",
+        "ctv",
+        "musuh alami"
+      ],
+      "limitations": "Panduan menyebut catatan resistensi spesifik di San Joaquin Valley (AS); nama spesies lokal di kebun Indonesia perlu dikonfirmasi lewat pemeriksaan lapangan. Tidak mencantumkan dosis."
+    },
+    {
+      "id": "citrus-sooty-mold-ucipm",
+      "title": "Sooty Mold (UC IPM Pest Notes 74108)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn74108.html",
+      "documentId": "ucipm:pestnotes/pn74108",
+      "cropTypes": ["CITRUS"],
+      "topic": "secondary_condition",
+      "issueName": "Embun Jelaga (Sooty Mold)",
+      "scientificName": "Capnodium / Fumago / Scorias spp.",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2020-09",
+      "licenseAndAccess": "Halaman Pest Notes publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Embun jelaga adalah lapisan jamur berwarna hitam menyerupai jelaga yang tumbuh di permukaan daun/ranting/buah di atas cairan manis lengket (embun madu). Jamur ini tidak langsung menginfeksi jaringan tanaman, tetapi lapisan tebalnya menghalangi cahaya matahari sehingga mengganggu fotosintesis dan dapat menghambat pertumbuhan.",
+      "symptoms": [
+        "lapisan hitam seperti jelaga/arang pada permukaan atas daun, ranting, atau buah",
+        "permukaan tanaman terasa lengket (embun madu)",
+        "terlihat serangga penghisap (kutu daun, kutu kebul, kutu perisai, psyllid, atau kutu putih) di sekitar tajuk",
+        "kehadiran semut yang memanfaatkan embun madu"
+      ],
+      "environmentalFactors": [
+        "keberadaan populasi serangga penghisap penghasil embun madu",
+        "pertumbuhan tunas lunak berlebihan akibat pemupukan/penyiraman yang terlalu agresif"
+      ],
+      "managementRecommendations": [
+        "Fokus utama pengendalian adalah mengatasi serangga penghisap penghasil embun madu (kutu daun, psyllid, kutu kebul, kutu perisai/putih), bukan hanya jamurnya.",
+        "Periksa tunas muda secara rutin untuk menemukan sumber embun madu.",
+        "Kelola semut agar predator dan parasitoid alami dapat memangsa serangga penghasil embun madu.",
+        "Lakukan pemangkasan terarah pada bagian yang parah serta atur pemupukan dan penyiraman secara seimbang; pada kasus tertentu semprotan air kuat dapat membantu merontokkan serangga."
+      ],
+      "keywords": [
+        "sooty mold",
+        "embun jelaga",
+        "jamur hitam",
+        "daun hitam",
+        "jelaga",
+        "arang",
+        "capnodium",
+        "embun madu",
+        "honeydew",
+        "lengket",
+        "fotosintesis",
+        "semut",
+        "kutu kebul",
+        "kutu perisai"
+      ],
+      "limitations": "Pest Note 74108 bersifat umum untuk tanaman pekarangan/lanskap (mencakup jeruk dan tanaman lain). Pengendalian serangga penghisap tetap mengikuti kondisi kebun dan aturan dosis terverifikasi."
+    },
+    {
+      "id": "citrus-thrips-ucipm",
+      "title": "Citrus Thrips (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/citrus-thrips/",
+      "documentId": "ucipm:agriculture/citrus/citrus-thrips",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Trips Jeruk (Citrus Thrips)",
+      "scientificName": "Scirtothrips citri",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2025-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Serangga kecil kuning-oranye yang larva instar keduanya memakan sel epidermis buah muda terutama di bawah kelopak. Seiring pembesaran buah, luka berubah menjadi jaringan parut keabu-abuan atau keperakan berbentuk cincin (ring scar). Kerusakan paling rentan terjadi dari gugur kelopak bunga hingga ukuran buah sekitar 3,7 cm.",
+      "symptoms": [
+        "bekas luka parut kasar keabu-abuan atau keperakan berbentuk cincin di sekitar pangkal buah (ring scar)",
+        "luka parut lebih halus di ujung bawah (stylar end) buah",
+        "bentuk buah terdistorsi/tidak simetris bila luka parah",
+        "serangga kecil kuning-oranye pada daun muda, ranting hijau, atau di bawah kelopak buah muda"
+      ],
+      "environmentalFactors": [
+        "buah berada di bagian luar tajuk (juga rentan angin dan sunburn)",
+        "tahap paling rentan dari gugur kelopak hingga diameter buah ~3,7 cm",
+        "tidak berkembang di bawah suhu sekitar 14 C"
+      ],
+      "managementRecommendations": [
+        "Pantau buah muda secara rutin sejak gugur kelopak hingga ukuran ~3,7 cm karena populasi trips sangat bervariasi tiap tahun.",
+        "Bedakan luka parut akibat trips dengan gesekan angin atau sengatan matahari (sunburn) pada sisi luar tajuk.",
+        "Jaga musuh alami (seperti tungau predator) dan hindari penggunaan insektisida berulang tanpa pemantauan karena trips mudah mengalami resistensi.",
+        "Rujuk aturan dosis terverifikasi dan ketentuan resistensi setempat jika pengendalian kimia diperlukan."
+      ],
+      "keywords": [
+        "citrus thrips",
+        "thrips",
+        "trips",
+        "scirtothrips citri",
+        "ring scar",
+        "parut cincin",
+        "bekas luka buah",
+        "kulit buah keperakan",
+        "buah cacat",
+        "kelopak buah"
+      ],
+      "limitations": "Spesies Scirtothrips citri merujuk pedoman UC IPM; pada kebun tropis spesies trips bisa berbeda. Identifikasi spesimen lapangan diperlukan sebelum perlakuan."
+    },
+    {
+      "id": "citrus-phytophthora-gummosis-ucipm",
+      "title": "Phytophthora Gummosis (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/phytophthora-gummosis/",
+      "documentId": "ucipm:agriculture/citrus/phytophthora-gummosis",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Busuk Pangkal Batang / Blendok (Phytophthora Gummosis)",
+      "scientificName": "Phytophthora spp.",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2019-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Infeksi jamur air (oomycete) pada pangkal batang jeruk. Gejala awal berupa keluarnya getah/blendok dari retakan kecil kulit batang yang tampak 'berdarah'. Lesi dapat melingkari batang sehingga memperlambat atau mematikan pohon bila tidak ditangani sejak dini. Berkembang cepat pada kondisi lembap dan sejuk.",
+      "symptoms": [
+        "getah/cairan blendok keluar dari retakan kecil pada kulit batang bawah",
+        "kulit batang tetap keras lalu mengering, retak, dan mengelupas",
+        "lesi gelap meluas mengelilingi batang (girdling)",
+        "kemunduran pohon bertahap atau cepat bila lesi memutus aliran di batang"
+      ],
+      "environmentalFactors": [
+        "kondisi tanah dan udara lembap serta sejuk",
+        "percikan air hujan/irigasi membawa zoospora dari tanah ke batang bawah",
+        "masalah drainase atau posisi tanam terlalu dalam"
+      ],
+      "managementRecommendations": [
+        "Perbaiki kondisi tanah, drainase, dan irigasi agar area pangkal batang tidak terus-menerus basah.",
+        "Pada penanaman baru, tanam di gundukan (berm) agar sambungan/pangkal batang cukup tinggi dan akar lateral pertama tertutup tipis.",
+        "Deteksi dini sangat penting: bersihkan bagian kulit batang gelap yang sakit berikut margin jaringan sehat di tepinya agar area luka dapat mengering (lakukan pemeriksaan ulang berkala).",
+        "Jika >= 50% keliling batang dewasa sudah terinfeksi melingkar, pertimbangkan evaluasi kelayakan penggantian pohon bersama ahli lapangan."
+      ],
+      "keywords": [
+        "phytophthora",
+        "gummosis",
+        "blendok",
+        "getah batang",
+        "kulit batang retak",
+        "batang berdarah",
+        "busuk pangkal batang",
+        "drainase buruk",
+        "lembap",
+        "girdling"
+      ],
+      "limitations": "Gejala awal sering sulit dikenali dan blendok dapat tercuci hujan lebat. Untuk pilihan fungisida/dosis, rujuk aturan dosis terverifikasi atau konsultan agronomi lokal."
+    },
+    {
+      "id": "citrus-phytophthora-root-rot-ucipm",
+      "title": "Phytophthora Root Rot (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/phytophthora-root-rot/",
+      "documentId": "ucipm:agriculture/citrus/phytophthora-root-rot",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Busuk Akar Phytophthora (Phytophthora Root Rot)",
+      "scientificName": "Phytophthora citrophthora / Phytophthora parasitica",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2019-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Penyakit tanah yang merusak akar serabut pada batang bawah rentan sehingga penyerapan air dan hara terganggu. Pohon mengalami kemunduran perlahan, daun menguning/hijau pucat lalu rontok. Gejala di tajuk mirip kerusakan nematoda, salinitas, atau genangan air — identifikasi pasti hanya melalui analisis laboratorium.",
+      "symptoms": [
+        "kemunduran pohon secara perlahan terutama pada tanaman baru",
+        "daun berubah hijau pucat atau menguning dan dapat rontok",
+        "korteks akar serabut menjadi lunak dan terkelupas dari silinder tengah akar (stele)",
+        "pertumbuhan tajuk melemah dan produksi buah menurun"
+      ],
+      "environmentalFactors": [
+        "tanah terlalu basah atau drainase buruk yang memudahkan zoospora berenang ke akar",
+        "pengairan berlebihan (over-irrigation)",
+        "penggunaan batang bawah (rootstock) yang rentan"
+      ],
+      "managementRecommendations": [
+        "Perbaiki drainase tanah dan hindari penyiraman berlebihan (mis. perpanjang interval irigasi atau evaluasi sistem irigasi).",
+        "Gali sampel tanah dan akar serabut di area garis tajuk (drip line) pada pohon yang tampak stres untuk memeriksa kondisi akar.",
+        "Lakukan uji laboratorium untuk memastikan penyebab karena gejala mirip genangan air, salinitas, atau nematoda.",
+        "Untuk penanaman ulang, pertimbangkan batang bawah yang lebih toleran (seperti citrange, swingle citrumelo, atau trifoliate orange sesuai kesesuaian lahan)."
+      ],
+      "keywords": [
+        "phytophthora root rot",
+        "busuk akar",
+        "akar serabut",
+        "akar lunak",
+        "daun menguning",
+        "daun rontok",
+        "pohon merana",
+        "kemunduran pohon",
+        "over irrigation",
+        "genangan air",
+        "drainase buruk"
+      ],
+      "limitations": "Gejala visual tajuk sangat mirip stres air, garam, atau nematoda sehingga tidak dapat dipastikan dari foto daun saja. Tidak mencantumkan dosis fungisida."
+    },
+    {
+      "id": "citrus-brown-rot-ucipm",
+      "title": "Brown Rot (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/brown-rot/",
+      "documentId": "ucipm:agriculture/citrus/brown-rot",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Busuk Cokelat Buah (Brown Rot)",
+      "scientificName": "Phytophthora spp.",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2019-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Infeksi Phytophthora spp. pada buah jeruk matang atau hampir matang, terutama yang tumbuh dekat permukaan tanah akibat percikan air hujan yang membawa spora dari tanah. Menimbulkan bercak keras seperti kulit berwarna cokelat kekuningan hingga cokelat zaitun berbau menyengat; buah dapat gugur dan menular saat penyimpanan.",
+      "symptoms": [
+        "bercak keras seperti kulit (leathery) pada buah matang/hampir matang yang awalnya tampak berair",
+        "warna lesi cokelat muda hingga cokelat zaitun dengan bau menyengat",
+        "buah dapat melunak karena infeksi sekunder lalu gugur",
+        "sesekali ranting, daun, atau bunga ikut berubah cokelat dan mati"
+      ],
+      "environmentalFactors": [
+        "kondisi cuaca sejuk dan basah/hujan berkepanjangan",
+        "buah tumbuh rendah dekat tanah sehingga terkena percikan tanah saat hujan",
+        "penyimpanan buah tahap awal infeksi bersama buah sehat"
+      ],
+      "managementRecommendations": [
+        "Pangkas cabang bawah (skirt pruning) agar buah tidak menggantung terlalu dekat tanah (panduan UC IPM menyebut sekitar 60 cm / 24 inci atau lebih di atas tanah).",
+        "Kelola kebersihan area bawah tajuk dan hindari memanen buah dengan gejala bercak basah/cokelat agar tidak menular di penyimpanan.",
+        "Lakukan pemantauan ekstra saat musim hujan dan kelembapan tinggi; gunakan fungisida preventif (mis. tembaga) hanya sesuai jadwal lokal dan aturan dosis terverifikasi."
+      ],
+      "keywords": [
+        "brown rot",
+        "busuk cokelat",
+        "buah busuk",
+        "phytophthora",
+        "bercak cokelat buah",
+        "bau menyengat",
+        "buah gugur",
+        "hujan",
+        "percikan tanah",
+        "buah rendah",
+        "musim hujan"
+      ],
+      "limitations": "Waktu aplikasi preventif (Okt–Des pada UC IPM) mengikuti musim hujan California dan harus disesuaikan dengan musim hujan di wilayah kebun Indonesia. Tanpa dosis kimia."
+    },
+    {
+      "id": "citrus-canker-eppo",
+      "title": "Xanthomonas citri pv. citri (XANTCI) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/XANTCI",
+      "documentId": "eppo:XANTCI",
+      "cropTypes": ["CITRUS"],
+      "topic": "quarantine",
+      "issueName": "Kanker Jeruk (Asiatic Citrus Canker)",
+      "scientificName": "Xanthomonas citri pv. citri",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Halaman /about mengembalikan 404 saat diuji; hanya metadata taksonomi, kode EPPO, dan nama umum dari halaman overview yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk bakteri penyebab kanker jeruk (Asiatic citrus canker / cancrosis A) dengan kode EPPO XANTCI (sinonim lama: Xanthomonas axonopodis pv. citri, Xanthomonas campestris pv. citri, Xanthomonas citri subsp. citri). Catatan: halaman overview publik yang diakses hanya memuat informasi taksonomi dan nama umum, bukan deskripsi gejala atau panduan dosis lapangan.",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Karena halaman EPPO overview yang diverifikasi hanya memuat taksonomi dan kode patogen (XANTCI), jangan menyimpulkan gejala atau pengendalian detail hanya dari entri ini.",
+        "Jika ada dugaan penyakit karantina/kanker jeruk di lapangan, isolasi sampel dan konsultasikan dengan laboratorium diagnostik atau otoritas perlindungan tanaman setempat."
+      ],
+      "keywords": [
+        "citrus canker",
+        "kanker jeruk",
+        "asiatic citrus canker",
+        "xanthomonas citri",
+        "xantci",
+        "cancrosis",
+        "eppo",
+        "karantina",
+        "bakteri jeruk"
+      ],
+      "limitations": "Halaman publik EPPO Overview yang berhasil dibuka hanya memuat taksonomi, kode EPPO, sinonim ilmiah, dan nama umum — gejala rinci dan prosedur penanganan lapangan tidak tercantum pada halaman tersebut dan tidak dikarang di sini."
+    },
+    {
+      "id": "citrus-armillaria-root-rot-ucipm",
+      "title": "Armillaria Root Rot (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/armillaria-root-rot/",
+      "documentId": "ucipm:agriculture/citrus/armillaria-root-rot",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Busuk Akar Armillaria (Oak Root Fungus)",
+      "scientificName": "Armillaria mellea",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2019-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Jamur tanah yang menyerang akar dan leher akar jeruk hingga dapat melingkari dan mematikan seluruh sistem perakaran. Gejala sering baru terlihat saat infeksi sudah lanjut. Menyebar lewat kontak akar atau rizomorf (benang miselium hitam) di tanah.",
+      "symptoms": [
+        "pertumbuhan tajuk terhambat atau mati pucuk (dieback)",
+        "daun mengecil, menguning, dan rontok prematur",
+        "benang miselium hitam (rizomorf) pada permukaan akar di dalam tanah",
+        "leher akar dan akar lateral rusak/tergirdling saat infeksi lanjut"
+      ],
+      "environmentalFactors": [
+        "lahan bekas kebun/pohon berkayu yang mungkin menyimpan inokulum Armillaria",
+        "kontak akar antarpohon yang rapat di dalam tanah"
+      ],
+      "managementRecommendations": [
+        "Utamakan pencegahan karena pohon yang sudah bergejala lanjut sangat sulit diselamatkan.",
+        "Hindari penanaman di lahan yang diketahui terinfestasi Armillaria.",
+        "Bongkar pohon terinfeksi secara menyeluruh beserta akar-akarnya dan keringkan sebelum dibuang; periksa pula pohon sehat di sekitarnya.",
+        "Sebelum tanam ulang di lokasi bekas serangan, bersihkan tunggul dan sisa akar besar dari tanah."
+      ],
+      "keywords": [
+        "armillaria",
+        "armillaria mellea",
+        "oak root fungus",
+        "busuk akar armillaria",
+        "rizomorf hitam",
+        "daun kecil menguning",
+        "mati pucuk",
+        "leher akar"
+      ],
+      "limitations": "Gejala tajuk mirip gangguan perakaran lain sehingga perlu pemeriksaan akar langsung. Informasi disusun dari konteks UC IPM (AS)."
+    },
+    {
+      "id": "citrus-dry-root-rot-ucipm",
+      "title": "Dry Root Rot (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/dry-root-rot/",
+      "documentId": "ucipm:agriculture/citrus/dry-root-rot",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Busuk Akar Kering (Dry Root Rot)",
+      "scientificName": "Fusarium solani",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2019-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Penyakit jamur tanah yang dimulai dari akar besar lalu meluas ke pangkal batang/leher akar. Gejala umum mirip Phytophthora (penurunan vigor, daun hijau kusam, mati ranting), tetapi pada kerusakan akar berat daun dapat layu mendadak dan mengering di pohon; kayu di bawah kulit mati tampak keras, kering, dan berwarna cokelat keabu-abuan hingga keunguan.",
+      "symptoms": [
+        "penurunan vigor pohon, daun hijau kusam, tunas baru lemah, dan mati ranting",
+        "daun layu mendadak dan mengering tetap menempel di pohon pada kerusakan akar berat",
+        "kulit pangkal batang/leher akar di bawah tanah membusuk basah lalu mengering dan menempel kuat ke kayu",
+        "kayu di bawah kulit mati keras, kering, dan berubah warna cokelat keabu-abuan hingga ungu"
+      ],
+      "environmentalFactors": [
+        "tanah di sekitar leher akar dan perakaran jenuh air terlalu lama",
+        "drainase buruk atau genangan air di sekitar pangkal batang",
+        "perpindahan tanah lewat peralatan pertanian yang tidak dibersihkan"
+      ],
+      "managementRecommendations": [
+        "Kelola irigasi secara tepat sesuai kebutuhan pohon dan atur arah pancaran air agar pangkal batang tetap kering.",
+        "Pastikan drainase baik sehingga air tidak menggenangi area leher akar terlalu lama.",
+        "Bersihkan peralatan kebun sebelum dipindahkan antarblok/antarkebun untuk mengurangi penyebaran patogen."
+      ],
+      "keywords": [
+        "dry root rot",
+        "busuk akar kering",
+        "fusarium solani",
+        "layu mendadak",
+        "daun kering di pohon",
+        "daun hijau kusam",
+        "kayu ungu",
+        "genangan air",
+        "leher akar"
+      ],
+      "limitations": "Gejala tajuk sulit dibedakan dari Phytophthora hanya dari foto daun; perlu pengecekan kulit leher akar dan konfirmasi ahli/laboratorium."
+    },
+    {
+      "id": "citrus-septoria-spot-ucipm",
+      "title": "Septoria Spot (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/septoria-spot/",
+      "documentId": "ucipm:agriculture/citrus/septoria-spot",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Bercak Septoria Buah (Septoria Spot)",
+      "scientificName": "Septoria citri",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2019-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Infeksi jamur Septoria citri pada buah jeruk (terutama saat cuaca sejuk dan lembap). Awalnya berupa cekungan kecil cokelat muda hingga cokelat kemerahan (1–2 mm) lalu meluas menjadi bercak kehitaman cekung (20–30 mm) yang dapat membesar selama penyimpanan atau pengiriman.",
+      "symptoms": [
+        "cekungan kecil 1–2 mm cokelat muda sampai cokelat kemerahan pada kulit buah",
+        "bercak lanjut cekung kehitaman hingga 20–30 mm mencapai lapisan putih kulit buah (albedo)",
+        "titik-titik badan buah jamur cokelat tua/hitam di dalam bercak",
+        "bercak semakin jelas setelah warna buah berubah dari hijau ke kuning/oranye"
+      ],
+      "environmentalFactors": [
+        "cuaca sejuk dan lembap dengan curah hujan atau embun",
+        "penyebaran konidia melalui percikan air hujan di dalam tajuk",
+        "buah mengalami luka mekanis atau cedera dingin"
+      ],
+      "managementRecommendations": [
+        "Kurangi risiko luka mekanis pada buah dan pantau buah saat periode cuaca sejuk-lembap atau hujan berkepanjangan.",
+        "Sortir buah berbercak agar tidak memburuk menjadi bercak cokelat besar selama penyimpanan dan distribusi.",
+        "Jika fungisida preventif (mis. tembaga) dipertimbangkan, sesuaikan waktu aplikasi dengan musim hujan setempat dan rujuk aturan dosis terverifikasi."
+      ],
+      "keywords": [
+        "septoria",
+        "septoria spot",
+        "septoria citri",
+        "bercak septoria",
+        "bercak cekung buah",
+        "bercak hitam kulit buah",
+        "pasca panen",
+        "hujan",
+        "cuaca sejuk lembap"
+      ],
+      "limitations": "Detail takaran dan jadwal ekspor pada UC IPM khusus untuk California/ekspor ke Korea sehingga sengaja tidak disalin sebagai dosis umum."
+    },
+    {
+      "id": "citrus-exocortis-ucipm",
+      "title": "Exocortis (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/exocortis/",
+      "documentId": "ucipm:agriculture/citrus/exocortis",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Exocortis (Viroid Kulit Batang Mengelupas)",
+      "scientificName": "Citrus exocortis viroid (CEVd)",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2019-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Penyakit yang disebabkan viroid (CEVd) dan menular lewat bahan sambung/okulasi atau alat yang terkontaminasi. Gejala khas berupa kulit batang bawah (rootstock) rentan yang mengering, retak, dan mengelupas dalam lembaran tipis (shelling), sering disertai tetesan getah di bawah kulit longgar.",
+      "symptoms": [
+        "kulit batang bawah (rootstock) rentan mengering, retak, dan mengelupas seperti lembaran tipis (shelling)",
+        "tetesan getah (gum) di bawah kulit batang yang mulai terkelupas"
+      ],
+      "environmentalFactors": [
+        "penggunaan mata tempel/entres (budwood) yang tidak bebas penyakit",
+        "penggunaan batang bawah (rootstock) yang rentan"
+      ],
+      "managementRecommendations": [
+        "Gunakan selalu bahan tanam/entres bersertifikat yang bebas patogen.",
+        "Terapkan kebersihan dan sterilisasi alat pemangkasan/okulasi agar tidak menularkan viroid antar-pohon.",
+        "Lakukan evaluasi laboratorium/ahli bila ditemukan gejala pengelupasan khas pada batang bawah."
+      ],
+      "keywords": [
+        "exocortis",
+        "cevd",
+        "viroid jeruk",
+        "kulit batang mengelupas",
+        "shelling",
+        "batang bawah",
+        "rootstock",
+        "entres",
+        "okulasi"
+      ],
+      "limitations": "Panduan UC IPM menyatakan kasus ini relatif jarang di California berkat regulasi entres ketat; konfirmasi lapangan diperlukan karena retak kulit bisa mirip penyebab lain."
+    },
+    {
+      "id": "citrus-psorosis-ucipm",
+      "title": "Psorosis (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/psorosis/",
+      "documentId": "ucipm:agriculture/citrus/psorosis",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Psorosis (Penyakit Sisik Kulit Batang Jeruk)",
+      "scientificName": "Citrus psorosis ophiovirus",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2019-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Penyakit virus yang menular lewat sambung pucuk/okulasi dan menyebabkan kemunduran pohon bertahap serta matinya cabang utama. Gejala lapang paling khas adalah kulit batang atas (scion) bersisik dan mengelupas disertai getah di tepi lesi; pada daun muda dapat muncul bintik kuning di antara tulang daun.",
+      "symptoms": [
+        "bintik/lepuhan kecil di kulit batang atas atau cabang utama yang membesar menjadi sisik mengelupas",
+        "keluarnya getah (gumming) di sekitar tepi lesi kulit batang",
+        "bintik-bintik kuning halus di antara tulang daun muda (interveinal flecking)",
+        "cabang utama mati bertahap dan produktivitas pohon menurun"
+      ],
+      "environmentalFactors": [
+        "penggunaan mata tempel/entres (budwood) terinfeksi pada perbanyakan vegetatif"
+      ],
+      "managementRecommendations": [
+        "Pencegahan utama adalah memakai bibit dan entres bersertifikat bebas penyakit.",
+        "Pada pohon tua bergejala, pengerokan jaringan kulit sakit dapat merangsang kalus sementara, tetapi umumnya pohon tetap kurang produktif sehingga penggantian pohon sehat perlu dipertimbangkan."
+      ],
+      "keywords": [
+        "psorosis",
+        "citrus psorosis ophiovirus",
+        "sisik kulit batang",
+        "kulit batang mengelupas",
+        "getah cabang",
+        "cabang mati",
+        "bintik kuning daun muda",
+        "entres"
+      ],
+      "limitations": "Gejala kulit mengelupas dan bergetah perlu dibedakan dari blendok/Phytophthora atau cedera fisik melalui pemeriksaan ahli lapangan."
+    },
+    {
+      "id": "citrus-whiteflies-ucipm",
+      "title": "Whiteflies (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/whiteflies/",
+      "documentId": "ucipm:agriculture/citrus/whiteflies",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Kutu Kebul Jeruk (Whiteflies)",
+      "scientificName": "Dialeurodes citri / Aleurothrixus floccosus / Siphoninus phillyreae / Parabemisia myricae",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2025-02",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Serangga terbang sangat kecil bersayap putih bertepung yang menghisap cairan floem pada sisi bawah daun. Dampak utamanya adalah ekskresi embun madu yang menempelkan debu dan memicu embun jelaga hitam menutupi daun dan buah, mengganggu fotosintesis, serta menarik semut.",
+      "symptoms": [
+        "serangga kecil bersayap putih bertepung beterbangan bila daun digoyang",
+        "nimfa/pupa berserabut lilin keriting atau berbingkai lilin di sisi bawah daun",
+        "daun dan buah lengket akibat embun madu lalu menghitam tertutup embun jelaga",
+        "kehadiran semut di tajuk; pada populasi sangat tinggi daun bisa layu dan rontok"
+      ],
+      "environmentalFactors": [
+        "gangguan musuh alami akibat penyemprotan insektisida non-selektif",
+        "kehadiran semut pemakan gula yang melindungi kutu kebul dari predator",
+        "akumulasi debu tebal di permukaan daun"
+      ],
+      "managementRecommendations": [
+        "Umumnya insektisida tidak diperlukan bila musuh alami berjalan baik; lindungi parasitoid dan predator dengan menghindari insektisida berspektrum luas.",
+        "Kendalikan semut pemakan gula agar pengendalian hayati alami bekerja efektif.",
+        "Kurangi debu pada daun dan pantau perkembangan embun madu/embun jelaga di tajuk."
+      ],
+      "keywords": [
+        "whitefly",
+        "whiteflies",
+        "kutu kebul",
+        "serangga putih",
+        "embun madu",
+        "embun jelaga",
+        "daun hitam",
+        "semut",
+        "woolly whitefly",
+        "citrus whitefly",
+        "dialeurodes citri"
+      ],
+      "limitations": "Panduan UC IPM mencakup empat spesies utama di California; identifikasi jenis kutu kebul spesifik di kebun lokal Indonesia tetap perlu pengecekan langsung."
+    },
+    {
+      "id": "citrus-mealybugs-ucipm",
+      "title": "Mealybugs (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/mealybugs/",
+      "documentId": "ucipm:agriculture/citrus/mealybugs",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Kutu Putih / Kutu Dompolan Jeruk (Mealybugs)",
+      "scientificName": "Planococcus citri / Pseudococcus spp.",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2017-02",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Serangga lunak berbentuk oval bersegmen yang tertutup lapisan lilin putih seperti tepung dengan filamen di tepi tubuh. Menghisap cairan tanaman sehingga menurunkan vigor, menyebabkan buah gugur bila bergerombol di tangkai buah, benjolan keras pada kulit buah, serta menghasilkan embun madu pemicu embun jelaga.",
+      "symptoms": [
+        "serangga putih bertepung lunak bergerombol pada tangkai buah, ketiak daun, atau sela buah",
+        "embun madu lengket dan lapisan hitam embun jelaga pada daun/buah",
+        "buah gugur bila koloni makan di sekitar tangkai buah",
+        "kulit buah jeruk tampak bernoda atau berbenjol keras dengan mutu menurun"
+      ],
+      "environmentalFactors": [
+        "aktivitas semut yang melindungi koloni kutu putih dari predator/parasitoid",
+        "masalah debu dan penggunaan insektisida yang memusnahkan musuh alami"
+      ],
+      "managementRecommendations": [
+        "Konservasi musuh alami (kepik, lacewing, lalat syrphid, parasitoid, serta predator Cryptolaemus montrouzieri bila tersedia).",
+        "Kendalikan semut dan tekan debu di sekitar blok kebun; aplikasi insektisida umumnya jarang diperlukan bila kontrol hayati terjaga.",
+        "Bersihkan sisa embun jelaga/koloni pada buah saat penanganan pascapanen."
+      ],
+      "keywords": [
+        "mealybug",
+        "mealybugs",
+        "kutu putih",
+        "kutu dompolan",
+        "planococcus citri",
+        "lilin putih tepung",
+        "tangkai buah",
+        "embun madu",
+        "embun jelaga",
+        "semut",
+        "buah gugur"
+      ],
+      "limitations": "Tanggal pembaruan sumber UC IPM terakhir adalah 2017-02. Tanpa resep dosis kimia; fokus pada pencegahan, semut, dan musuh alami."
+    },
+    {
+      "id": "citrus-red-mite-ucipm",
+      "title": "Citrus Red Mite (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/citrus-red-mite/",
+      "documentId": "ucipm:agriculture/citrus/citrus-red-mite",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Tungau Merah Jeruk (Citrus Red Mite)",
+      "scientificName": "Panonychus citri",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2025-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Tungau kecil berbentuk oval yang memakan daun muda yang sudah mengembang penuh dan buah. Menyebabkan bintik-bintik pucat (stippling) terutama pada permukaan atas daun; pada serangan berat dapat meluas menjadi bercak nekrotik kering, daun rontok, dan mati ranting. Populasi melonjak saat panas, kering, dan pohon stres air.",
+      "symptoms": [
+        "bintik-bintik pucat halus (stippling) di permukaan atas daun",
+        "bercak kering nekrotik (mesophyll collapse) pada infestasi berat",
+        "bintik pucat/keperakan pada buah hijau muda",
+        "daun rontok dan mati ranting jika serangan sangat parah"
+      ],
+      "environmentalFactors": [
+        "cuaca panas dan kering",
+        "pohon mengalami stres kekurangan air",
+        "siklus hidup sangat singkat (~12 hari saat cuaca hangat) mengikuti munculnya tunas baru"
+      ],
+      "managementRecommendations": [
+        "Jaga kecukupan irigasi untuk mencegah stres air karena tungau merah lebih bermasalah pada pohon yang kekurangan air saat panas dan kering.",
+        "Di kebun sehat dengan pengendalian hayati, pohon jeruk umumnya cukup toleran sehingga pestisida sering kali tidak diperlukan.",
+        "Lakukan pemantauan rutin menggunakan kaca pembesar pada daun muda yang baru mengembang penuh sebelum mengambil keputusan tindakan."
+      ],
+      "keywords": [
+        "citrus red mite",
+        "red mite",
+        "tungau merah",
+        "panonychus citri",
+        "stippling",
+        "bintik pucat daun",
+        "mesophyll collapse",
+        "panas kering",
+        "stres air",
+        "buah keperakan"
+      ],
+      "limitations": "Mirip gejala kerusakan tungau lain atau defisiensi ringan; diperlukan pengamatan dengan kaca pembesar di lapangan."
+    },
+    {
+      "id": "citrus-broad-mite-ucipm",
+      "title": "Broad Mite (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/broad-mite/",
+      "documentId": "ucipm:agriculture/citrus/broad-mite",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Tungau Kuning / Broad Mite",
+      "scientificName": "Polyphagotarsonemus latus",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2025-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Tungau mikroskopis (perlu kaca pembesar) berwarna kekuningan yang lebih menyukai buah muda (~2,5 cm) di bagian dalam tajuk atau sisi dalam buah. Makan pada kulit buah menimbulkan jaringan parut yang retak saat buah membesar. Berkembang paling pesat pada kondisi hangat dan lembap.",
+      "symptoms": [
+        "jaringan parut pada kulit buah muda yang retak membentuk pola parut dan jaringan baru saat buah membesar",
+        "kerusakan umumnya di bagian dalam tajuk atau sisi buah menghadap ke dalam",
+        "telur bening berbintik putih di lekukan buah (hanya terlihat dengan kaca pembesar)"
+      ],
+      "environmentalFactors": [
+        "kondisi lingkungan hangat dan lembap",
+        "kehadiran semut yang dapat memperparah infestasi",
+        "sering muncul bersamaan dengan tungau karat (citrus rust mite)"
+      ],
+      "managementRecommendations": [
+        "Gunakan kaca pembesar saat memeriksa lekukan buah muda di bagian dalam tajuk karena tungau terlalu kecil dilihat mata telanjang.",
+        "Pantau terutama saat cuaca hangat dan lembap serta kelola semut di kebun.",
+        "UC IPM mencatat belum ada ambang perlakuan baku untuk tungau ini sehingga keputusan tindakan harus berdasarkan evaluasi lapangan bersama ahli."
+      ],
+      "keywords": [
+        "broad mite",
+        "tungau kuning",
+        "polyphagotarsonemus latus",
+        "kulit buah retak",
+        "jaringan parut buah",
+        "buah bagian dalam tajuk",
+        "hangat lembap",
+        "kaca pembesar"
+      ],
+      "limitations": "Sering disalahartikan sebagai luka mekanis atau trips; memerlukan pemeriksaan mikro/kaca pembesar dan tidak tersedia ambang dosis baku di sumber ini."
+    },
+    {
+      "id": "citrus-black-scale-ucipm",
+      "title": "Black Scale (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/black-scale/",
+      "documentId": "ucipm:agriculture/citrus/black-scale",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Kutu Perisai Hitam (Black Scale)",
+      "scientificName": "Saissetia oleae",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2017-02",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Salah satu kutu lunak (soft scale) yang menghisap cairan tanaman dari ranting dan daun. Serangan berat dapat menyebabkan daun layu, buah gugur, pertumbuhan kerdil, mati ranting, hingga penurunan vigor dan munculnya embun jelaga akibat embun madu.",
+      "symptoms": [
+        "kutu berbentuk cangkang gelap/hitam menempel di ranting atau daun",
+        "daun layu, buah gugur, dan mati ranting pada infestasi berat",
+        "embun madu lengket dan pertumbuhan embun jelaga hitam",
+        "tanaman tampak lemah dan rentan stres kekeringan atau penyakit lain"
+      ],
+      "environmentalFactors": [
+        "aktivitas parasitoid terganggu oleh semut, debu, atau penyemprotan insektisida",
+        "berdekatan dengan tanaman inang lain seperti zaitun (konteks California)"
+      ],
+      "managementRecommendations": [
+        "Periksa lubang keluar parasitoid pada cangkang kutu sebelum memutuskan penyemprotan agar tidak memusnahkan populasi yang sudah banyak diparasit.",
+        "Kendalikan semut dan kurangi debu supaya musuh alami bekerja optimal.",
+        "Hanya lakukan intervensi terarah sesuai kondisi kebun dan aturan dosis terverifikasi bila kontrol hayati gagal."
+      ],
+      "keywords": [
+        "black scale",
+        "saissetia oleae",
+        "kutu perisai hitam",
+        "kutu lunak",
+        "soft scale",
+        "cangkang hitam",
+        "mati ranting",
+        "embun madu",
+        "embun jelaga",
+        "semut"
+      ],
+      "limitations": "Sumber UC IPM terakhir diperbarui 2017-02 dan bersifat siklus 5–10 tahun di California; sesuaikan dengan pengamatan hama lokal."
+    },
+    {
+      "id": "citrus-brown-soft-scale-ucipm",
+      "title": "Brown Soft Scale (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/brown-soft-scale/",
+      "documentId": "ucipm:agriculture/citrus/brown-soft-scale",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Kutu Lunak Cokelat (Brown Soft Scale)",
+      "scientificName": "Coccus hesperidum",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2017-02",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Kutu lunak bercangkang bulat kekuningan-cokelat berbintik yang menetap terutama di daun dan ranting (jarang di buah). Memiliki beberapa generasi tumpang tindih per tahun. Mirip citricola scale dan memicu embun madu/embun jelaga.",
+      "symptoms": [
+        "benjolan cangkang lunak bulat kekuningan/cokelat berbintik di permukaan daun atau ranting",
+        "lapisan lengket embun madu dan embun jelaga hitam",
+        "jarang ditemukan langsung di permukaan buah"
+      ],
+      "environmentalFactors": [
+        "penggunaan berulang insektisida berspektrum luas yang merusak musuh alami",
+        "keberadaan semut yang melindungi koloni kutu lunak"
+      ],
+      "managementRecommendations": [
+        "Fokus utama adalah melestarikan musuh alami dan mengendalikan semut.",
+        "Hindari penyemprotan insektisida berspektrum luas berulang untuk hama lain.",
+        "Perlakuan khusus umumnya jarang diperlukan; jika tidak terkendali oleh musuh alami, konsultasikan penanganan terbatas (spot treatment) berbasis aturan terverifikasi."
+      ],
+      "keywords": [
+        "brown soft scale",
+        "coccus hesperidum",
+        "kutu lunak cokelat",
+        "kutu perisai cokelat",
+        "cangkang kuning cokelat",
+        "embun madu",
+        "embun jelaga",
+        "semut"
+      ],
+      "limitations": "Mirip dengan citricola scale di lapangan; perlu pengamatan koloni dan tahap larva untuk memastikan jenisnya."
+    },
+    {
+      "id": "citrus-cottony-cushion-scale-ucipm",
+      "title": "Cottony Cushion Scale (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/cottony-cushion-scale/",
+      "documentId": "ucipm:agriculture/citrus/cottony-cushion-scale",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Kutu Perisai Berbantal Kapas (Cottony Cushion Scale)",
+      "scientificName": "Icerya purchasi",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2017-02",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Hama kutu yang sangat mudah dikenali dari kantung telur putih bergerigi menyerupai kapas pada betina dewasa. Menghisap cairan daun, ranting, dan cabang sehingga menurunkan vigor pohon, memicu gugur daun/buah, mati ranting, serta menghasilkan embun madu dan embun jelaga.",
+      "symptoms": [
+        "kantung telur putih bergerigi seperti kapas menempel pada cabang/batang/ranting",
+        "nimfa merah bertungkai gelap di sekitar tulang daun dan ranting",
+        "daun dan buah gugur serta mati ranting pada serangan berat",
+        "embun madu lengket dan embun jelaga"
+      ],
+      "environmentalFactors": [
+        "terganggunya musuh alami oleh insektisida seperti piretroid, neonikotinoid, atau pengatur tumbuh serangga"
+      ],
+      "managementRecommendations": [
+        "Pertahankan dan hindari merusak musuh alami karena hama ini merupakan contoh klasik keberhasilan pengendalian hayati.",
+        "Tinjau ulang riwayat penggunaan insektisida berspektrum luas bila tiba-tiba muncul lonjakan populasi.",
+        "Pantau penyebaran di cabang dan batang serta kelola semut bila ada."
+      ],
+      "keywords": [
+        "cottony cushion scale",
+        "icerya purchasi",
+        "kutu kapas",
+        "kantung telur putih",
+        "kutu berbantal kapas",
+        "nimfa merah",
+        "embun madu",
+        "embun jelaga",
+        "pengendalian hayati"
+      ],
+      "limitations": "Sumber UC IPM terakhir diperbarui 2017-02; tidak menyertakan dosis pestisida."
+    },
+    {
+      "id": "citrus-citricola-scale-ucipm",
+      "title": "Citricola Scale (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/citricola-scale/",
+      "documentId": "ucipm:agriculture/citrus/citricola-scale",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Kutu Sisik Citricola (Citricola Scale)",
+      "scientificName": "Coccus pseudomagnoliarum",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2025-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Kutu lunak yang menetap terutama di sisi bawah daun dan ranting (jarang di buah). Serangan parah dapat menurunkan vigor pohon, mematikan ranting, mengurangi pembungaan dan pembentukan buah, serta memicu embun jelaga yang menurunkan mutu buah saat pengepakan.",
+      "symptoms": [
+        "kutu pipih hampir tembus pandang di sisi bawah daun (tahap muda)",
+        "pada infestasi parah juga menutupi permukaan atas daun dan ranting",
+        "embun madu lengket, embun jelaga hitam, mati ranting, dan berkurangnya bunga/buah"
+      ],
+      "environmentalFactors": [
+        "ketidakhadiran atau terganggunya tawon parasitoid (Metaphycus dan Coccophagus spp.)"
+      ],
+      "managementRecommendations": [
+        "Dukung keberadaan tawon parasitoid alami yang terbukti efektif mengendalikan populasi di banyak wilayah.",
+        "Bedakan dengan brown soft scale karena keduanya dapat hidup pada pohon yang sama.",
+        "Lakukan pemantauan rutin pada sisi bawah daun dan ranting sebelum menentukan tindakan."
+      ],
+      "keywords": [
+        "citricola scale",
+        "coccus pseudomagnoliarum",
+        "kutu citricola",
+        "kutu lunak",
+        "kutu pipih daun",
+        "embun jelaga",
+        "bunga berkurang",
+        "mati ranting"
+      ],
+      "limitations": "Konteks distribusi UC IPM merujuk wilayah California; pastikan identitas spesies di kebun Indonesia bersama ahli hama."
+    },
+    {
+      "id": "citrus-peelminer-ucipm",
+      "title": "Citrus Peelminer (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/citrus-peelminer/",
+      "documentId": "ucipm:agriculture/citrus/citrus-peelminer",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Penggerek Kulit Buah Jeruk (Citrus Peelminer)",
+      "scientificName": "Marmara gulosa",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2017-02",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Larva ngengat yang menggali liang berkelok di permukaan kulit buah (terutama jeruk besar/grapefruit, pomelo, dan varietas berkulit halus). Kerusakan bersifat kosmetik namun cukup mengganggu nilai jual buah segar. Jarang menyerang daun kecuali pada populasi sangat tinggi.",
+      "symptoms": [
+        "liang/terowongan berkelok-kelok yang makin melebar di permukaan kulit buah",
+        "kerusakan lebih sering ditemukan pada buah di bagian bawah dan dalam tajuk",
+        "pada infestasi sangat tinggi liang juga dapat muncul di daun"
+      ],
+      "environmentalFactors": [
+        "buah berada di bagian bawah dan dalam tajuk yang terlindung",
+        "kerentanan berbeda antarvarietas (kulit halus lebih rentan)"
+      ],
+      "managementRecommendations": [
+        "Waspadai keterbatasan pestisida karena sulit menjangkau buah di bagian dalam tajuk dan menembus ke dalam liang kulit buah.",
+        "Jaga tawon parasitoid alami (mis. Cirrospilus coachellae) yang membantu menekan populasi.",
+        "Pantau buah bagian bawah/dalam tajuk terutama pada varietas berkulit halus."
+      ],
+      "keywords": [
+        "citrus peelminer",
+        "peelminer",
+        "marmara gulosa",
+        "penggerek kulit buah",
+        "liang kulit buah",
+        "alur buah",
+        "jeruk besar",
+        "pomelo",
+        "kosmetik buah"
+      ],
+      "limitations": "Spesies Marmara gulosa merupakan hama khas wilayah California/AS; mirip gejala leafminer namun menyerang kulit buah."
+    },
+    {
+      "id": "citrus-brown-garden-snail-ucipm",
+      "title": "Brown Garden Snail (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/brown-garden-snail/",
+      "documentId": "ucipm:agriculture/citrus/brown-garden-snail",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Siput Kebun Cokelat (Brown Garden Snail)",
+      "scientificName": "Cantareus aspersus (= Helix aspersa)",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2017-02",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Siput berukuran sekitar 2,5 cm yang aktif pada malam dan pagi hari saat lembap. Memakan buah matang/hampir matang (luka gigitan melingkar di kulit buah), tepi daun pohon muda, serta kulit batang bibit.",
+      "symptoms": [
+        "bekas gigitan melingkar pada kulit buah matang atau hampir matang",
+        "bagian tepi daun pohon muda tampak berlubang/tergerogoti lebar",
+        "kerusakan kulit batang pada bibit/pohon muda di persemaian",
+        "jejak siput terlihat saat malam atau pagi hari yang lembap"
+      ],
+      "environmentalFactors": [
+        "kondisi malam/pagi yang lembap dan basah",
+        "irigasi sprinkler/volume rendah dan keberadaan gulma penutup tanah yang lembap"
+      ],
+      "managementRecommendations": [
+        "Pangkas ranting bawah (skirt pruning) agar buah tidak menggantung dekat tanah sehingga menyulitkan siput memanjat.",
+        "Pasang penghalang pada batang pohon (mis. pita tembaga atau bubur tembaga sesuai panduan setempat) untuk mencegah siput naik.",
+        "Kelola kebersihan gulma bawah tajuk dan hindari mencampur umpan racun dengan pelepasan siput predator."
+      ],
+      "keywords": [
+        "brown garden snail",
+        "siput",
+        "bekicot",
+        "cantareus aspersus",
+        "helix aspersa",
+        "buah digigit melingkar",
+        "tepi daun dimakan",
+        "lembap",
+        "malam hari"
+      ],
+      "limitations": "Spesies lokal di Indonesia dapat berbeda (mis. jenis bekicot/siput lain), tetapi prinsip pencegahan fisik (pangkas bawah tajuk & sanitasi) serupa. Tanpa dosis umpan."
+    },
+    {
+      "id": "citrus-nematodes-ucipm",
+      "title": "Nematodes (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/nematodes/",
+      "documentId": "ucipm:agriculture/citrus/nematodes",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Nematoda Jeruk (Citrus Slow Decline)",
+      "scientificName": "Tylenchulus semipenetrans / Hemicycliophora arenaria",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": "2018-08",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Gunakan ringkasan dengan atribusi dan tautan sumber asli.",
+      "summary": "Cacing mikroskopis parasit tanaman di dalam tanah yang merusak perakaran sehingga menimbulkan kemunduran lambat (citrus slow decline). Gejala tajuk tidak khas karena mirip gangguan akar/hara lain; diagnosis pasti memerlukan analisis tanah dan akar di laboratorium.",
+      "symptoms": [
+        "ukuran daun dan buah mengecil secara bertahap",
+        "daun menguning, menggulung, dan mati ranting akibat gangguan serapan akar",
+        "kemunduran pohon perlahan (slow decline) tanpa sebab jelas di bagian atas tanah"
+      ],
+      "environmentalFactors": [
+        "kelembapan tanah, suhu tanah hangat (~30 C optimal bagi perkembangan tertentu), dan riwayat lahan bekas jeruk",
+        "penggunaan batang bawah (rootstock) yang rentan"
+      ],
+      "managementRecommendations": [
+        "Jangan mendiagnosis nematoda hanya dari foto daun karena gejala menyerupai stres air, garam, atau busuk akar.",
+        "Lakukan evaluasi tanah/akar melalui uji laboratorium untuk memastikan populasi nematoda.",
+        "Pada penanaman ulang, pilih batang bawah yang tahan atau toleran terhadap nematoda jeruk sesuai kesesuaian lahan."
+      ],
+      "keywords": [
+        "nematode",
+        "nematodes",
+        "nematoda",
+        "tylenchulus semipenetrans",
+        "slow decline",
+        "kemunduran lambat",
+        "daun kecil",
+        "buah kecil",
+        "daun menguning",
+        "akar"
+      ],
+      "limitations": "Gejala visual tidak bersifat diagnostik pasti; konfirmasi wajib lewat uji laboratorium tanah dan akar."
+    },
+    {
+      "id": "citrus-mineral-deficiencies-ucipm",
+      "title": "Mineral Deficiencies and Toxicities (UC IPM Home and Landscape)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/home-and-landscape/mineral-deficiencies-and-toxicities/",
+      "documentId": "ucipm:home-and-landscape/mineral-deficiencies-and-toxicities",
+      "cropTypes": ["CITRUS"],
+      "topic": "nutrient_deficiency",
+      "issueName": "Defisiensi dan Toksisitas Mineral pada Jeruk (Hara Makro/Mikro)",
+      "scientificName": null,
+      "accessedAt": "2026-12-27",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman publik UC IPM Home and Landscape dapat diakses bebas tanpa login (HTTP 200). Ringkasan ditulis ulang dengan atribusi dan tautan sumber asli.",
+      "summary": "Kekurangan maupun kelebihan mineral umumnya tampak pertama kali pada daun sebelum akhirnya menurunkan ukuran, mutu, dan hasil buah. Daun bisa pucat hingga putih/kuning, berbercak klorosis di sepanjang tulang daun, atau belang (mottled) — halaman ini menyoroti contoh defisiensi mangan, magnesium, seng, serta potensi toksisitas natrium, boron, atau belerang.",
+      "symptoms": [
+        "daun tampak pucat hingga putih atau kuning (klorosis)",
+        "bercak klorosis di sepanjang tulang daun atau belang (mottling) pada daun",
+        "gejala defisiensi mangan berupa mottling pada daun",
+        "gejala defisiensi magnesium berupa penguningan daun",
+        "gejala defisiensi seng berupa area klorotik pada daun"
+      ],
+      "environmentalFactors": [
+        "ketidakseimbangan program pemupukan atau waktu aplikasi yang kurang tepat",
+        "kelebihan garam/mineral alami di tanah (mis. natrium, boron, belerang)",
+        "drainase tanah buruk sehingga garam menumpuk di zona perakaran"
+      ],
+      "managementRecommendations": [
+        "Terapkan pemupukan dan irigasi teratur sesuai kebutuhan serta waktu fase pertunasan.",
+        "Lakukan analisis daun/laboratorium untuk membedakan defisiensi hara dengan penyakit sistemik (seperti HLB/CVPD) maupun toksisitas natrium, boron, atau belerang.",
+        "Perbaiki drainase tanah dan berikan irigasi pembilasan ekstra bila terdapat kelebihan garam di zona perakaran.",
+        "Untuk koreksi kekurangan hara mikro atau magnesium/kalium, rujuk panduan pemupukan atau dosis terverifikasi milik pengelola."
+      ],
+      "keywords": [
+        "defisiensi hara",
+        "kekurangan nutrisi",
+        "mineral deficiency",
+        "klorosis",
+        "daun pucat",
+        "daun kuning",
+        "mottling",
+        "seng",
+        "zinc",
+        "magnesium",
+        "mangan",
+        "manganese",
+        "nitrogen",
+        "toksisitas garam",
+        "boron",
+        "natrium"
+      ],
+      "limitations": "Halaman ringkas UC IPM Home and Landscape bersifat umum tanpa tabel ambang dosis lokal atau angka analisis daun; konfirmasi penyebab kuningnya daun tetap memerlukan analisis daun/tanah."
+    },
+    {
+      "id": "citrus-sunburn-ucipm",
+      "title": "Sunburn (Fruits and Nuts) — UC IPM Home and Landscape",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/home-and-landscape/sunburn-fruits-and-nuts/",
+      "documentId": "ucipm:home-and-landscape/sunburn-fruits-and-nuts",
+      "cropTypes": ["CITRUS"],
+      "topic": "physiological_disorder",
+      "issueName": "Luka Bakar Matahari pada Kulit Batang & Cabang (Sunburn)",
+      "scientificName": null,
+      "accessedAt": "2026-12-27",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman publik UC IPM Home and Landscape dapat diakses bebas tanpa login (HTTP 200). Ringkasan ditulis ulang dengan atribusi dan tautan sumber asli.",
+      "summary": "Kulit batang pohon muda dan cabang terbuka pada pohon tua sensitif terhadap sengatan matahari langsung. Kulit batang yang terbakar matahari menjadi retak dan agak cekung sehingga rentan terserang hama penggerek kayu maupun jamur pelapuk kayu.",
+      "symptoms": [
+        "kulit batang atau cabang terbuka tampak retak dan agak cekung",
+        "kerusakan terutama pada sisi yang langsung terpapar sinar matahari terik",
+        "jaringan luka berpotensi diikuti serangan hama penggerek atau jamur kayu"
+      ],
+      "environmentalFactors": [
+        "paparan sinar matahari langsung pada batang pohon muda atau cabang yang terbuka pascapangkas"
+      ],
+      "managementRecommendations": [
+        "Lindungi batang pohon muda menggunakan pelindung batang (tree wrap) atau pelapisan cat putih berbahan dasar air/whitewash khusus batang.",
+        "Hindari pemangkasan berlebihan yang mendadak membuka cabang bagian dalam ke paparan matahari terik.",
+        "Periksa kulit batang retak secara berkala untuk membedakannya dari luka penyakit seperti blendok/Phytophthora."
+      ],
+      "keywords": [
+        "sunburn",
+        "terbakar matahari",
+        "sengatan matahari",
+        "kulit batang retak",
+        "cabang terbuka",
+        "pohon muda",
+        "gangguan fisiologis",
+        "whitewash",
+        "luka cekung batang"
+      ],
+      "limitations": "Halaman UC IPM ini bersifat umum untuk tanaman buah dan kacang; fokus pada sunburn kulit batang/cabang dan bukan panduan dosis."
+    },
+    {
+      "id": "citrus-tristeza-eppo",
+      "title": "Closterovirus tristezae (CTV000) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/CTV000",
+      "documentId": "eppo:CTV000",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Virus Tristeza Jeruk (Citrus Tristeza Virus / CTV)",
+      "scientificName": "Closterovirus tristezae",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Hanya metadata taksonomi, kode EPPO, sinonim, dan nama umum yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk virus penyebab tristeza pada jeruk dengan kode EPPO CTV000 (sinonim: Citrus tristeza closterovirus, Citrus tristeza virus, CTV). Nama umum pada basis data mencakup bud-union decline, quick decline, seedling yellows, stem pitting of grapefruit, dan die-back of lime.",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Karena halaman EPPO overview yang diverifikasi hanya memuat taksonomi, kode EPPO (CTV000), dan nama umum, jangan menyimpulkan detail gejala lapangan atau dosis pengendalian hanya dari entri ini.",
+        "Jika terdapat dugaan infeksi virus tristeza, konsultasikan untuk uji diagnostik laboratorium dan pemeriksaan vektor kutu daun (aphids) bersama ahli perlindungan tanaman."
+      ],
+      "keywords": [
+        "ctv",
+        "tristeza",
+        "citrus tristeza virus",
+        "closterovirus tristezae",
+        "ctv000",
+        "quick decline",
+        "stem pitting",
+        "virus jeruk",
+        "eppo"
+      ],
+      "limitations": "Halaman EPPO Overview yang berhasil dibuka hanya memuat taksonomi, kode EPPO, sinonim, dan nama umum — detail gejala lapangan serta protokol penanganan tidak tercantum di halaman tersebut."
+    },
+    {
+      "id": "citrus-melanose-eppo",
+      "title": "Diaporthe citri (DIAPCI) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/DIAPCI",
+      "documentId": "eppo:DIAPCI",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Melanose / Busuk Pangkal Buah Phomopsis",
+      "scientificName": "Diaporthe citri",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Hanya metadata taksonomi, kode EPPO, sinonim, dan nama umum yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk jamur Diaporthe citri (kode EPPO DIAPCI; sinonim: Phomopsis citri, Phomopsis californica). Nama umum meliputi melanose of citrus, phomopsis stem-end rot, dan gummosis of citrus.",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Halaman EPPO overview hanya memverifikasi taksonomi dan kode patogen (DIAPCI); jangan mengarang rincian gejala atau dosis fungisida dari entri ini.",
+        "Lakukan pemeriksaan langsung di lapangan atau rujuk panduan teknis resmi/laboratorium bila dicurigai infeksi melanose atau busuk tangkai buah."
+      ],
+      "keywords": [
+        "melanose",
+        "diaporthe citri",
+        "phomopsis citri",
+        "diapci",
+        "stem-end rot",
+        "busuk tangkai buah",
+        "jamur jeruk",
+        "eppo"
+      ],
+      "limitations": "Halaman EPPO Overview yang diakses hanya memuat taksonomi, kode EPPO, sinonim, dan nama umum — rincian gejala dan panduan penanganan tidak dicantumkan pada halaman tersebut."
+    },
+    {
+      "id": "citrus-scab-eppo",
+      "title": "Elsinoë fawcettii (ELSIFA) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/ELSIFA",
+      "documentId": "eppo:ELSIFA",
+      "cropTypes": ["CITRUS"],
+      "topic": "disease",
+      "issueName": "Kudis / Scab Jeruk (Citrus Scab)",
+      "scientificName": "Elsinoë fawcettii",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Hanya metadata taksonomi, kode EPPO, sinonim, dan nama umum yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk jamur penyebab kudis/scab pada jeruk (kode EPPO ELSIFA; sinonim: Sphaceloma fawcettii, Sphaceloma citri, Elsinoe fawcettii). Nama umum meliputi scab of citrus dan common scab of orange.",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Halaman EPPO overview hanya memverifikasi taksonomi dan kode patogen (ELSIFA); jangan mengarang gejala rinci maupun dosis kimia dari entri ini.",
+        "Konfirmasikan dugaan penyakit kudis jeruk melalui pemeriksaan lapangan atau uji laboratorium resmi."
+      ],
+      "keywords": [
+        "citrus scab",
+        "scab",
+        "kudis jeruk",
+        "elsinoe fawcettii",
+        "sphaceloma fawcettii",
+        "elsifa",
+        "jamur jeruk",
+        "eppo"
+      ],
+      "limitations": "Halaman EPPO Overview yang diakses hanya memuat taksonomi, kode EPPO, sinonim, dan nama umum — rincian gejala dan penanganan lapangan tidak tersedia pada halaman tersebut."
+    },
+    {
+      "id": "citrus-oriental-fruit-fly-eppo",
+      "title": "Bactrocera dorsalis (DACUDO) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/DACUDO",
+      "documentId": "eppo:DACUDO",
+      "cropTypes": ["CITRUS"],
+      "topic": "pest",
+      "issueName": "Lalat Buah Oriental (Oriental Fruit Fly)",
+      "scientificName": "Bactrocera dorsalis",
+      "accessedAt": "2026-12-27",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Hanya metadata taksonomi, kode EPPO, sinonim, dan nama umum yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk lalat buah oriental (kode EPPO DACUDO; catatan taksonomi: Bactrocera invadens, B. papayae, dan B. philippinensis dianggap sebagai sinonim dari B. dorsalis).",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Halaman EPPO overview hanya memverifikasi taksonomi, sinonim, dan kode EPPO (DACUDO); jangan mengarang dosis atraktan atau pestisida dari entri ini.",
+        "Bila dicurigai serangan lalat buah pada kebun jeruk, lakukan pemeriksaan spesimen lapangan dan ikuti panduan resmi dinas pertanian/karantina setempat."
+      ],
+      "keywords": [
+        "bactrocera dorsalis",
+        "dacudo",
+        "lalat buah",
+        "oriental fruit fly",
+        "bactrocera papayae",
+        "eppo",
+        "hama buah"
+      ],
+      "limitations": "Halaman EPPO Overview yang diakses hanya memuat taksonomi, kode EPPO, sinonim, dan nama umum — prosedur pengendalian dan gejala rinci tidak tercantum di halaman tersebut."
+    }
+  ]
+}

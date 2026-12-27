@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Param,
   ParseEnumPipe,
   ParseUUIDPipe,
   Query,
@@ -85,5 +86,45 @@ export class WorkSchedulesController {
           : null,
       };
     });
+  }
+
+  @Get(':id')
+  @ApiOperation({
+    summary: 'Ambil detail satu jadwal/draft rencana pekerjaan milik pengelola beserta relasinya',
+  })
+  async findOne(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    const schedule = await this.work.getSchedule(user.id, id);
+    const [blocks, items, rules] = await Promise.all([
+      this.farm.getBlocksByIds(user.id, [schedule.blockId]),
+      this.inventory.getItemsByIds(user.id, [schedule.inventoryItemId]),
+      this.doseRules.getRulesByIds(user.id, [schedule.doseRuleId]),
+    ]);
+    const block = blocks.get(schedule.blockId);
+    const item = items.get(schedule.inventoryItemId ?? '');
+    const rule = rules.get(schedule.doseRuleId ?? '');
+    return {
+      ...schedule,
+      block: block ? { id: block.id, name: block.name, cropType: block.cropType } : null,
+      inventoryItem: item
+        ? {
+            id: item.id,
+            productName: item.productName,
+            currentStock: item.currentStock,
+            unit: item.unit,
+          }
+        : null,
+      doseRule: rule
+        ? {
+            id: rule.id,
+            productName: rule.productName,
+            doseAmount: rule.doseAmount,
+            doseUnit: rule.doseUnit,
+            verificationStatus: rule.verificationStatus,
+          }
+        : null,
+    };
   }
 }

@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'crypto';
 import { FunctionCallingService } from '../src/ai/function-calling.service';
+import { ApprovalWorkflowRepository } from '../src/approvals/approval-workflow.repository';
 import { BlocksService } from '../src/blocks/blocks.service';
 import { VerificationStatus, WorkType } from '../src/common/domain.enums';
 import { DatabaseModule } from '../src/database/database.module';
@@ -33,6 +34,7 @@ describe('Domain services di atas Firestore (ownership, stok, dosis, AI draft)',
         InventoryService,
         DoseRulesService,
         WeatherService,
+        ApprovalWorkflowRepository,
         FunctionCallingService,
       ],
     }).compile();
