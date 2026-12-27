@@ -10,6 +10,7 @@ import { DatabaseModule } from './database/database.module';
 import { DetectionsModule } from './detections/detections.module';
 import { DoseRulesModule } from './dose-rules/dose-rules.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { KnowledgeBaseModule } from './knowledge-base/knowledge-base.module';
 import { OrchardsModule } from './orchards/orchards.module';
 import { RealizationsModule } from './realizations/realizations.module';
 import { ReportsModule } from './reports/reports.module';
@@ -30,6 +31,7 @@ import { WorkSchedulesModule } from './work-schedules/work-schedules.module';
     OrchardsModule,
     BlocksModule,
     InventoryModule,
+    KnowledgeBaseModule,
     DoseRulesModule,
     DetectionsModule,
     WeatherModule,
