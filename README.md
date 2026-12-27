@@ -5,7 +5,8 @@
 TaniPilot adalah platform pengelolaan perkebunan buah (fokus implementasi awal: perkebunan jeruk) yang menggabungkan frontend **Ionic React + Vite + Capacitor** dan backend **NestJS + Prisma + PostgreSQL (Supabase)** serta integrasi **Gemini API (`@google/genai`)** di sisi server. Pengelola kebun tetap menjadi pengambil keputusan akhir sebelum rencana kerja dijalankan atau stok diubah.
 
 ## Struktur Proyek
-
+git add README.md
+git status
 - `frontend/` — Aplikasi web responsif & mobile-ready (Ionic React, TypeScript, Vite, Tailwind CSS v4 tanpa preflight, Capacitor)
 - `backend/` — REST API NestJS (`/api/v1`), Swagger (`/api/docs`), Prisma 7 ORM, Supabase JWT guard
 - `docs/` — Dokumentasi arsitektur, setup lokal, dan Capacitor Android/iOS
