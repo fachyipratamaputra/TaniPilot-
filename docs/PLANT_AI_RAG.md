@@ -12,28 +12,63 @@ Modul ini **tidak** mengubah:
 
 ## 1. Sumber Pengetahuan yang Benar-Benar Diakses & Diverifikasi
 
-Dataset lokal: [`backend/src/knowledge-base/data/citrus-knowledge.json`](../backend/src/knowledge-base/data/citrus-knowledge.json) (versi `1.0.0`, 10 entri `CITRUS`).
+Dataset lokal: [`backend/src/knowledge-base/data/citrus-knowledge.json`](../backend/src/knowledge-base/data/citrus-knowledge.json) (versi `1.1.0`, **32 entri `CITRUS`**).
 Semua entri hanya diringkas dari halaman publik yang **berhasil dibuka langsung (HTTP 200)** pada **2026-12-27**. Tidak ada sumber, URL, kutipan, maupun dosis yang dikarang.
 
-| ID Dokumen | Judul / Topik | Sumber | URL | Pembaruan Sumber |
+Ringkasan kategori:
+- **Penyakit (`disease`) — 12 entri:** HLB/CVPD, Phytophthora Gummosis, Phytophthora Root Rot, Brown Rot, Armillaria Root Rot, Dry Root Rot, Septoria Spot, Exocortis, Psorosis (UC IPM) + CTV, Melanose, Citrus Scab (EPPO Overview).
+- **Vektor (`vector`) — 1 entri:** Asian Citrus Psyllid / *Diaphorina citri* (UC IPM).
+- **Hama (`pest`) — 15 entri:** Citrus Leafminer, Aphids, Citrus Thrips, Whiteflies, Mealybugs, Citrus Red Mite, Broad Mite, Black Scale, Brown Soft Scale, Cottony Cushion Scale, Citricola Scale, Citrus Peelminer, Brown Garden Snail, Nematodes (UC IPM) + Oriental Fruit Fly / *Bactrocera dorsalis* (EPPO Overview).
+- **Kondisi sekunder (`secondary_condition`) — 1 entri:** Sooty Mold / Embun Jelaga (UC IPM Pest Note 74108).
+- **Karantina (`quarantine`) — 1 entri:** Asiatic Citrus Canker / *Xanthomonas citri* pv. *citri* (EPPO Overview).
+- **Defisiensi hara (`nutrient_deficiency`) — 1 entri:** Mineral Deficiencies and Toxicities (UC IPM Home & Landscape).
+- **Gangguan fisiologis (`physiological_disorder`) — 1 entri:** Sunburn / Terbakar Matahari (UC IPM Home & Landscape).
+
+### Daftar Lengkap Entri (32)
+
+| # | ID Dokumen | Topik | Sumber | Pembaruan Sumber |
 |---|---|---|---|---|
-| `citrus-hlb-ucipm` | Huanglongbing (`disease`) | UC Statewide IPM Program (UC ANR) | https://ipm.ucanr.edu/agriculture/citrus/huanglongbing/ | 2023-07 |
-| `citrus-acp-ucipm` | Asian Citrus Psyllid / Kutu Loncat Jeruk (`vector`) | UC Statewide IPM Program (UC ANR) | https://ipm.ucanr.edu/agriculture/citrus/asian-citrus-psyllid/ | 2024-11 |
-| `citrus-leafminer-ucipm` | Citrus Leafminer / Penggerek Daun (`pest`) | UC Statewide IPM Program (UC ANR) | https://ipm.ucanr.edu/agriculture/citrus/citrus-leafminer/ | 2025-02 |
-| `citrus-aphids-ucipm` | Aphids / Kutu Daun (`pest`) | UC Statewide IPM Program (UC ANR) | https://ipm.ucanr.edu/agriculture/citrus/aphids/ | 2020-07 |
-| `citrus-sooty-mold-ucipm` | Sooty Mold / Embun Jelaga — Pest Note 74108 (`secondary_condition`) | UC Statewide IPM Program (UC ANR) | https://ipm.ucanr.edu/PMG/PESTNOTES/pn74108.html | 2020-09 |
-| `citrus-thrips-ucipm` | Citrus Thrips (`pest`) | UC Statewide IPM Program (UC ANR) | https://ipm.ucanr.edu/agriculture/citrus/citrus-thrips/ | 2025-01 |
-| `citrus-phytophthora-gummosis-ucipm` | Phytophthora Gummosis / Blendok (`disease`) | UC Statewide IPM Program (UC ANR) | https://ipm.ucanr.edu/agriculture/citrus/phytophthora-gummosis/ | 2019-01 |
-| `citrus-phytophthora-root-rot-ucipm` | Phytophthora Root Rot / Busuk Akar (`disease`) | UC Statewide IPM Program (UC ANR) | https://ipm.ucanr.edu/agriculture/citrus/phytophthora-root-rot/ | 2019-01 |
-| `citrus-brown-rot-ucipm` | Brown Rot / Busuk Cokelat Buah (`disease`) | UC Statewide IPM Program (UC ANR) | https://ipm.ucanr.edu/agriculture/citrus/brown-rot/ | 2019-01 |
-| `citrus-canker-eppo` | *Xanthomonas citri* pv. *citri* — `XANTCI` Overview (`quarantine`) | EPPO Global Database | https://gd.eppo.int/taxon/XANTCI | — *(kode dibuat 2002-11-10)* |
+| 1 | `citrus-hlb-ucipm` | `disease` | UC IPM — `huanglongbing/` | 2023-07 |
+| 2 | `citrus-acp-ucipm` | `vector` | UC IPM — `asian-citrus-psyllid/` | 2024-11 |
+| 3 | `citrus-leafminer-ucipm` | `pest` | UC IPM — `citrus-leafminer/` | 2025-02 |
+| 4 | `citrus-aphids-ucipm` | `pest` | UC IPM — `aphids/` | 2020-07 |
+| 5 | `citrus-sooty-mold-ucipm` | `secondary_condition` | UC IPM Pest Note 74108 | 2020-09 |
+| 6 | `citrus-thrips-ucipm` | `pest` | UC IPM — `citrus-thrips/` | 2025-01 |
+| 7 | `citrus-phytophthora-gummosis-ucipm` | `disease` | UC IPM — `phytophthora-gummosis/` | 2019-01 |
+| 8 | `citrus-phytophthora-root-rot-ucipm` | `disease` | UC IPM — `phytophthora-root-rot/` | 2019-01 |
+| 9 | `citrus-brown-rot-ucipm` | `disease` | UC IPM — `brown-rot/` | 2019-01 |
+| 10 | `citrus-canker-eppo` | `quarantine` | EPPO Overview — `XANTCI` | — |
+| 11 | `citrus-armillaria-root-rot-ucipm` | `disease` | UC IPM — `armillaria-root-rot/` | 2019-01 |
+| 12 | `citrus-dry-root-rot-ucipm` | `disease` | UC IPM — `dry-root-rot/` | 2019-01 |
+| 13 | `citrus-septoria-spot-ucipm` | `disease` | UC IPM — `septoria-spot/` | 2019-01 |
+| 14 | `citrus-exocortis-ucipm` | `disease` | UC IPM — `exocortis/` | 2019-01 |
+| 15 | `citrus-psorosis-ucipm` | `disease` | UC IPM — `psorosis/` | 2019-01 |
+| 16 | `citrus-whiteflies-ucipm` | `pest` | UC IPM — `whiteflies/` | 2025-02 |
+| 17 | `citrus-mealybugs-ucipm` | `pest` | UC IPM — `mealybugs/` | 2017-02 |
+| 18 | `citrus-red-mite-ucipm` | `pest` | UC IPM — `citrus-red-mite/` | 2025-01 |
+| 19 | `citrus-broad-mite-ucipm` | `pest` | UC IPM — `broad-mite/` | 2025-01 |
+| 20 | `citrus-black-scale-ucipm` | `pest` | UC IPM — `black-scale/` | 2017-02 |
+| 21 | `citrus-brown-soft-scale-ucipm` | `pest` | UC IPM — `brown-soft-scale/` | 2017-02 |
+| 22 | `citrus-cottony-cushion-scale-ucipm` | `pest` | UC IPM — `cottony-cushion-scale/` | 2017-02 |
+| 23 | `citrus-citricola-scale-ucipm` | `pest` | UC IPM — `citricola-scale/` | 2025-01 |
+| 24 | `citrus-peelminer-ucipm` | `pest` | UC IPM — `citrus-peelminer/` | 2017-02 |
+| 25 | `citrus-brown-garden-snail-ucipm` | `pest` | UC IPM — `brown-garden-snail/` | 2017-02 |
+| 26 | `citrus-nematodes-ucipm` | `pest` | UC IPM — `nematodes/` | 2018-08 |
+| 27 | `citrus-mineral-deficiencies-ucipm` | `nutrient_deficiency` | UC IPM — `mineral-deficiencies-and-toxicities/` | — |
+| 28 | `citrus-sunburn-ucipm` | `physiological_disorder` | UC IPM — `sunburn-fruits-and-nuts/` | — |
+| 29 | `citrus-tristeza-eppo` | `disease` | EPPO Overview — `CTV000` | — |
+| 30 | `citrus-melanose-eppo` | `disease` | EPPO Overview — `DIAPCI` | — |
+| 31 | `citrus-scab-eppo` | `disease` | EPPO Overview — `ELSIFA` | — |
+| 32 | `citrus-oriental-fruit-fly-eppo` | `pest` | EPPO Overview — `DACUDO` | — |
 
 ### Catatan Akses & Lisensi (Jujur)
-- **UC IPM (`ipm.ucanr.edu`):** seluruh 9 halaman di atas terbuka bebas tanpa login (`HTTP 200`). Halaman `https://ipm.ucanr.edu/about/copyright/` mengembalikan *"Page not published"* saat diuji, sehingga setiap entri ditulis ulang sebagai ringkasan (bukan salinan penuh) dengan atribusi dan tautan sumber asli.
-- **EPPO Global Database (`gd.eppo.int/taxon/XANTCI`):** terbuka bebas tanpa login (`HTTP 200`), tetapi halaman `/about` mengembalikan `404` saat diuji. Karena halaman overview publik hanya memuat taksonomi, kode `XANTCI`, sinonim ilmiah, dan nama umum, entri `citrus-canker-eppo` **tidak** mencantumkan gejala atau panduan penanganan rinci.
+- **UC IPM (`ipm.ucanr.edu`):** seluruh 27 halaman UC IPM di atas terbuka bebas tanpa login (`HTTP 200`). Halaman `https://ipm.ucanr.edu/about/copyright/` mengembalikan *"Page not published"* saat diuji, sehingga setiap entri ditulis ulang sebagai ringkasan (bukan salinan penuh) dengan atribusi dan tautan sumber asli.
+- **EPPO Global Database (`gd.eppo.int`):** seluruh 5 halaman Overview (`XANTCI`, `CTV000`, `DIAPCI`, `ELSIFA`, `DACUDO`) terbuka bebas tanpa login (`HTTP 200`), tetapi `/about` mengembalikan `404`. Karena halaman overview publik hanya memuat taksonomi, kode EPPO, sinonim ilmiah, dan nama umum, kelima entri EPPO **tidak** mencantumkan gejala atau panduan penanganan rinci.
 - **Sumber yang diuji tetapi tidak dimasukkan:**
   - `https://edis.ifas.ufl.edu/publication/PP274` → `HTTP 410 Gone`
-  - `https://ipm.ucanr.edu/agriculture/citrus/california-red-scale/` → halaman kosong/stub (118 karakter)
+  - `https://hgic.clemson.edu/factsheet/citrus-diseases-disorders/` → `HTTP 404`
+  - `https://ipm.ucanr.edu/agriculture/citrus/{california-red-scale,alternaria-brown-spot,botrytis,citrus-tristeza-virus,citrus-stubborn-disease,ants,citrus-nematode}/` → halaman stub kosong (118 karakter)
+  - `https://distan.bulelengkab.go.id/` → gagal DNS (`getaddrinfo failed`)
   - `CABI PlantwisePlus` & `PlantVillage` → belum dibuka/diverifikasi akses serta lisensinya, sehingga **tidak diklaim** sudah terintegrasi.
 
 ---
@@ -72,7 +107,7 @@ const result = this.knowledgeBase.retrieve_agricultural_knowledge({
   symptoms?: string[],     // daftar gejala yang terlihat
   issue?: string,          // dugaan hama/penyakit
   environment?: string,    // konteks cuaca/lingkungan (mis. lembap, musim hujan)
-  topic?: 'disease' | 'pest' | 'vector' | 'secondary_condition' | 'quarantine',
+  topic?: 'disease' | 'pest' | 'vector' | 'secondary_condition' | 'quarantine' | 'nutrient_deficiency' | 'physiological_disorder',
   limit?: number,          // default 3, max 10
 });
 ```
@@ -113,39 +148,16 @@ const result = await this.imageAnalysis.analyze_plant_image(ownerId, {
 **Kompatibilitas respons `POST /api/v1/ai/detect`:**
 - **Field lama tetap ada:** `detection`, `possibleCauses`, `limitations`, `signedImageUrl` (`detection.confidenceScore` tetap `null` — tidak mengarang persentase!).
 - **Field baru yang ditambahkan:**
-  - `analysis`:
-    - `imageQuality`: `'CLEAR' | 'UNCLEAR' | 'NOT_A_PLANT'`
-    - `needsRetake`: `boolean`
-    - `retakeGuidance`: `string | null` (terisi bila foto buram/gelap/bukan tanaman)
-    - `detectedCropType`: `string | null`
-    - `needsCropInfo`: `boolean`
-    - `cropInfoPrompt`: `string | null` (terisi bila jenis tanaman tidak diketahui)
-    - `visualCondition`: `string`
-    - `suspectedIssue`: `string` (selalu berfrasa kemungkinan/indikasi awal, bukan diagnosis pasti)
-    - `visualSymptoms`: `string[]`
-    - `possibleCauses`: `string[]`
-    - `confidenceLevel`: `'LOW' | 'MEDIUM' | 'UNKNOWN'` (kualitatif, bukan angka)
-    - `confidenceRationale`: `string`
-    - `followUpAdvice`: `string`
-    - `limitations`: `string`
+  - `analysis`: `imageQuality`, `needsRetake`, `retakeGuidance`, `detectedCropType`, `needsCropInfo`, `cropInfoPrompt`, `visualCondition`, `suspectedIssue`, `visualSymptoms`, `possibleCauses`, `confidenceLevel`, `confidenceRationale`, `followUpAdvice`, `limitations`
   - `references`: `RetrievedKnowledgeHit[]` (kosong bila `needsRetake === true` atau tidak ada referensi cocok)
   - `recommendedActions`: `{ action, sourceId, sourceTitle, sourceName, sourceUrl }[]` (hanya tindakan non-dosis yang berasal dari `references` terverifikasi; kosong bila tidak ada referensi cocok)
   - `ragMeta`: `{ found, queryUsed, totalMatched, knowledgeBaseVersion, limitationMessage }`
-
-**Alur penyimpanan (tetap memakai kontrak Bella):**
-1. Validasi MIME (`image/jpeg`, `image/png`, `image/webp`) dan ukuran (maks 5 MB).
-2. Verifikasi kepemilikan blok lewat `FarmRepository.requireBlockWithOrchard`.
-3. Cek konfigurasi `GEMINI_API_KEY` sebelum mengunggah ke Supabase Storage.
-4. Unggah foto privat ke bucket Supabase Storage (`plant-detections`), hapus kembali bila panggilan Gemini gagal.
-5. Analisis foto memakai `@google/genai` (model dari `GEMINI_MODEL`).
-6. Bila foto jelas (`needsRetake === false`), jalankan `retrieve_agricultural_knowledge` dan gabungkan sitasi + rekomendasi non-dosis.
-7. Simpan metadata deteksi lewat `ActivityRepository.createDetection` (Firestore) dan catat `AuditLog` (`PLANT_IMAGE_DETECTION`).
 
 ---
 
 ## 4. Batasan yang Masih Ada
 
-1. Cakupan KB lokal saat ini **baru `CITRUS`** (10 entri). `MANGO` dan `CRYSTAL_GUAVA` belum diisi sampai sumber resminya dibuka dan diverifikasi.
+1. Cakupan KB lokal saat ini **baru `CITRUS`** (32 entri). `MANGO` dan `CRYSTAL_GUAVA` belum diisi sampai sumber resminya dibuka dan diverifikasi.
 2. Konteks UC IPM berasal dari California (AS), sehingga regulasi karantina, jadwal musim hujan, dan nama spesies lokal di Indonesia perlu disesuaikan oleh pengelola/ahli lapangan.
 3. Tidak ada resep dosis bahan kimia di KB maupun output analisis foto — dosis resmi tetap harus berasal dari `dose_rules` berstatus `VERIFIED` milik pengelola.
 4. Retrieval bersifat leksikal (bukan *semantic embedding*), sehingga sinonim di luar daftar `keywords` bisa menghasilkan `found: false` (aman terhadap halusinasi, namun recall bisa ditingkatkan nanti).

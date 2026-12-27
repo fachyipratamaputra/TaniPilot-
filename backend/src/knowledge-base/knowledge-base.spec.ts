@@ -24,11 +24,11 @@ describe('Agricultural Knowledge Base (RAG) & Enhanced Plant Analysis', () => {
     kb = new KnowledgeBaseService();
   });
 
-  it('loads 5-10 verified citrus entries with complete required metadata', () => {
+  it('loads 25+ verified citrus entries with complete required metadata', () => {
     const info = kb.getDatasetInfo();
     expect(info.defaultFocusCrop).toBe(CropType.CITRUS);
-    expect(info.totalEntries).toBeGreaterThanOrEqual(5);
-    expect(info.totalEntries).toBeLessThanOrEqual(10);
+    expect(info.totalEntries).toBeGreaterThanOrEqual(25);
+    expect(info.totalEntries).toBe(32);
 
     const entries = kb.listEntries(CropType.CITRUS);
     expect(entries.length).toBe(info.totalEntries);
@@ -92,6 +92,44 @@ describe('Agricultural Knowledge Base (RAG) & Enhanced Plant Analysis', () => {
     });
     expect(canker.found).toBe(true);
     expect(canker.results[0].id).toBe('citrus-canker-eppo');
+
+    const redMite = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      symptoms: ['bintik pucat halus di permukaan atas daun', 'stippling'],
+      environment: 'panas dan kering stres air',
+    });
+    expect(redMite.found).toBe(true);
+    expect(redMite.results[0].id).toBe('citrus-red-mite-ucipm');
+
+    const whitefly = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      query: 'serangga kecil bersayap putih bertepung kutu kebul',
+    });
+    expect(whitefly.found).toBe(true);
+    expect(whitefly.results[0].id).toBe('citrus-whiteflies-ucipm');
+
+    const def = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      topic: 'nutrient_deficiency',
+      symptoms: ['daun pucat klorosis', 'defisiensi seng magnesium mangan'],
+    });
+    expect(def.found).toBe(true);
+    expect(def.results[0].id).toBe('citrus-mineral-deficiencies-ucipm');
+
+    const sunburn = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      topic: 'physiological_disorder',
+      query: 'kulit batang retak cekung terbakar matahari',
+    });
+    expect(sunburn.found).toBe(true);
+    expect(sunburn.results[0].id).toBe('citrus-sunburn-ucipm');
+
+    const fruitFly = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      query: 'lalat buah bactrocera dorsalis',
+    });
+    expect(fruitFly.found).toBe(true);
+    expect(fruitFly.results[0].id).toBe('citrus-oriental-fruit-fly-eppo');
   });
 
   it('returns honest found=false when no reference matches or crop is not yet covered', () => {
