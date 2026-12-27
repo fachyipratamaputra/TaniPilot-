@@ -2,9 +2,11 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseIntPipe,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -12,6 +14,9 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/current-user.decorator';
 import { AuthenticatedUser, SupabaseAuthGuard } from '../common/supabase-auth.guard';
+import { WorkRepository } from '../database/repositories/work.repository';
+import { ApprovalWorkflowRepository } from './approval-workflow.repository';
+import { DecisionDto, EditPlanDto } from './approvals.dto';
 import { ApprovalsService } from './approvals.service';
 import { CreateApprovalDto } from './dto/approval.dto';
 
@@ -20,7 +25,11 @@ import { CreateApprovalDto } from './dto/approval.dto';
 @UseGuards(SupabaseAuthGuard)
 @Controller('approvals')
 export class ApprovalsController {
-  constructor(private readonly approvalsService: ApprovalsService) {}
+  constructor(
+    private readonly approvalsService: ApprovalsService,
+    private readonly work: WorkRepository,
+    private readonly workflow: ApprovalWorkflowRepository,
+  ) {}
 
   @Post()
   @ApiOperation({
@@ -57,5 +66,57 @@ export class ApprovalsController {
     @Param('workScheduleId', new ParseUUIDPipe()) workScheduleId: string,
   ) {
     return this.approvalsService.listBySchedule(user.id, workScheduleId);
+  }
+
+  @Get(':scheduleId')
+  @ApiOperation({ summary: 'Ambil detail jadwal dan riwayat keputusan persetujuan' })
+  async status(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('scheduleId', new ParseUUIDPipe()) id: string,
+  ) {
+    const schedule = await this.work.getSchedule(user.id, id);
+    return { schedule, history: await this.work.listApprovals(user.id, id) };
+  }
+
+  @Post(':scheduleId/submit')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Ajukan rencana DRAFT ke status PENDING_APPROVAL' })
+  submit(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('scheduleId', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.workflow.submitForApproval(user.id, id);
+  }
+
+  @Post(':scheduleId/approve')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Setujui rencana berstatus PENDING_APPROVAL (tidak mengurangi stok)' })
+  approve(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('scheduleId', new ParseUUIDPipe()) id: string,
+    @Body() body: DecisionDto,
+  ) {
+    return this.workflow.decide(user.id, id, 'APPROVED', body?.notes);
+  }
+
+  @Post(':scheduleId/reject')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Tolak rencana berstatus PENDING_APPROVAL (tidak mengurangi stok)' })
+  reject(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('scheduleId', new ParseUUIDPipe()) id: string,
+    @Body() body: DecisionDto,
+  ) {
+    return this.workflow.decide(user.id, id, 'REJECTED', body?.notes);
+  }
+
+  @Patch(':scheduleId')
+  @ApiOperation({ summary: 'Ubah isi rencana dan kembalikan status ke DRAFT untuk diajukan ulang' })
+  edit(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('scheduleId', new ParseUUIDPipe()) id: string,
+    @Body() body: EditPlanDto,
+  ) {
+    return this.workflow.editPlan(user.id, id, body);
   }
 }

@@ -233,6 +233,24 @@ export class WorkRepository extends BaseRepository {
           `Approval ditolak: jadwal sudah berstatus ${schedule.status}.`,
         );
       }
+      if (
+        schedule.status === 'APPROVED' &&
+        (input.decision === 'APPROVED' || input.decision === 'REJECTED')
+      ) {
+        throw new ConflictException(
+          input.decision === 'APPROVED'
+            ? 'Jadwal ini sudah disetujui (APPROVED). Keputusan tidak dicatat ulang.'
+            : 'Jadwal ini sudah disetujui (APPROVED) dan tidak dapat langsung ditolak tanpa revisi.',
+        );
+      }
+      if (
+        schedule.status === 'REJECTED' &&
+        (input.decision === 'REJECTED' || input.decision === 'APPROVED')
+      ) {
+        throw new ConflictException(
+          'Jadwal ini sudah ditolak (REJECTED). Keputusan tidak dapat dicatat ulang atau diubah menjadi APPROVED.',
+        );
+      }
       const timestamp = now();
       const approval: Approval = {
         id: newId(),
