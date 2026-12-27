@@ -13,6 +13,21 @@ import { GeminiService } from './gemini.service';
 const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_RECOMMENDED_ACTIONS = 6;
+const HEALTHY_NO_ISSUE_PATTERNS = [
+  /tidak\s+(?:tampak|terlihat|ditemukan|ada)\s+(?:adanya\s+)?(?:indikasi|gejala|gangguan|tanda|masalah|penyakit|hama|serangan)/i,
+  /tanpa\s+(?:indikasi|gejala|gangguan|tanda)\s+(?:penyakit|hama|serangan|yang\s+signifikan)/i,
+  /bebas\s+(?:dari\s+)?(?:hama|penyakit|gejala|serangan)/i,
+  /kondisi\s+(?:tanaman\s+)?(?:normal\s+dan\s+)?sehat/i,
+  /tanaman\s+(?:tampak|terlihat)\s+sehat/i,
+];
+const NEGATED_SYMPTOM_PATTERN = /\b(tanpa|tidak\s+ada|tidak\s+tampak|tidak\s+terlihat|bebas)\b/i;
+
+function isHealthyNoIssueAssessment(parsed: { suspectedIssue: string }): boolean {
+  const text = parsed.suspectedIssue.trim();
+  if (!text) return false;
+  return HEALTHY_NO_ISSUE_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 const BLOCK_ACCESS_MESSAGES = {
   notFound: 'Blok kebun tidak ditemukan.',
   forbidden: 'Anda tidak memiliki akses ke blok kebun ini.',
@@ -365,10 +380,28 @@ export class ImageAnalysisService {
       };
     }
 
+    if (isHealthyNoIssueAssessment(params.parsed)) {
+      return {
+        references: [],
+        recommendedActions: [],
+        ragMeta: {
+          found: false,
+          queryUsed: '',
+          totalMatched: 0,
+          knowledgeBaseVersion: this.knowledgeBase.getDatasetInfo().version,
+          limitationMessage:
+            'Tidak tampak gejala penyakit atau hama yang signifikan pada foto ini sehingga referensi penanganan penyakit tidak ditampilkan. Tetap lakukan pemantauan lapangan secara berkala.',
+        },
+      };
+    }
+
+    const filteredSymptoms = params.parsed.visualSymptoms.filter(
+      (symptom) => !NEGATED_SYMPTOM_PATTERN.test(symptom),
+    );
     const queryResult = this.knowledgeBase.retrieve_agricultural_knowledge({
       cropType: params.cropType,
       issue: params.parsed.suspectedIssue,
-      symptoms: params.parsed.visualSymptoms,
+      symptoms: filteredSymptoms,
       query: [params.notes ?? '', ...params.parsed.possibleCauses].filter(Boolean).join(' '),
       limit: 3,
     });

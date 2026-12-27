@@ -152,6 +152,13 @@ describe('Agricultural Knowledge Base (RAG) & Enhanced Plant Analysis', () => {
     const empty = kb.retrieve_agricultural_knowledge({ cropType: CropType.CITRUS });
     expect(empty.found).toBe(false);
 
+    const healthyGeneric = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      query: 'daun hijau segar buah jeruk sehat normal tanpa gejala penyakit',
+    });
+    expect(healthyGeneric.found).toBe(false);
+    expect(healthyGeneric.results).toEqual([]);
+
     expect(() => kb.getEntryById('tidak-ada')).toThrow(NotFoundException);
   });
 
@@ -415,5 +422,36 @@ describe('Agricultural Knowledge Base (RAG) & Enhanced Plant Analysis', () => {
     expect(blurryResult.references).toEqual([]);
     expect(blurryResult.recommendedActions).toEqual([]);
     expect(blurryResult.ragMeta.found).toBe(false);
+
+    // Healthy photo skips disease RAG so it doesn't return false-positive pests/diseases
+    (geminiMock.analyzePlantImage as jest.Mock).mockResolvedValueOnce({
+      model: 'gemini-3.5-flash-lite',
+      rawText: '{}',
+      parsed: {
+        imageQuality: 'CLEAR',
+        needsRetake: false,
+        retakeGuidance: null,
+        detectedCropType: 'CITRUS',
+        needsCropInfo: false,
+        cropInfoPrompt: null,
+        visualCondition: 'Daun jeruk tampak segar dan hijau.',
+        suspectedIssue: 'Tidak tampak gejala penyakit atau hama yang signifikan pada foto ini.',
+        visualSymptoms: [
+          'Warna daun hijau cerah dan sehat',
+          'Permukaan daun utuh tanpa bercak atau lubang',
+        ],
+        possibleCauses: ['Kondisi tanaman normal dan sehat'],
+        confidenceLevel: 'MEDIUM',
+        confidenceRationale: 'Sampel daun jelas namun terisolasi.',
+        followUpAdvice: 'Pantau pohon secara berkala di lapangan.',
+        limitations: 'Analisis terbatas pada foto yang diunggah.',
+      },
+    });
+    const healthyResult = await service.analyze_plant_image('owner-a', { blockId, file });
+    expect(healthyResult.analysis.needsRetake).toBe(false);
+    expect(healthyResult.references).toEqual([]);
+    expect(healthyResult.recommendedActions).toEqual([]);
+    expect(healthyResult.ragMeta.found).toBe(false);
+    expect(healthyResult.ragMeta.limitationMessage).toContain('Tidak tampak gejala');
   });
 });
