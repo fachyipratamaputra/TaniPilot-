@@ -314,6 +314,7 @@ describe('Agricultural Knowledge Base (RAG) & Enhanced Plant Analysis', () => {
       }),
       appendAuditLog: jest.fn().mockResolvedValue({ id: 'log-1' }),
       listDetections: jest.fn(async () => savedDetections),
+      listStandaloneDetections: jest.fn(async () => []),
     } as unknown as ActivityRepository;
 
     const supabaseMock = {

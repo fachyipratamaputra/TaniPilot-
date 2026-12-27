@@ -118,4 +118,16 @@ export class ActivityRepository extends BaseRepository {
         .where('entityId', '==', entityId),
     );
   }
+
+  /** Log deteksi foto standalone (tanpa blok), terbaru dahulu; diurutkan di memori agar tidak butuh index komposit. */
+  async listStandaloneDetections(ownerId: string, limit: number): Promise<AuditLog[]> {
+    const logs = await this.list<AuditLog>(
+      this.ownedBy(COLLECTIONS.auditLogs, ownerId)
+        .where('entityType', '==', 'StandaloneDetection')
+        .where('action', '==', 'STANDALONE_PLANT_IMAGE_DETECTION'),
+    );
+    return logs
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
 }

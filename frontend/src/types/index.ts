@@ -250,16 +250,155 @@ export interface AiToolExecution {
   error?: string;
 }
 
+export interface AiSourceAttribution {
+  toolName: string;
+  label: string;
+  status: 'USED' | 'UNAVAILABLE' | 'WAITING_INTEGRATION';
+  ownerModule: string;
+  note?: string;
+}
+
+export interface AiAnalysisMemory {
+  detectionId?: string;
+  suspectedIssue: string;
+  visualSymptoms: string[];
+  possibleCauses: string[];
+  followUpAdvice?: string;
+  limitations: string;
+  sourceLabel: string;
+  recordedAt: string;
+}
+
+export interface UserLocationContext {
+  latitude: number;
+  longitude: number;
+  accuracyM?: number;
+  label?: string;
+  source: 'device_gps' | 'profile_location' | 'manual';
+  capturedAt?: string;
+}
+
+export interface MutatedDataRecordSummary {
+  entityType: 'Orchard' | 'Block' | 'InventoryItem' | 'DoseRule' | 'StockMovement';
+  action: 'CREATED' | 'UPDATED' | 'STOCK_ADJUSTED';
+  id: string;
+  label: string;
+  details?: string;
+}
+
+export interface AgriculturalImageReference {
+  id: string;
+  title: string;
+  imageUrl: string;
+  thumbnailUrl?: string;
+  pageUrl: string;
+  sourceName: string;
+  sourceDomain: string;
+  sourceTier: 'INSTITUTIONAL' | 'SCIENTIFIC_OPEN' | 'CITIZEN_SCIENCE_VERIFIED';
+  mediaType: 'FIELD_PHOTO' | 'SCIENTIFIC_ILLUSTRATION' | 'DIAGRAM' | 'EDUCATIONAL_IMAGE';
+  referenceType?: 'DISEASE_SYMPTOM_REFERENCE' | 'GENERAL_CROP_REFERENCE';
+  pestOrDisease: string;
+  cropName: string;
+  description: string;
+  comparisonRole?: 'HEALTHY' | 'DISEASED' | 'DAMAGE' | 'PEST' | 'GENERAL';
+  license?: string;
+  attribution?: string;
+  mimeType: string;
+  verified: boolean;
+}
+
+export interface PendingActionConfirmation {
+  id: string;
+  toolName: string;
+  label: string;
+  summary: string;
+  args: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface AiConversationContext {
+  activeOrchardId?: string;
+  activeOrchardName?: string;
+  activeBlockId?: string;
+  activeBlockName?: string;
+  userLocation?: UserLocationContext;
+  lastPhotoReference?: {
+    detectionId?: string;
+    storagePath?: string;
+    blockId?: string;
+    blockName?: string;
+    orchardName?: string;
+    signedImageUrl?: string | null;
+    uploadedAt: string;
+    notes?: string;
+  };
+  lastAnalysisResult?: AiAnalysisMemory;
+  lastRecommendations: string[];
+  activeDrafts: Array<{
+    id: string;
+    title: string;
+    workType: string;
+    status: string;
+    blockId?: string;
+    blockName?: string;
+    scheduledAt?: string;
+    createdAt: string;
+  }>;
+  pendingConfirmation?: PendingActionConfirmation | null;
+  pendingClarifications: string[];
+  userCorrections: Array<{
+    targetLabel?: string;
+    note: string;
+    createdAt: string;
+  }>;
+  updatedAt: string;
+}
+
+export interface AiChatContextRef {
+  orchardId?: string;
+  orchardName?: string;
+  blockId?: string;
+  blockName?: string;
+  detectionId?: string;
+  storagePath?: string;
+  photoNotes?: string;
+  analysisSummary?: {
+    suspectedIssue: string;
+    visualSymptoms?: string[];
+    possibleCauses?: string[];
+    followUpAdvice?: string;
+    limitations?: string;
+  };
+  userLocation?: UserLocationContext;
+}
+
+export interface AiChatCorrection {
+  targetLabel?: string;
+  note: string;
+}
+
 export interface AiMessage {
   id: string;
   conversationId: string;
   role: 'USER' | 'ASSISTANT' | 'TOOL' | 'SYSTEM';
   content: string;
   metadata?: {
+    traceId?: string;
     model?: string;
     iterationsUsed?: number;
     toolExecutions?: AiToolExecution[];
     createdDrafts?: WorkSchedule[];
+    mutatedRecords?: MutatedDataRecordSummary[];
+    referenceImages?: AgriculturalImageReference[];
+    pendingConfirmation?: PendingActionConfirmation | null;
+    progressSteps?: string[];
+    sourcesUsed?: AiSourceAttribution[];
+    dataGaps?: string[];
+    clarificationQuestions?: string[];
+    humanApprovalRequired?: boolean;
+    activeAnalysis?: AiAnalysisMemory | null;
+    contextRef?: AiChatContextRef;
+    correction?: AiChatCorrection;
   } | null;
   createdAt: string;
 }
@@ -285,6 +424,7 @@ export interface AiConversationDetail {
   title: string;
   createdAt: string;
   updatedAt: string;
+  context?: AiConversationContext | null;
   messages: AiMessage[];
 }
 
@@ -296,6 +436,15 @@ export interface AiChatResponse {
   assistantMessage: AiMessage;
   toolExecutions: AiToolExecution[];
   createdDrafts: WorkSchedule[];
+  mutatedRecords?: MutatedDataRecordSummary[];
+  referenceImages?: AgriculturalImageReference[];
+  pendingConfirmation?: PendingActionConfirmation | null;
+  context?: AiConversationContext;
+  sourcesUsed?: AiSourceAttribution[];
+  dataGaps?: string[];
+  progressSteps?: string[];
+  clarificationQuestions?: string[];
+  humanApprovalRequired?: boolean;
 }
 
 export interface WorkSchedule {
@@ -336,10 +485,83 @@ export interface WorkSchedule {
   } | null;
 }
 
+export type ApprovalDecision = 'APPROVED' | 'MODIFIED' | 'REJECTED';
+
+export interface ApprovalRecord {
+  id: string;
+  ownerId: string;
+  workScheduleId: string;
+  decision: ApprovalDecision;
+  decisionNotes: string | null;
+  snapshotPlan: unknown;
+  decidedAt: string;
+}
+
+export interface CreateApprovalPayload {
+  workScheduleId: string;
+  decision: ApprovalDecision;
+  decisionNotes?: string;
+  nextStatus?: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+}
+
+export interface ApprovalDecisionResponse {
+  approval: ApprovalRecord;
+  workSchedule: WorkSchedule;
+}
+
+export interface ApprovalStatusItem {
+  workScheduleId: string;
+  title: string;
+  scheduleStatus: WorkScheduleStatus;
+  latestDecision?: ApprovalDecision | null;
+  decisionNotes?: string | null;
+  decidedAt?: string | null;
+  blockName?: string;
+  scheduledAt?: string;
+}
+
+export interface ApprovalStatusResponse {
+  count: number;
+  items: ApprovalStatusItem[];
+  note: string;
+}
+
+export interface WorkRealizationRecord {
+  id: string;
+  ownerId: string;
+  workScheduleId: string;
+  idempotencyKey: string;
+  actualDate: string;
+  actualQuantityUsed: number;
+  quantityUnit: string | null;
+  observations: string | null;
+  notes: string | null;
+  photoStoragePath: string | null;
+  createdAt: string;
+}
+
+export interface ConfirmRealizationPayload {
+  workScheduleId: string;
+  idempotencyKey: string;
+  actualDate: string;
+  actualQuantityUsed: number;
+  quantityUnit?: string;
+  observations?: string;
+  notes?: string;
+  photoStoragePath?: string;
+}
+
+export interface ConfirmRealizationResponse {
+  realization: WorkRealizationRecord;
+  stockMovement: StockMovement | null;
+  replayed: boolean;
+  workSchedule: WorkSchedule;
+}
+
 export interface PlantDetection {
   id: string;
   ownerId: string;
-  blockId: string;
+  blockId: string | null;
   storagePath: string;
   mimeType: string;
   suspectedIssue: string | null;
@@ -361,7 +583,7 @@ export interface PlantDetection {
       id: string;
       name: string;
     };
-  };
+  } | null;
 }
 
 export interface PlantDetectionUploadResponse {
@@ -376,6 +598,7 @@ export interface WeatherForecast {
   needsLocation: boolean;
   message?: string;
   source: 'open-meteo';
+  locationSource?: 'device_gps' | 'profile_location' | 'manual' | 'orchard_block' | 'none';
   locationName: string | null;
   orchardId: string | null;
   blockId: string | null;
@@ -388,12 +611,17 @@ export interface WeatherForecast {
   current: {
     time: string;
     temperatureC: number | null;
+    relativeHumidityPct?: number | null;
+    weatherCode?: number | null;
+    conditionLabel?: string;
     precipitationMm: number | null;
     rainMm: number | null;
     windSpeedKmh: number | null;
   } | null;
   daily: Array<{
     date: string;
+    weatherCode?: number | null;
+    conditionLabel?: string;
     tempMinC: number | null;
     tempMaxC: number | null;
     precipitationSumMm: number | null;
@@ -403,6 +631,9 @@ export interface WeatherForecast {
   hourlyPreview: Array<{
     time: string;
     temperatureC: number | null;
+    relativeHumidityPct?: number | null;
+    weatherCode?: number | null;
+    conditionLabel?: string;
     precipitationProbabilityPct: number | null;
     precipitationMm: number | null;
     windSpeedKmh: number | null;
