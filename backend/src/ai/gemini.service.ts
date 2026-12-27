@@ -93,32 +93,42 @@ export class GeminiService {
   async analyzePlantImage(params: {
     buffer: Buffer;
     mimeType: string;
-    cropType: string;
-    blockName: string;
-    orchardName: string;
+    cropType?: string;
+    blockName?: string;
+    orchardName?: string;
     notes?: string;
   }): Promise<{ parsed: PlantImageAnalysisOutput; model: string; rawText: string }> {
     const cropContextKnown = Boolean(
-      params.cropType && !['OTHER', 'UNKNOWN', 'UNSPECIFIED'].includes(params.cropType.toUpperCase()),
+      params.cropType &&
+        !['OTHER', 'UNKNOWN', 'UNSPECIFIED'].includes(params.cropType.trim().toUpperCase()),
     );
 
+    const contextLine =
+      params.blockName || params.orchardName || params.cropType
+        ? `Konteks kebun/blok: ${[params.orchardName, params.blockName].filter(Boolean).join(' / ') || 'tidak ditentukan'}${params.cropType ? ` (Komoditas perkebunan tercatat: ${params.cropType})` : ' (Jenis tanaman tercatat: TIDAK DIKETAHUI)'}.`
+        : 'Konteks kebun/blok: tidak dilampirkan (foto tanaman perkebunan multi-komoditas). Identifikasi jenis komoditas perkebunan hanya jika tampak jelas; jika tidak jelas, set detectedCropType="UNKNOWN", needsCropInfo=true, dan minta pengelola mengonfirmasi komoditasnya.';
+
     const prompt = [
-      'Anda adalah asisten agronomi TaniPilot untuk analisis visual awal foto tanaman kebun.',
-      `Konteks blok: ${params.orchardName} / ${params.blockName} (Jenis tanaman terdaftar: ${params.cropType || 'TIDAK DIKETAHUI'}).`,
+      'Anda adalah asisten agronomi TaniPilot untuk analisis visual awal foto tanaman PERKEBUNAN MULTI-KOMODITAS (dapat mencakup kelapa sawit, karet, kopi, kakao, teh, kelapa, tebu, jeruk, mangga, jambu kristal, atau komoditas perkebunan lain yang dikenali model).',
+      contextLine,
       params.notes ? `Catatan pengelola: ${params.notes}` : '',
       'ATURAN WAJIB:',
-      '1. Gunakan bahasa Indonesia yang jelas, objektif, dan hati-hati.',
+      '1. Gunakan bahasa Indonesia yang jelas, objektif, profesional, dan hati-hati tanpa jargon teknis internal.',
       '2. Nilai kejelasan foto terlebih dahulu:',
       '   - Jika foto buram, terlalu gelap, terlalu jauh, silau, atau tertutup sehingga gejala tidak terbaca, set imageQuality="UNCLEAR", needsRetake=true, isi retakeGuidance, dan JANGAN menebak penyakit.',
       '   - Jika foto bukan bagian tanaman (mis. benda lain/orang/ruangan), set imageQuality="NOT_A_PLANT", needsRetake=true, isi retakeGuidance, dan JANGAN menyebut penyakit.',
       '   - Jika cukup jelas untuk pengamatan visual awal, set imageQuality="CLEAR" dan needsRetake=false.',
-      '3. Jika jenis tanaman tidak diketahui, terdaftar sebagai OTHER/UNKNOWN, atau tidak dapat dipastikan dari foto, set needsCropInfo=true dan isi cropInfoPrompt untuk meminta informasi tambahan dari pengelola.',
-      '4. JANGAN memberikan diagnosis pasti hanya dari foto; gunakan bahasa kemungkinan/indikasi awal.',
-      '5. JANGAN mengarang angka confidence score atau persentase kepastian. Gunakan confidenceLevel kualitatif saja: "LOW", "MEDIUM", atau "UNKNOWN", disertai confidenceRationale yang jujur.',
-      '6. Berikan saran pemeriksaan lapangan lanjutan yang aman tanpa meresepkan dosis bahan kimia.',
+      '3. Jangan berasumsi foto selalu tanaman jeruk; sesuaikan pengamatan dengan komoditas yang tampak atau tercatat. Jika jenis tanaman tidak diketahui, terdaftar sebagai OTHER/UNKNOWN, atau tidak dapat dipastikan dari foto, set detectedCropType="UNKNOWN", needsCropInfo=true, dan isi cropInfoPrompt untuk meminta informasi tambahan (jenis, varietas, dan perkiraan umur tanaman) dari pengelola.',
+      '4. Pisahkan secara tegas temuan visual (apa yang benar-benar tampak pada foto) dari kemungkinan penyebab. JANGAN menyatakan kekurangan unsur hara tertentu, penyakit tertentu, atau diagnosis hama sebagai fakta pasti hanya dari foto.',
+      '5. DILARANG menggunakan istilah "Kesimpulan Sementara", "Kesimpulan Awal", atau "Diagnosis Pasti".',
+      '6. JANGAN mengarang angka confidence score atau persentase kepastian. Gunakan confidenceLevel kualitatif saja: "LOW", "MEDIUM", atau "UNKNOWN", disertai confidenceRationale yang jujur.',
+      '7. Jika tanaman tampak sehat tanpa gejala hama/penyakit yang signifikan, sampaikan secara jujur bahwa tidak tampak gejala penyakit atau hama yang signifikan dan jangan memaksakan dugaan penyakit.',
+      '8. Jika komoditas belum didukung dengan referensi memadai, jelaskan keterbatasan tersebut secara jujur tanpa mengarang diagnosis.',
+      '9. Berikan saran pemeriksaan lapangan lanjutan yang konkret dan aman sesuai komoditas terkait tanpa meresepkan dosis bahan kimia.',
+      '10. JANGAN menawarkan pengecekan stok/inventaris atau pembuatan draft rencana kerja/pemupukan.',
       cropContextKnown
-        ? `7. Jenis tanaman di blok tercatat sebagai ${params.cropType}; tetap konfirmasi bila foto tidak tampak sesuai.`
-        : '7. Jenis tanaman blok belum spesifik; minta konfirmasi jenis tanaman kepada pengelola.',
+        ? `11. Jenis tanaman di blok tercatat sebagai ${params.cropType}; tetap konfirmasi bila foto tidak tampak sesuai.`
+        : '11. Jenis tanaman belum spesifik atau belum dilampirkan; minta konfirmasi jenis tanaman kepada pengelola.',
     ]
       .filter(Boolean)
       .join('\n');
@@ -160,7 +170,8 @@ export class GeminiService {
               },
               detectedCropType: {
                 type: Type.STRING,
-                description: 'Dugaan jenis tanaman dari foto (mis. CITRUS / jeruk) atau UNKNOWN jika tidak jelas.',
+                description:
+                  'Dugaan jenis komoditas dari foto (mis. CITRUS, OIL_PALM, RUBBER, COFFEE, COCOA, TEA, COCONUT, SUGARCANE, MANGO, CRYSTAL_GUAVA) atau UNKNOWN jika tidak jelas.',
               },
               needsCropInfo: {
                 type: Type.BOOLEAN,
@@ -305,38 +316,55 @@ export class GeminiService {
           normalizeOptionalString(rawJson.followUpAdvice) ??
           (needsRetake
             ? retakeGuidance ?? 'Silakan unggah foto ulang yang lebih jelas dan fokus.'
-            : 'Lakukan pemeriksaan langsung pada daun, ranting, dan pangkal batang di blok terkait.'),
+            : 'Lakukan pemeriksaan langsung pada daun, ranting, dan pangkal batang tanaman.'),
         limitations:
           normalizeOptionalString(rawJson.limitations) ??
           'Hasil analisis foto bersifat indikasi visual awal, bukan diagnosis laboratorium atau keputusan akhir.',
       };
     } catch {
-      const unclear = looksUnclearText(rawText);
+      const lower = rawText.toLowerCase();
+      const notPlant =
+        lower.includes('bukan tanaman') ||
+        lower.includes('bukan bagian tanaman') ||
+        lower.includes('not a plant');
+      const unclear = notPlant || looksUnclearText(rawText);
+      const imageQuality: ImageQualityStatus = notPlant
+        ? 'NOT_A_PLANT'
+        : unclear
+          ? 'UNCLEAR'
+          : 'CLEAR';
       const needsCropInfo = !unclear && !cropContextKnown;
-      return {
-        imageQuality: unclear ? 'UNCLEAR' : 'CLEAR',
-        needsRetake: unclear,
-        retakeGuidance: unclear
+      const retakeGuidance = notPlant
+        ? 'Unggah ulang foto bagian tanaman yang jelas (daun, tunas, batang, atau buah).'
+        : unclear
           ? 'Foto belum cukup jelas untuk dinilai. Ambil ulang foto dengan pencahayaan baik, fokus tajam, dan jarak dekat pada bagian tanaman.'
-          : null,
+          : null;
+      return {
+        imageQuality,
+        needsRetake: unclear,
+        retakeGuidance,
         detectedCropType: null,
         needsCropInfo,
         cropInfoPrompt: needsCropInfo
-          ? 'Mohon konfirmasi jenis tanaman, varietas, dan umur pohon.'
+          ? 'Mohon konfirmasi jenis tanaman, varietas, dan perkiraan umur pohon.'
           : null,
-        visualCondition: unclear
-          ? 'Kondisi visual tanaman belum dapat dinilai dari foto ini.'
-          : 'Hasil analisis awal diterima dalam format teks bebas.',
-        suspectedIssue: unclear
-          ? 'Foto belum cukup jelas untuk analisis awal (format teks bebas)'
-          : 'Indikasi visual awal (format teks bebas)',
+        visualCondition: notPlant
+          ? 'Objek pada foto tidak tampak sebagai bagian tanaman.'
+          : unclear
+            ? 'Kondisi visual tanaman belum dapat dinilai dari foto ini.'
+            : 'Hasil analisis awal diterima dalam format teks bebas.',
+        suspectedIssue: notPlant
+          ? 'Objek pada foto tidak tampak sebagai bagian tanaman'
+          : unclear
+            ? 'Foto belum cukup jelas untuk analisis awal (format teks bebas)'
+            : 'Indikasi visual awal (format teks bebas)',
         visualSymptoms: [],
         possibleCauses: [],
         confidenceLevel: unclear ? 'UNKNOWN' : 'LOW',
         confidenceRationale:
           'Respons model tidak berbentuk JSON terstruktur; tingkat keyakinan diturunkan secara konservatif.',
         followUpAdvice:
-          rawText || 'Lakukan pemeriksaan langsung di lapangan atau unggah foto yang lebih fokus.',
+          rawText || retakeGuidance || 'Lakukan pemeriksaan langsung di lapangan atau unggah foto yang lebih fokus.',
         limitations:
           'Respons tidak berbentuk JSON terstruktur; tetap perlakukan sebagai indikasi awal.',
       };

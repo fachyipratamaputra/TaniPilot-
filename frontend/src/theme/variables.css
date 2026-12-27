@@ -94,3 +94,52 @@ ion-toolbar {
   border: 1px solid var(--ion-border-color);
   border-radius: 16px;
 }
+
+/* TaniPilot AI Floating Robot Mascot Animations */
+@keyframes tp-robot-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes tp-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tp-panel-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px) translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) translateY(0) scale(1);
+  }
+}
+
+.tp-robot-float {
+  animation: tp-robot-float 3.4s ease-in-out infinite;
+}
+
+.tp-robot-float:hover {
+  animation-play-state: paused;
+}
+
+.tp-bubble-in {
+  animation: tp-bubble-in 0.25s ease-out;
+}
+
+.tp-panel-slide-in {
+  animation: tp-panel-slide-in 0.22s ease-out;
+}

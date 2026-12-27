@@ -1,11 +1,19 @@
 import type {
+  AiChatContextRef,
+  AiChatCorrection,
   AiChatResponse,
   AiConversationDetail,
   AiConversationSummary,
   AiRuntimeStatus,
+  ApprovalDecisionResponse,
+  ApprovalRecord,
+  ApprovalStatusResponse,
   BackendHealthResponse,
   Block,
   CitrusSimulationPreview,
+  ConfirmRealizationPayload,
+  ConfirmRealizationResponse,
+  CreateApprovalPayload,
   CropType,
   DashboardOverviewResponse,
   DoseRule,
@@ -18,6 +26,7 @@ import type {
   UserProfile,
   VerificationStatus,
   WeatherForecast,
+  WorkRealizationRecord,
   WorkSchedule,
   WorkScheduleStatus,
 } from '../types';
@@ -273,12 +282,25 @@ export const apiClient = {
       accessToken,
     }),
 
-  // Tahap 3 — Weather (Open-Meteo)
+  // Weather (Open-Meteo berdasarkan lokasi Pengelola Kebun atau blok/kebun eksplisit)
   getWeatherForecast: (
     accessToken: string,
-    params?: { orchardId?: string; blockId?: string },
+    params?: {
+      orchardId?: string;
+      blockId?: string;
+      latitude?: number;
+      longitude?: number;
+      locationLabel?: string;
+      locationSource?: 'device_gps' | 'profile_location' | 'manual';
+    },
   ) => {
     const query = new URLSearchParams();
+    if (params?.latitude !== undefined && params?.longitude !== undefined) {
+      query.set('latitude', String(params.latitude));
+      query.set('longitude', String(params.longitude));
+      if (params.locationLabel) query.set('locationLabel', params.locationLabel);
+      if (params.locationSource) query.set('locationSource', params.locationSource);
+    }
     if (params?.orchardId) query.set('orchardId', params.orchardId);
     if (params?.blockId) query.set('blockId', params.blockId);
     const suffix = query.toString() ? `?${query.toString()}` : '';
@@ -298,9 +320,27 @@ export const apiClient = {
     }),
   getAiConversation: (accessToken: string, id: string) =>
     requestJson<AiConversationDetail>(`/ai/conversations/${id}`, { accessToken }),
+  renameAiConversation: (accessToken: string, id: string, title: string) =>
+    requestJson<AiConversationSummary>(`/ai/conversations/${id}`, {
+      method: 'PATCH',
+      accessToken,
+      body: { title },
+    }),
+  deleteAiConversation: (accessToken: string, id: string) =>
+    requestJson<{ deleted: boolean; id: string }>(`/ai/conversations/${id}`, {
+      method: 'DELETE',
+      accessToken,
+    }),
   sendAiChatMessage: (
     accessToken: string,
-    payload: { conversationId?: string; message: string },
+    payload: {
+      conversationId?: string;
+      message: string;
+      contextRef?: AiChatContextRef;
+      correction?: AiChatCorrection;
+      confirmPendingAction?: boolean;
+      cancelPendingAction?: boolean;
+    },
   ) =>
     requestJson<AiChatResponse>('/ai/chat', {
       method: 'POST',
@@ -316,10 +356,12 @@ export const apiClient = {
     ),
   detectPlantImage: async (
     accessToken: string,
-    payload: { blockId: string; image: Blob; fileName?: string; notes?: string },
+    payload: { blockId?: string; image: Blob; fileName?: string; notes?: string },
   ): Promise<PlantDetectionUploadResponse> => {
     const formData = new FormData();
-    formData.append('blockId', payload.blockId);
+    if (payload.blockId?.trim()) {
+      formData.append('blockId', payload.blockId.trim());
+    }
     if (payload.notes?.trim()) {
       formData.append('notes', payload.notes.trim());
     }
@@ -363,4 +405,42 @@ export const apiClient = {
     const suffix = query.toString() ? `?${query.toString()}` : '';
     return requestJson<WorkSchedule[]>(`/work-schedules${suffix}`, { accessToken });
   },
+
+  getWorkScheduleById: (accessToken: string, id: string) =>
+    requestJson<WorkSchedule>(`/work-schedules/${id}`, { accessToken }),
+
+  // Tahap 4 — Human Approval & Realization
+  recordApproval: (accessToken: string, payload: CreateApprovalPayload) =>
+    requestJson<ApprovalDecisionResponse>('/approvals', {
+      method: 'POST',
+      accessToken,
+      body: payload,
+    }),
+
+  getScheduleApprovals: (accessToken: string, workScheduleId: string) =>
+    requestJson<ApprovalRecord[]>(`/approvals/schedule/${workScheduleId}`, { accessToken }),
+
+  getApprovalStatuses: (
+    accessToken: string,
+    params?: { workScheduleId?: string; blockId?: string; limit?: number },
+  ) => {
+    const query = new URLSearchParams();
+    if (params?.workScheduleId) query.set('workScheduleId', params.workScheduleId);
+    if (params?.blockId) query.set('blockId', params.blockId);
+    if (params?.limit !== undefined) query.set('limit', String(params.limit));
+    const suffix = query.toString() ? `?${query.toString()}` : '';
+    return requestJson<ApprovalStatusResponse>(`/approvals/status${suffix}`, { accessToken });
+  },
+
+  confirmRealization: (accessToken: string, payload: ConfirmRealizationPayload) =>
+    requestJson<ConfirmRealizationResponse>('/realizations', {
+      method: 'POST',
+      accessToken,
+      body: payload,
+    }),
+
+  getScheduleRealization: (accessToken: string, workScheduleId: string) =>
+    requestJson<WorkRealizationRecord | null>(`/realizations/schedule/${workScheduleId}`, {
+      accessToken,
+    }),
 };

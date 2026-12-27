@@ -167,22 +167,13 @@ export const LoginPage: React.FC = () => {
                 )}
               </form>
 
-              <div className="mt-5 space-y-3 border-t border-slate-200 pt-4 text-center text-sm">
+              <div className="mt-5 border-t border-slate-200 pt-4 text-center text-sm">
                 <p className="text-slate-600">
                   Belum punya akun pengelola?{' '}
                   <Link to="/register" className="font-semibold text-[#1b6b3a] no-underline">
                     Daftar di sini
                   </Link>
                 </p>
-                <IonButton
-                  expand="block"
-                  fill="outline"
-                  color="secondary"
-                  size="small"
-                  onClick={() => navigate('/preview')}
-                >
-                  Buka Pratinjau Fondasi &amp; DATA SIMULASI (Tahap 1)
-                </IonButton>
               </div>
             </IonCardContent>
           </IonCard>

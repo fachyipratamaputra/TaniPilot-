@@ -443,7 +443,13 @@ export class FunctionCallingService {
       });
     }
 
-    const found = await this.activity.listDetections(ownerId, { blockId, limit });
+    const [found, standaloneLogs] = await Promise.all([
+      this.activity.listDetections(ownerId, { blockId, limit }),
+      blockId
+        ? Promise.resolve([])
+        : this.activity.listStandaloneDetections(ownerId, limit),
+    ]);
+
     const blocks = await this.farm.getBlocksByIds(ownerId, found.map((d) => d.blockId));
     const detections = found.map((detection) => {
       const block = blocks.get(detection.blockId);
@@ -453,17 +459,62 @@ export class FunctionCallingService {
       };
     });
 
+    const standaloneMapped = standaloneLogs.map((log) => {
+      const details = (log.details as Record<string, unknown> | null) ?? {};
+      return {
+        id: log.entityId ?? log.id,
+        ownerId: log.ownerId,
+        blockId: null,
+        block: null,
+        storagePath: typeof details.storagePath === 'string' ? details.storagePath : '',
+        suspectedIssue:
+          typeof details.suspectedIssue === 'string' ? details.suspectedIssue : null,
+        visualSymptoms: Array.isArray(details.visualSymptoms) ? details.visualSymptoms : [],
+        followUpAdvice:
+          typeof details.followUpAdvice === 'string' ? details.followUpAdvice : null,
+        createdAt: log.createdAt,
+      };
+    });
+
+    const combined = [...detections, ...standaloneMapped]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, limit);
+
     return {
-      count: detections.length,
-      note: 'Seluruh deteksi merupakan indikasi visual awal berbasis AI, bukan diagnosis pasti.',
-      detections,
+      count: combined.length,
+      note: 'Seluruh deteksi merupakan indikasi visual awal berbasis foto, bukan diagnosis pasti.',
+      detections: combined,
     };
   }
 
   private async handleGetWeatherForecast(ownerId: string, args: Record<string, unknown>) {
     const orchardId = assertOptionalUuid(args.orchardId, 'orchardId');
     const blockId = assertOptionalUuid(args.blockId, 'blockId');
-    return this.weatherService.getForecastForOwner(ownerId, { orchardId, blockId });
+    const latRaw = args.latitude;
+    const lonRaw = args.longitude;
+    const latitude =
+      latRaw !== undefined && latRaw !== null && latRaw !== '' ? Number(latRaw) : undefined;
+    const longitude =
+      lonRaw !== undefined && lonRaw !== null && lonRaw !== '' ? Number(lonRaw) : undefined;
+    const locationLabel =
+      typeof args.locationLabel === 'string' && args.locationLabel.trim()
+        ? args.locationLabel.trim().slice(0, 150)
+        : undefined;
+    const locationSource =
+      args.locationSource === 'device_gps' ||
+      args.locationSource === 'profile_location' ||
+      args.locationSource === 'manual'
+        ? args.locationSource
+        : undefined;
+
+    return this.weatherService.getForecastForOwner(ownerId, {
+      orchardId,
+      blockId,
+      latitude: latitude !== undefined && Number.isFinite(latitude) ? latitude : undefined,
+      longitude: longitude !== undefined && Number.isFinite(longitude) ? longitude : undefined,
+      locationLabel,
+      locationSource,
+    });
   }
 
   private async handleGetInventoryStatus(ownerId: string, args: Record<string, unknown>) {

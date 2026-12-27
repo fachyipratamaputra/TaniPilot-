@@ -2,12 +2,13 @@ import React from 'react';
 import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { FloatingAiAssistant } from './components/ai/FloatingAiAssistant';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { AiChatProvider } from './contexts/AiChatContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { AiAssistantPage } from './pages/AiAssistantPage';
 import { BlockDetailPage } from './pages/BlockDetailPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { DetectionsPage } from './pages/DetectionsPage';
 import { DoseRulesPage } from './pages/DoseRulesPage';
 import { InventoryDetailPage } from './pages/InventoryDetailPage';
 import { InventoryPage } from './pages/InventoryPage';
@@ -27,13 +28,14 @@ export const App: React.FC = () => {
   return (
     <IonApp>
       <AuthProvider>
-        <IonReactRouter>
-          <IonRouterOutlet>
-            <Routes>
-              <Route path="/" element={<Navigate to="/login" replace />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/preview" element={<DashboardPage previewMode />} />
+        <AiChatProvider>
+          <IonReactRouter>
+            <IonRouterOutlet>
+              <Routes>
+                <Route path="/" element={<Navigate to="/login" replace />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/preview" element={<Navigate to="/dashboard" replace />} />
 
               <Route
                 path="/dashboard"
@@ -112,7 +114,7 @@ export const App: React.FC = () => {
                 path="/detections"
                 element={
                   <ProtectedRoute>
-                    <DetectionsPage />
+                    <Navigate to="/ai-assistant?tab=detect" replace />
                   </ProtectedRoute>
                 }
               />
@@ -183,7 +185,9 @@ export const App: React.FC = () => {
               <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>
           </IonRouterOutlet>
+          <FloatingAiAssistant />
         </IonReactRouter>
+        </AiChatProvider>
       </AuthProvider>
     </IonApp>
   );
