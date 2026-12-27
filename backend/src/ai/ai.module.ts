@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { KnowledgeBaseModule } from '../knowledge-base/knowledge-base.module';
 import { WeatherModule } from '../weather/weather.module';
 import { AiConfigService } from './ai.config';
 import { AiController } from './ai.controller';
@@ -11,7 +12,7 @@ import { GeminiService } from './gemini.service';
 import { ImageAnalysisService } from './image-analysis.service';
 
 @Module({
-  imports: [WeatherModule],
+  imports: [WeatherModule, KnowledgeBaseModule],
   controllers: [AiController],
   providers: [
     AiConfigService,
