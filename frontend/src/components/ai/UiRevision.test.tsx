@@ -466,12 +466,21 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
     fireEvent.change(galleryInput, { target: { files: [badFile] } });
     expect(await screen.findByText(/Format gambar tidak didukung/i)).toBeTruthy();
 
-    // 2. Reject oversized file (> 5 MB)
-    const bigFile = new File([new Uint8Array(5 * 1024 * 1024 + 10)], 'besar.jpg', {
+    // 2. Reject oversized file (> 4 MB)
+    const bigFile = new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'besar.jpg', {
       type: 'image/jpeg',
     });
     fireEvent.change(galleryInput, { target: { files: [bigFile] } });
-    expect(await screen.findByText(/Maksimal ukuran file adalah 5 MB/i)).toBeTruthy();
+    expect(await screen.findByText(/Maksimal ukuran file adalah 4 MB/i)).toBeTruthy();
+
+    // 2b. Accept file exactly 4 MB
+    const exactLimitFile = new File([new Uint8Array(4 * 1024 * 1024)], 'pas4mb.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.change(galleryInput, { target: { files: [exactLimitFile] } });
+    expect(await screen.findByAltText(/Pratinjau gambar tanaman/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Hapus gambar/i }));
+    expect(screen.queryByAltText(/Pratinjau gambar tanaman/i)).toBeNull();
 
     // 3. Accept valid file and show preview, then remove
     const goodFile = new File(['fake-jpeg-bytes'], 'daun.jpg', { type: 'image/jpeg' });

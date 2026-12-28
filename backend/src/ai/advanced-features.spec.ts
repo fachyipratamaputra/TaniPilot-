@@ -111,7 +111,7 @@ describe('TaniPilot Advanced Features (Optional Block, GPS Weather, Agronomy KB)
       expect(list[0].signedImageUrl).toBe('https://signed.example.test/leaf.jpg');
     });
 
-    it('rejects unsupported MIME types and files > 5 MB', async () => {
+    it('accepts files <= 4 MB (including exact 4 MB) and rejects unsupported MIME types or files > 4 MB', async () => {
       const { service } = buildService();
       await expect(
         service.analyzeAndSaveDetection(OWNER_ID, {
@@ -128,12 +128,32 @@ describe('TaniPilot Advanced Features (Optional Block, GPS Weather, Agronomy KB)
         service.analyzeAndSaveDetection(OWNER_ID, {
           file: {
             mimetype: 'image/jpeg',
-            size: 5 * 1024 * 1024 + 1,
+            size: 4 * 1024 * 1024 + 1,
             buffer: Buffer.alloc(10),
             originalname: 'big.jpg',
           },
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(/4 MB/);
+
+      const exactResult = await service.analyzeAndSaveDetection(OWNER_ID, {
+        file: {
+          mimetype: 'image/jpeg',
+          size: 4 * 1024 * 1024,
+          buffer: Buffer.alloc(10),
+          originalname: 'exact-4mb.jpg',
+        },
+      });
+      expect(exactResult.detection).toBeDefined();
+
+      const belowResult = await service.analyzeAndSaveDetection(OWNER_ID, {
+        file: {
+          mimetype: 'image/jpeg',
+          size: 2 * 1024 * 1024,
+          buffer: Buffer.alloc(10),
+          originalname: 'under-4mb.jpg',
+        },
+      });
+      expect(belowResult.detection).toBeDefined();
     });
 
     it('enforces ownership when blockId IS provided', async () => {

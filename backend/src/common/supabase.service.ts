@@ -10,7 +10,7 @@ import { randomUUID } from 'crypto';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_UPLOAD_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_UPLOAD_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB (selaras batas request body Vercel 4.5 MB)
 const MIN_SIGNED_URL_SECONDS = 60;
 const MAX_SIGNED_URL_SECONDS = 3600;
 
@@ -241,7 +241,7 @@ export class SupabaseService {
     }
 
     if (!params.buffer || params.buffer.length <= 0 || params.buffer.length > MAX_UPLOAD_SIZE_BYTES) {
-      throw new BadRequestException('Ukuran file harus antara 1 byte hingga maksimal 5 MB.');
+      throw new BadRequestException('Ukuran file harus antara 1 byte hingga maksimal 4 MB.');
     }
 
     const extMap: Record<string, string> = {

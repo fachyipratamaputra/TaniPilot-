@@ -29,7 +29,7 @@ import { apiClient } from '../../services/api';
 import type { AiChatContextRef, Block, PlantDetection } from '../../types';
 import { capturePlantPhoto } from '../../utils/capacitor';
 import { CROP_LABELS } from '../../utils/labels';
-import { toFriendlyAiError } from './aiUiHelpers';
+import { toFriendlyAiError, validatePlantImageFile } from './aiUiHelpers';
 
 function dataUrlToBlob(dataUrl: string): Blob {
   const [header, base64] = dataUrl.split(',');
@@ -117,9 +117,21 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
     try {
       const captured = await capturePlantPhoto(mode);
       const blob = dataUrlToBlob(captured.dataUrl);
+      const fileName = `plant-${mode}.${captured.format || 'jpg'}`;
+      const check = validatePlantImageFile({
+        type: blob.type,
+        size: blob.size,
+        name: fileName,
+      });
+      if (!check.ok) {
+        const message = check.error ?? 'File gambar tidak valid.';
+        setSubmitError(message);
+        showToast(message, 'warning');
+        return;
+      }
       setPreviewUrl(captured.dataUrl);
       setSelectedBlob(blob);
-      setSelectedFileName(`plant-${mode}.${captured.format || 'jpg'}`);
+      setSelectedFileName(fileName);
     } catch (err) {
       showToast(
         toFriendlyAiError(err, 'Tidak dapat mengakses kamera atau galeri perangkat.'),
@@ -131,6 +143,14 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    const check = validatePlantImageFile(file);
+    if (!check.ok) {
+      const message = check.error ?? 'File gambar tidak valid.';
+      setSubmitError(message);
+      showToast(message, 'warning');
+      event.target.value = '';
+      return;
+    }
     setSubmitError(null);
     setSelectedBlob(file);
     setSelectedFileName(file.name);
@@ -148,6 +168,17 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
     setSubmitError(null);
     if (!selectedBlob) {
       setSubmitError('Pilih atau ambil foto daun/buah terlebih dahulu.');
+      return;
+    }
+    const check = validatePlantImageFile({
+      type: selectedBlob.type,
+      size: selectedBlob.size,
+      name: selectedFileName,
+    });
+    if (!check.ok) {
+      const message = check.error ?? 'File gambar tidak valid.';
+      setSubmitError(message);
+      showToast(message, 'warning');
       return;
     }
 
@@ -324,7 +355,7 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
               ) : (
                 <div className="space-y-2 py-8 text-center text-sm text-slate-500">
                   <IonIcon icon={leafOutline} className="text-4xl text-slate-400" />
-                  <p>Belum ada foto dipilih (JPEG, PNG, atau WEBP maksimal 5 MB).</p>
+                  <p>Belum ada foto dipilih (JPEG, PNG, atau WEBP maksimal 4 MB).</p>
                 </div>
               )}
             </div>
