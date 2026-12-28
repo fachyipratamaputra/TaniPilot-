@@ -2,13 +2,13 @@ import 'dotenv/config';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
-import * as express from 'express';
+import express, { type Express, type Request, type Response } from 'express';
 import { AppModule } from '../src/app.module';
 import { configureNestApp } from '../src/bootstrap';
 
-let serverPromise: Promise<express.Express> | null = null;
+let serverPromise: Promise<Express> | null = null;
 
-async function bootstrapServer(): Promise<express.Express> {
+async function bootstrapServer(): Promise<Express> {
   const expressApp = express();
   const adapter = new ExpressAdapter(expressApp);
   const app = await NestFactory.create(AppModule, adapter);
@@ -19,7 +19,7 @@ async function bootstrapServer(): Promise<express.Express> {
   return expressApp;
 }
 
-function getServer(): Promise<express.Express> {
+function getServer(): Promise<Express> {
   if (!serverPromise) {
     serverPromise = bootstrapServer().catch((error) => {
       // Hapus cache bila init gagal agar invocation berikutnya dapat mencoba ulang.
@@ -31,8 +31,8 @@ function getServer(): Promise<express.Express> {
 }
 
 export default async function handler(
-  req: express.Request,
-  res: express.Response,
+  req: Request,
+  res: Response,
 ): Promise<void> {
   const server = await getServer();
   server(req, res);
