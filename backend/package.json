@@ -4,6 +4,9 @@
   "description": "TaniPilot NestJS Backend API — AI Agent untuk Pengelolaan Perkebunan dengan Persetujuan Manusia",
   "private": true,
   "license": "UNLICENSED",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
