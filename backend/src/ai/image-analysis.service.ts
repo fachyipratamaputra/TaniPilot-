@@ -24,7 +24,7 @@ import { GeminiService, ImageQualityStatus, ConfidenceLevel, PlantImageAnalysisO
 import { detectPlantationCommodity } from './knowledge/plantation-commodities.registry';
 
 const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB (selaras batas request body Vercel 4.5 MB)
 const MAX_RECOMMENDED_ACTIONS = 6;
 const HEALTHY_NO_ISSUE_PATTERNS = [
   /tidak\s+(?:tampak|terlihat|ditemukan|ada)\s+(?:adanya\s+)?(?:indikasi|gejala|gangguan|tanda|masalah|penyakit|hama|serangan)/i,
@@ -217,7 +217,7 @@ export class ImageAnalysisService {
 
     if (params.file.size <= 0 || params.file.size > MAX_IMAGE_SIZE_BYTES) {
       throw new BadRequestException(
-        'Ukuran file gambar harus antara 1 byte hingga maksimal 5 MB.',
+        'Ukuran file gambar harus antara 1 byte hingga maksimal 4 MB.',
       );
     }
 

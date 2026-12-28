@@ -116,7 +116,7 @@ export const ALLOWED_PLANT_IMAGE_MIME_TYPES = [
   'image/webp',
 ] as const;
 
-export const MAX_PLANT_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB (sesuai validasi backend)
+export const MAX_PLANT_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB (sesuai validasi backend & batas request Vercel)
 
 export function validatePlantImageFile(file: {
   type: string;
@@ -145,7 +145,7 @@ export function validatePlantImageFile(file: {
   if (file.size > MAX_PLANT_IMAGE_SIZE_BYTES) {
     return {
       ok: false,
-      error: 'Ukuran gambar terlalu besar. Maksimal ukuran file adalah 5 MB.',
+      error: 'Ukuran gambar terlalu besar. Maksimal ukuran file adalah 4 MB.',
     };
   }
 

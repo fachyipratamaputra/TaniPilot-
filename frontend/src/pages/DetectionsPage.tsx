@@ -23,6 +23,7 @@ import {
   refreshOutline,
   sparklesOutline,
 } from 'ionicons/icons';
+import { validatePlantImageFile } from '../components/ai/aiUiHelpers';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
 import { apiClient } from '../services/api';
@@ -99,9 +100,19 @@ export const DetectionsPage: React.FC = () => {
     try {
       const captured = await capturePlantPhoto(mode);
       const blob = dataUrlToBlob(captured.dataUrl);
+      const fileName = `plant-${mode}.${captured.format || 'jpg'}`;
+      const check = validatePlantImageFile({
+        type: blob.type,
+        size: blob.size,
+        name: fileName,
+      });
+      if (!check.ok) {
+        showToast(check.error ?? 'File gambar tidak valid.', 'warning');
+        return;
+      }
       setPreviewUrl(captured.dataUrl);
       setSelectedBlob(blob);
-      setSelectedFileName(`plant-${mode}.${captured.format || 'jpg'}`);
+      setSelectedFileName(fileName);
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : 'Tidak dapat mengakses kamera/galeri perangkat.',
@@ -113,6 +124,12 @@ export const DetectionsPage: React.FC = () => {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    const check = validatePlantImageFile(file);
+    if (!check.ok) {
+      showToast(check.error ?? 'File gambar tidak valid.', 'warning');
+      event.target.value = '';
+      return;
+    }
     setSelectedBlob(file);
     setSelectedFileName(file.name);
     const reader = new FileReader();
@@ -132,6 +149,15 @@ export const DetectionsPage: React.FC = () => {
     }
     if (!selectedBlob) {
       showToast('Pilih atau ambil foto daun/buah terlebih dahulu.', 'warning');
+      return;
+    }
+    const check = validatePlantImageFile({
+      type: selectedBlob.type,
+      size: selectedBlob.size,
+      name: selectedFileName,
+    });
+    if (!check.ok) {
+      showToast(check.error ?? 'File gambar tidak valid.', 'warning');
       return;
     }
 
@@ -304,7 +330,7 @@ export const DetectionsPage: React.FC = () => {
                 ) : (
                   <div className="space-y-2 py-8 text-center text-sm text-slate-500">
                     <IonIcon icon={leafOutline} className="text-4xl text-slate-400" />
-                    <p>Belum ada foto dipilih (JPEG, PNG, atau WEBP maksimal 5 MB).</p>
+                    <p>Belum ada foto dipilih (JPEG, PNG, atau WEBP maksimal 4 MB).</p>
                   </div>
                 )}
               </div>

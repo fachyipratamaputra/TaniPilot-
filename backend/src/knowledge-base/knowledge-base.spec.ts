@@ -10,7 +10,7 @@ import { CropType } from '../common/domain.enums';
 import { SupabaseService } from '../common/supabase.service';
 import { ActivityRepository } from '../database/repositories/activity.repository';
 import { FarmRepository } from '../database/repositories/farm.repository';
-import { KnowledgeBaseService } from './knowledge-base.service';
+import { KnowledgeBaseService, loadKnowledgeBaseDataset } from './knowledge-base.service';
 
 const makeConfig = (values: Record<string, string | undefined>) =>
   ({
@@ -52,6 +52,15 @@ describe('Agricultural Knowledge Base (RAG) & Enhanced Plant Analysis', () => {
     for (const src of sourcesSummary.sources) {
       expect(src.accessStatus).toBe('VERIFIED_HTTP_200');
     }
+  });
+
+  it('throws loudly in production when citrus-knowledge.json is missing or empty', () => {
+    expect(() =>
+      loadKnowledgeBaseDataset(['/non-existent/citrus-knowledge.json'], true),
+    ).toThrow(/citrus-knowledge\.json/);
+
+    const fallback = loadKnowledgeBaseDataset(['/non-existent/citrus-knowledge.json'], false);
+    expect(fallback.entries).toEqual([]);
   });
 
   it('retrieves relevant citrus references by symptoms, issue name, and environment', () => {

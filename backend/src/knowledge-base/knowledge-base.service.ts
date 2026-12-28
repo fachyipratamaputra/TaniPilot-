@@ -139,6 +139,46 @@ function scoreField(text: string, tokens: string[], weight: number): { score: nu
   return { score, matched };
 }
 
+export function loadKnowledgeBaseDataset(
+  candidates: string[],
+  isProduction: boolean,
+  logger?: Logger,
+): KnowledgeBaseDataset {
+  const resolvedPath = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!resolvedPath) {
+    const message =
+      'File citrus-knowledge.json tidak ditemukan pada bundle runtime. Pastikan includeFiles di backend/vercel.json dan assets di nest-cli.json aktif.';
+    if (isProduction) {
+      logger?.error(message);
+      throw new Error(message);
+    }
+    logger?.warn(
+      'File citrus-knowledge.json tidak ditemukan. Retrieval akan mengembalikan hasil kosong secara jujur.',
+    );
+    return {
+      version: '0.0.0',
+      updatedAt: new Date().toISOString().slice(0, 10),
+      defaultFocusCrop: 'CITRUS',
+      supportedCrops: [],
+      disclaimer: 'Dataset knowledge base lokal belum tersedia.',
+      entries: [],
+    };
+  }
+
+  const raw = fs.readFileSync(resolvedPath, 'utf-8');
+  const parsed = JSON.parse(raw) as KnowledgeBaseDataset;
+  if (!Array.isArray(parsed.entries) || parsed.entries.length === 0) {
+    const message =
+      'Dataset citrus-knowledge.json termuat tetapi kosong (0 entries).';
+    if (isProduction) {
+      logger?.error(message);
+      throw new Error(message);
+    }
+    logger?.warn(message);
+  }
+  return parsed;
+}
+
 @Injectable()
 export class KnowledgeBaseService {
   private readonly logger = new Logger(KnowledgeBaseService.name);
@@ -153,25 +193,13 @@ export class KnowledgeBaseService {
       path.join(__dirname, 'data', 'citrus-knowledge.json'),
       path.join(process.cwd(), 'src', 'knowledge-base', 'data', 'citrus-knowledge.json'),
       path.join(process.cwd(), 'backend', 'src', 'knowledge-base', 'data', 'citrus-knowledge.json'),
+      path.join(process.cwd(), 'dist', 'knowledge-base', 'data', 'citrus-knowledge.json'),
     ];
-
-    const resolvedPath = candidates.find((candidate) => fs.existsSync(candidate));
-    if (!resolvedPath) {
-      this.logger.warn(
-        'File citrus-knowledge.json tidak ditemukan. Retrieval akan mengembalikan hasil kosong secara jujur.',
-      );
-      return {
-        version: '0.0.0',
-        updatedAt: new Date().toISOString().slice(0, 10),
-        defaultFocusCrop: 'CITRUS',
-        supportedCrops: [],
-        disclaimer: 'Dataset knowledge base lokal belum tersedia.',
-        entries: [],
-      };
-    }
-
-    const raw = fs.readFileSync(resolvedPath, 'utf-8');
-    return JSON.parse(raw) as KnowledgeBaseDataset;
+    return loadKnowledgeBaseDataset(
+      candidates,
+      process.env.NODE_ENV === 'production',
+      this.logger,
+    );
   }
 
   getDatasetInfo() {

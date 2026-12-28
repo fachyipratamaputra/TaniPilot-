@@ -46,6 +46,7 @@ import {
   formatRelativeTime,
   getFriendlyDraftStatusLabel,
   toFriendlyAiError,
+  validatePlantImageFile,
 } from '../components/ai/aiUiHelpers';
 import { FormattedAiMessage } from '../components/ai/FormattedAiMessage';
 import { PlantDetectionPanel } from '../components/ai/PlantDetectionPanel';
@@ -243,6 +244,12 @@ export const AiAssistantPage: React.FC = () => {
   const handlePhotoFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    const check = validatePlantImageFile(file);
+    if (!check.ok) {
+      setPhotoError(check.error ?? 'File gambar tidak valid.');
+      event.target.value = '';
+      return;
+    }
     setPhotoError(null);
     setPhotoFile(file);
     const reader = new FileReader();
@@ -258,6 +265,11 @@ export const AiAssistantPage: React.FC = () => {
     if (!accessToken) return;
     if (!photoFile) {
       setPhotoError('Pilih foto daun atau buah terlebih dahulu.');
+      return;
+    }
+    const check = validatePlantImageFile(photoFile);
+    if (!check.ok) {
+      setPhotoError(check.error ?? 'File gambar tidak valid.');
       return;
     }
 
@@ -1221,7 +1233,7 @@ export const AiAssistantPage: React.FC = () => {
               ) : (
                 <div className="space-y-2 py-6 text-center text-xs text-slate-500">
                   <IonIcon icon={leafOutline} className="text-3xl text-slate-400" />
-                  <p>Format JPEG, PNG, atau WEBP (maks. 5 MB)</p>
+                  <p>Format JPEG, PNG, atau WEBP (maks. 4 MB)</p>
                 </div>
               )}
               <IonButton

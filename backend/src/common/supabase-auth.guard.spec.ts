@@ -146,7 +146,7 @@ describe('SupabaseService & SupabaseAuthGuard (Hardened Fail-Closed)', () => {
     expect(created).toEqual({ bucket: 'plant-detections', created: true, isPublic: false });
     expect(createBucket).toHaveBeenCalledWith('plant-detections', {
       public: false,
-      fileSizeLimit: 5 * 1024 * 1024,
+      fileSizeLimit: 4 * 1024 * 1024,
       allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
     });
 
@@ -162,9 +162,19 @@ describe('SupabaseService & SupabaseAuthGuard (Hardened Fail-Closed)', () => {
       }),
     ).rejects.toThrow(BadRequestException);
 
-    // Traversal and cross-owner signed URL requests denied
+    // Reject upload > 4 MB with clear error message
     const ownerA = '11111111-1111-4111-8111-111111111111';
     const ownerB = '99999999-9999-4999-8999-999999999999';
+    await expect(
+      service.uploadPrivateObject({
+        ownerId: ownerA,
+        blockId: '22222222-2222-4222-8222-222222222222',
+        buffer: Buffer.alloc(4 * 1024 * 1024 + 1),
+        mimeType: 'image/jpeg',
+      }),
+    ).rejects.toThrow(/4 MB/);
+
+    // Traversal and cross-owner signed URL requests denied
     expect(await service.createSignedUrl(`${ownerA}/../${ownerB}/a.jpg`, 300, ownerA)).toBeNull();
     expect(await service.createSignedUrl(`${ownerB}/block/a.jpg`, 300, ownerA)).toBeNull();
     expect(createSignedUrl).not.toHaveBeenCalled();
