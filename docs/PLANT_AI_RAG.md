@@ -12,19 +12,19 @@ Modul ini **tidak** mengubah:
 
 ## 1. Sumber Pengetahuan yang Benar-Benar Diakses & Diverifikasi
 
-Dataset lokal: [`backend/src/knowledge-base/data/citrus-knowledge.json`](../backend/src/knowledge-base/data/citrus-knowledge.json) (versi `1.1.0`, **32 entri `CITRUS`**).
-Semua entri hanya diringkas dari halaman publik yang **berhasil dibuka langsung (HTTP 200)** pada **2026-12-27**. Tidak ada sumber, URL, kutipan, maupun dosis yang dikarang.
+Dataset lokal: [`backend/src/knowledge-base/data/citrus-knowledge.json`](../backend/src/knowledge-base/data/citrus-knowledge.json) (versi `1.2.0`, **44 entri `CITRUS`**).
+Semua entri hanya diringkas dari halaman publik yang **berhasil dibuka langsung (HTTP 200)** pada **2026-12-27** (32 entri awal) dan **2026-12-29** (+12 entri tambahan). Tidak ada sumber, URL, kutipan, maupun dosis yang dikarang.
 
 Ringkasan kategori:
-- **Penyakit (`disease`) — 12 entri:** HLB/CVPD, Phytophthora Gummosis, Phytophthora Root Rot, Brown Rot, Armillaria Root Rot, Dry Root Rot, Septoria Spot, Exocortis, Psorosis (UC IPM) + CTV, Melanose, Citrus Scab (EPPO Overview).
+- **Penyakit (`disease`) — 16 entri:** HLB/CVPD, Phytophthora Gummosis, Phytophthora Root Rot, Brown Rot, Armillaria Root Rot, Dry Root Rot, Septoria Spot, Exocortis, Psorosis, Anthracnose (UC IPM) + CTV, Melanose, Citrus Scab, Green Mould (`PENIDI`), Blue Mould (`PENIIT`), Greasy Spot (`MYCOCI`) (EPPO Overview).
 - **Vektor (`vector`) — 1 entri:** Asian Citrus Psyllid / *Diaphorina citri* (UC IPM).
-- **Hama (`pest`) — 15 entri:** Citrus Leafminer, Aphids, Citrus Thrips, Whiteflies, Mealybugs, Citrus Red Mite, Broad Mite, Black Scale, Brown Soft Scale, Cottony Cushion Scale, Citricola Scale, Citrus Peelminer, Brown Garden Snail, Nematodes (UC IPM) + Oriental Fruit Fly / *Bactrocera dorsalis* (EPPO Overview).
+- **Hama (`pest`) — 22 entri:** Citrus Leafminer, Aphids, Citrus Thrips, Whiteflies, Mealybugs, Citrus Red Mite, Broad Mite, Black Scale, Brown Soft Scale, Cottony Cushion Scale, Citricola Scale, Citrus Peelminer, Brown Garden Snail, Nematodes, Purple Scale, Citrus Flat Mite, Citrus Bud Mite, Twospotted Spider Mite, Katydids (UC IPM) + Oriental Fruit Fly (`DACUDO`), California Red Scale (`AONDAU`), Mediterranean Fruit Fly (`CERTCA`) (EPPO Overview).
 - **Kondisi sekunder (`secondary_condition`) — 1 entri:** Sooty Mold / Embun Jelaga (UC IPM Pest Note 74108).
-- **Karantina (`quarantine`) — 1 entri:** Asiatic Citrus Canker / *Xanthomonas citri* pv. *citri* (EPPO Overview).
+- **Karantina (`quarantine`) — 2 entri:** Asiatic Citrus Canker / *Xanthomonas citri* pv. *citri* (`XANTCI`) dan Citrus Black Spot / *Phyllosticta citricarpa* (`GUIGCI`) (EPPO Overview).
 - **Defisiensi hara (`nutrient_deficiency`) — 1 entri:** Mineral Deficiencies and Toxicities (UC IPM Home & Landscape).
 - **Gangguan fisiologis (`physiological_disorder`) — 1 entri:** Sunburn / Terbakar Matahari (UC IPM Home & Landscape).
 
-### Daftar Lengkap Entri (32)
+### Daftar Lengkap Entri (44)
 
 | # | ID Dokumen | Topik | Sumber | Pembaruan Sumber |
 |---|---|---|---|---|
@@ -60,14 +60,27 @@ Ringkasan kategori:
 | 30 | `citrus-melanose-eppo` | `disease` | EPPO Overview — `DIAPCI` | — |
 | 31 | `citrus-scab-eppo` | `disease` | EPPO Overview — `ELSIFA` | — |
 | 32 | `citrus-oriental-fruit-fly-eppo` | `pest` | EPPO Overview — `DACUDO` | — |
+| 33 | `citrus-anthracnose-ucipm` | `disease` | UC IPM — `anthracnose/` | 2019-01 |
+| 34 | `citrus-purple-scale-ucipm` | `pest` | UC IPM — `purple-scale/` | 2017-02 |
+| 35 | `citrus-flat-mite-ucipm` | `pest` | UC IPM — `citrus-flat-mite/` | 2025-01 |
+| 36 | `citrus-bud-mite-ucipm` | `pest` | UC IPM — `citrus-bud-mite/` | 2025-01 |
+| 37 | `citrus-twospotted-spider-mite-ucipm` | `pest` | UC IPM — `twospotted-spider-mite/` | 2025-01 |
+| 38 | `citrus-katydids-ucipm` | `pest` | UC IPM — `katydids/` | 2025-01 |
+| 39 | `citrus-green-mold-eppo` | `disease` | EPPO Overview — `PENIDI` | — |
+| 40 | `citrus-blue-mold-eppo` | `disease` | EPPO Overview — `PENIIT` | — |
+| 41 | `citrus-black-spot-eppo` | `quarantine` | EPPO Overview — `GUIGCI` | — |
+| 42 | `citrus-greasy-spot-eppo` | `disease` | EPPO Overview — `MYCOCI` | — |
+| 43 | `citrus-california-red-scale-eppo` | `pest` | EPPO Overview — `AONDAU` | — |
+| 44 | `citrus-medfly-eppo` | `pest` | EPPO Overview — `CERTCA` | — |
 
 ### Catatan Akses & Lisensi (Jujur)
-- **UC IPM (`ipm.ucanr.edu`):** seluruh 27 halaman UC IPM di atas terbuka bebas tanpa login (`HTTP 200`). Halaman `https://ipm.ucanr.edu/about/copyright/` mengembalikan *"Page not published"* saat diuji, sehingga setiap entri ditulis ulang sebagai ringkasan (bukan salinan penuh) dengan atribusi dan tautan sumber asli.
-- **EPPO Global Database (`gd.eppo.int`):** seluruh 5 halaman Overview (`XANTCI`, `CTV000`, `DIAPCI`, `ELSIFA`, `DACUDO`) terbuka bebas tanpa login (`HTTP 200`), tetapi `/about` mengembalikan `404`. Karena halaman overview publik hanya memuat taksonomi, kode EPPO, sinonim ilmiah, dan nama umum, kelima entri EPPO **tidak** mencantumkan gejala atau panduan penanganan rinci.
+- **UC IPM (`ipm.ucanr.edu`):** seluruh **33** halaman UC IPM di atas terbuka bebas tanpa login (`HTTP 200`). Halaman `https://ipm.ucanr.edu/about/copyright/` mengembalikan *"Page not published"* saat diuji, sehingga setiap entri ditulis ulang sebagai ringkasan (bukan salinan penuh) dengan atribusi dan tautan sumber asli.
+- **EPPO Global Database (`gd.eppo.int`):** seluruh **11** halaman Overview (`XANTCI`, `CTV000`, `DIAPCI`, `ELSIFA`, `DACUDO`, `PENIDI`, `PENIIT`, `GUIGCI`, `MYCOCI`, `AONDAU`, `CERTCA`) terbuka bebas tanpa login (`HTTP 200`), tetapi `/about` mengembalikan `404`. Karena halaman overview publik hanya memuat taksonomi, kode EPPO, sinonim ilmiah, dan nama umum, kesebelas entri EPPO **tidak** mencantumkan gejala rinci atau panduan dosis lapangan.
 - **Sumber yang diuji tetapi tidak dimasukkan:**
   - `https://edis.ifas.ufl.edu/publication/PP274` → `HTTP 410 Gone`
   - `https://hgic.clemson.edu/factsheet/citrus-diseases-disorders/` → `HTTP 404`
-  - `https://ipm.ucanr.edu/agriculture/citrus/{california-red-scale,alternaria-brown-spot,botrytis,citrus-tristeza-virus,citrus-stubborn-disease,ants,citrus-nematode}/` → halaman stub kosong (118 karakter)
+  - `https://ipm.ucanr.edu/PMG/C107/m107fpblugrmold.html`, `m107fpdothrot.html`, `m107fpdiseases.html` → `HTTP 404`
+  - Halaman UC IPM `Page not published` (`california-red-scale`, `citrus-red-scale`, `alternaria-brown-spot`, `botrytis`, `blue-and-green-mold`, `dothiorella-rot`, `dothiorella-blight`, `sour-rot`, `citrus-black-spot`, `greasy-spot`, `citrus-blast`, `bacterial-blast`, `black-rot`, `penicillium-rot`, `phytophthora-brown-rot`, `citrus-rust-mite`, `citrus-tristeza-virus`, `citrus-stubborn-disease`, `ants`, `citrus-nematode`, `earwigs`, `cutworms`, `yellow-scale`, `glover-scale`) → tidak dimasukkan.
   - `https://distan.bulelengkab.go.id/` → gagal DNS (`getaddrinfo failed`)
   - `CABI PlantwisePlus` & `PlantVillage` → belum dibuka/diverifikasi akses serta lisensinya, sehingga **tidak diklaim** sudah terintegrasi.
 
@@ -87,7 +100,7 @@ Implementasi: [`backend/src/knowledge-base/knowledge-base.service.ts`](../backen
    - `environmentalFactors`: bobot `2.5`
    - `managementRecommendations` & `topic`: bobot `2`
    - `summary`: bobot `1.5`
-   - Bonus `+5` bila frasa kata kunci multi-kata cocok persis (mis. `"embun jelaga"`, `"kutu loncat"`, `"daun menggulung"`), dan `+6` bila nama masalah cocok persis.
+   - Bonus `+5` bila frasa kata kunci multi-kata cocok persis (mis. `"embun jelaga"`, `"kutu loncat"`, `"daun menggulung"`), `+6` bila nama masalah cocok persis, serta bonus tambahan bila nama penyakit/hama/ilmiah yang spesifik muncul langsung di `input.issue` (`+22` frasa multi-kata, `+18` nama masalah, `+22` token spesifik yang bukan kata umum seperti `bercak`/`cokelat`/`kulit` lewat filter `GENERIC_ISSUE_TOKENS`).
 4. **Ambang relevansi minimum (`1.5`):** query yang tidak relevan tidak dipaksa mengembalikan hasil; sistem mengembalikan `found: false`, `results: []`, dan `limitationMessage` agar AI tidak mengarang referensi, kutipan, atau dosis.
 5. **Tidak memakai fine-tuning / vector DB eksternal / koneksi Firebase baru:** seluruh pencarian berjalan lokal, deterministik, dan dapat diuji tanpa kredensial tambahan.
 
@@ -136,7 +149,7 @@ constructor(private readonly imageAnalysis: ImageAnalysisService) {}
 
 const result = await this.imageAnalysis.analyze_plant_image(ownerId, {
   blockId,
-  file,   // UploadedImageFile (JPEG/PNG/WEBP, max 5 MB)
+  file,   // UploadedImageFile (JPEG/PNG/WEBP, max 4 MB — selaras batas body Vercel 4.5 MB)
   notes?, // catatan opsional pengelola
 });
 ```
@@ -157,7 +170,7 @@ const result = await this.imageAnalysis.analyze_plant_image(ownerId, {
 
 ## 4. Batasan yang Masih Ada
 
-1. Cakupan KB lokal saat ini **baru `CITRUS`** (32 entri). `MANGO` dan `CRYSTAL_GUAVA` belum diisi sampai sumber resminya dibuka dan diverifikasi.
+1. Cakupan KB lokal saat ini **baru `CITRUS`** (44 entri). `MANGO` dan `CRYSTAL_GUAVA` belum diisi sampai sumber resminya dibuka dan diverifikasi.
 2. Konteks UC IPM berasal dari California (AS), sehingga regulasi karantina, jadwal musim hujan, dan nama spesies lokal di Indonesia perlu disesuaikan oleh pengelola/ahli lapangan.
 3. Tidak ada resep dosis bahan kimia di KB maupun output analisis foto — dosis resmi tetap harus berasal dari `dose_rules` berstatus `VERIFIED` milik pengelola.
 4. Retrieval bersifat leksikal (bukan *semantic embedding*), sehingga sinonim di luar daftar `keywords` bisa menghasilkan `found: false` (aman terhadap halusinasi, namun recall bisa ditingkatkan nanti).

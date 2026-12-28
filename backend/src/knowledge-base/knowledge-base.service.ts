@@ -74,6 +74,20 @@ const STOP_WORDS = new Set([
   'berkembang',
   'umum',
   'struktur',
+  'berwarna',
+  'sekitar',
+  'dalam',
+  'tinggi',
+  'area',
+  'menimbulkan',
+  'adanya',
+  'tersebut',
+  'terjadi',
+  'sangat',
+  'lain',
+  'atau',
+  'yaitu',
+  'sebagai',
   'the',
   'and',
   'for',
@@ -86,6 +100,67 @@ const STOP_WORDS = new Set([
   'were',
   'into',
   'over',
+]);
+
+// Generic descriptive/plant-part/color tokens that should still contribute to normal
+// field scoring, but should NOT receive the strong exact-disease-name bonus in `input.issue`.
+const GENERIC_ISSUE_TOKENS = new Set([
+  'bercak',
+  'busuk',
+  'luka',
+  'bakar',
+  'kulit',
+  'batang',
+  'cabang',
+  'akar',
+  'ranting',
+  'pohon',
+  'bibit',
+  'kecil',
+  'besar',
+  'cokelat',
+  'coklat',
+  'hitam',
+  'kuning',
+  'merah',
+  'putih',
+  'oranye',
+  'kehitaman',
+  'kemerahan',
+  'melingkar',
+  'cekung',
+  'jamur',
+  'bakteri',
+  'virus',
+  'infeksi',
+  'patogen',
+  'spot',
+  'rot',
+  'mold',
+  'disease',
+  'disorder',
+  'mineral',
+  'common',
+  'asiatic',
+  'oriental',
+  'california',
+  'brown',
+  'black',
+  'green',
+  'yellow',
+  'white',
+  'orange',
+  'red',
+  'leaf',
+  'leaves',
+  'fruit',
+  'root',
+  'bark',
+  'matahari',
+  'udara',
+  'tinggi',
+  'basah',
+  'kering',
 ]);
 
 const DEFAULT_LIMIT = 3;
@@ -283,6 +358,7 @@ export class KnowledgeBaseService {
 
     const queryUsed = queryParts.join(' | ');
     const queryTokens = tokenize(queryParts.join(' '));
+    const issueNormalized = normalizeText(input.issue ?? '');
     const normalizedCombined = normalizeText(queryParts.join(' '));
 
     // Check crop coverage honestly
@@ -384,6 +460,10 @@ export class KnowledgeBaseService {
         if (normKw.includes(' ') && normalizedCombined.includes(normKw)) {
           score += 5;
           matchedSet.add(keyword);
+          // Extra priority when the exact issue phrase appears inside `input.issue`
+          if (issueNormalized && issueNormalized.includes(normKw)) {
+            score += 22;
+          }
         }
       }
 
@@ -391,6 +471,26 @@ export class KnowledgeBaseService {
       const normIssue = normalizeText(entry.issueName);
       if (normIssue && normalizedCombined.includes(normIssue)) {
         score += 6;
+        if (issueNormalized && issueNormalized.includes(normIssue)) {
+          score += 18;
+        }
+      }
+
+      // Extra priority when a distinctive disease/pest/scientific name appears in `input.issue`
+      if (issueNormalized) {
+        const issueTokens = new Set(tokenize(issueNormalized));
+        const primaryTitleTokens = tokenize(`${entry.issueName} ${entry.scientificName ?? ''}`);
+        for (const t of primaryTitleTokens) {
+          if (
+            t.length >= 4 &&
+            issueTokens.has(t) &&
+            !STOP_WORDS.has(t) &&
+            !GENERIC_ISSUE_TOKENS.has(t)
+          ) {
+            score += 22;
+            matchedSet.add(t);
+          }
+        }
       }
 
       if (score >= MIN_RELEVANCE_SCORE && matchedSet.size > 0) {

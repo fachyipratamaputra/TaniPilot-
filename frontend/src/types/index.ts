@@ -558,6 +558,58 @@ export interface ConfirmRealizationResponse {
   workSchedule: WorkSchedule;
 }
 
+export type PlantImageQualityStatus = 'CLEAR' | 'UNCLEAR' | 'NOT_A_PLANT';
+export type PlantConfidenceLevel = 'LOW' | 'MEDIUM' | 'UNKNOWN';
+
+export interface PlantDetectionReference {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  documentId: string;
+  topic: string;
+  issueName: string;
+  accessedAt: string;
+  lastUpdated?: string | null;
+  score: number;
+  matchedTerms: string[];
+  limitations: string;
+  summary?: string;
+}
+
+export interface PlantDetectionRecommendedAction {
+  action: string;
+  sourceId: string;
+  sourceTitle: string;
+  sourceName: string;
+  sourceUrl: string;
+}
+
+export interface PlantDetectionRagMeta {
+  found: boolean;
+  queryUsed: string;
+  totalMatched: number;
+  knowledgeBaseVersion: string | null;
+  limitationMessage: string | null;
+}
+
+export interface PlantDetectionAnalysis {
+  imageQuality: PlantImageQualityStatus;
+  needsRetake: boolean;
+  retakeGuidance: string | null;
+  detectedCropType: string | null;
+  needsCropInfo: boolean;
+  cropInfoPrompt: string | null;
+  visualCondition: string;
+  suspectedIssue: string;
+  visualSymptoms: string[];
+  possibleCauses: string[];
+  confidenceLevel: PlantConfidenceLevel;
+  confidenceRationale: string;
+  followUpAdvice: string;
+  limitations: string;
+}
+
 export interface PlantDetection {
   id: string;
   ownerId: string;
@@ -574,6 +626,18 @@ export interface PlantDetection {
   signedImageUrl: string | null;
   isSimulation: boolean;
   createdAt: string;
+  imageQuality?: PlantImageQualityStatus;
+  needsRetake?: boolean;
+  retakeGuidance?: string | null;
+  detectedCropType?: string | null;
+  needsCropInfo?: boolean;
+  cropInfoPrompt?: string | null;
+  visualCondition?: string | null;
+  confidenceLevel?: PlantConfidenceLevel | null;
+  confidenceRationale?: string | null;
+  references?: PlantDetectionReference[];
+  recommendedActions?: PlantDetectionRecommendedAction[];
+  ragMeta?: PlantDetectionRagMeta | null;
   block?: {
     id: string;
     name: string;
@@ -591,6 +655,10 @@ export interface PlantDetectionUploadResponse {
   possibleCauses: string[];
   limitations: string;
   signedImageUrl: string | null;
+  analysis?: PlantDetectionAnalysis;
+  references?: PlantDetectionReference[];
+  recommendedActions?: PlantDetectionRecommendedAction[];
+  ragMeta?: PlantDetectionRagMeta;
 }
 
 export interface WeatherForecast {
