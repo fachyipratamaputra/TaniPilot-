@@ -48,6 +48,7 @@ export class AiErrorHandler {
 
     if (
       status === 503 ||
+      status === 529 ||
       lower.includes('high demand') ||
       lower.includes('overloaded') ||
       lower.includes('service unavailable') ||
@@ -59,13 +60,20 @@ export class AiErrorHandler {
     }
 
     if (
+      status === 504 ||
       lower.includes('timeout') ||
       lower.includes('timed out') ||
       lower.includes('aborted') ||
       (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'))
     ) {
       throw new GatewayTimeoutException(
-        'Permintaan ke Gemini API melewati batas waktu tunggu. Silakan coba kembali.',
+        'Permintaan ke layanan asisten AI melewati batas waktu tunggu. Silakan coba kembali.',
+      );
+    }
+
+    if (status === 502) {
+      throw new ServiceUnavailableException(
+        'Layanan asisten AI sedang sibuk karena gangguan sementara. Mohon coba kembali beberapa saat lagi.',
       );
     }
 
@@ -91,7 +99,7 @@ export class AiErrorHandler {
     }
 
     throw new BadGatewayException(
-      'Layanan Gemini AI sedang mengalami gangguan sementara. Silakan coba lagi nanti.',
+      'Layanan asisten AI sedang mengalami gangguan sementara. Silakan coba kembali beberapa saat lagi.',
     );
   }
 }

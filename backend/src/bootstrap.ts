@@ -1,6 +1,32 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
+const DEFAULT_CORS_ORIGINS = [
+  'http://localhost:5173',
+  'https://tani-pilot.vercel.app',
+];
+
+function normalizeOrigin(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/\/+$/, '');
+}
+
+/**
+ * Menggabungkan origin dari `CORS_ORIGIN` (dipisah koma) dengan origin default tepercaya,
+ * menormalisasi spasi/tanda kutip/trailing slash agar cocok dengan header `Origin` browser.
+ * Tidak memakai wildcard `*` maupun merefleksikan origin sembarang.
+ */
+export function resolveCorsOrigins(rawCorsOrigin?: string): string[] {
+  const configured = (rawCorsOrigin ?? '')
+    .split(',')
+    .map(normalizeOrigin)
+    .filter(Boolean);
+
+  return [...new Set([...configured, ...DEFAULT_CORS_ORIGINS])];
+}
+
 /**
  * Konfigurasi bersama aplikasi NestJS agar perilaku runtime identik
  * antara server lokal (`src/main.ts`) dan Vercel Serverless (`api/index.ts`).
@@ -8,14 +34,13 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 export function configureNestApp(app: INestApplication): void {
   app.setGlobalPrefix('api/v1');
 
-  const corsOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const corsOrigins = resolveCorsOrigins(process.env.CORS_ORIGIN);
 
   app.enableCors({
     origin: corsOrigins,
     credentials: true,
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With'],
   });
 
   app.useGlobalPipes(

@@ -4,7 +4,9 @@ import { ConfigService } from '@nestjs/config';
 export interface AiRuntimeConfig {
   apiKeyConfigured: boolean;
   model: string;
+  fallbackModels: string[];
   timeoutMs: number;
+  totalRetryTimeoutMs: number;
   maxToolIterations: number;
   rateLimitMaxPerMinute: number;
 }
@@ -22,9 +24,47 @@ export class AiConfigService {
     return configured || 'gemini-3.5-flash-lite';
   }
 
+  /**
+   * Daftar model Gemini alternatif dari env `GEMINI_FALLBACK_MODELS` (dipisah koma).
+   * Hanya memakai model yang eksplisit dikonfigurasi; otomatis membuang duplikat dan model utama.
+   */
+  getFallbackModels(): string[] {
+    const raw = this.configService.get<string>('GEMINI_FALLBACK_MODELS')?.trim() ?? '';
+    if (!raw) {
+      return [];
+    }
+    const primary = this.getModel();
+    const seen = new Set<string>([primary]);
+    const result: string[] = [];
+    for (const part of raw.split(',')) {
+      const candidate = part.trim();
+      if (!candidate || seen.has(candidate)) {
+        continue;
+      }
+      seen.add(candidate);
+      result.push(candidate);
+    }
+    return result;
+  }
+
   getTimeoutMs(): number {
     const raw = Number(this.configService.get<string>('AI_REQUEST_TIMEOUT_MS') ?? '25000');
     return Number.isFinite(raw) && raw >= 3000 ? raw : 25000;
+  }
+
+  /**
+   * Batas waktu total untuk seluruh percobaan retry dan fallback model agar request
+   * tidak menggantung terlalu lama pada environment serverless.
+   */
+  getTotalRetryTimeoutMs(): number {
+    const configured = this.configService.get<string>('AI_TOTAL_RETRY_TIMEOUT_MS');
+    if (configured !== undefined && configured.trim() !== '') {
+      const raw = Number(configured);
+      if (Number.isFinite(raw) && raw >= 3000) {
+        return Math.min(55000, Math.floor(raw));
+      }
+    }
+    return Math.min(40000, Math.max(15000, this.getTimeoutMs() + 10000));
   }
 
   getMaxToolIterations(): number {
@@ -41,7 +81,9 @@ export class AiConfigService {
     return {
       apiKeyConfigured: Boolean(this.getApiKey()),
       model: this.getModel(),
+      fallbackModels: this.getFallbackModels(),
       timeoutMs: this.getTimeoutMs(),
+      totalRetryTimeoutMs: this.getTotalRetryTimeoutMs(),
       maxToolIterations: this.getMaxToolIterations(),
       rateLimitMaxPerMinute: this.getRateLimitMaxPerMinute(),
     };

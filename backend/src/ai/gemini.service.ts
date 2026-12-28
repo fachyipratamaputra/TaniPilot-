@@ -134,7 +134,7 @@ export class GeminiService {
       .join('\n');
 
     try {
-      const response = await this.geminiProvider.generateContent({
+      const requestParams = {
         contents: [
           {
             role: 'user',
@@ -232,14 +232,22 @@ export class GeminiService {
             ],
           },
         },
-      });
+      };
+
+      const { response, model } =
+        typeof this.geminiProvider.generateContentWithMeta === 'function'
+          ? await this.geminiProvider.generateContentWithMeta(requestParams)
+          : {
+              response: await this.geminiProvider.generateContent(requestParams),
+              model: this.aiConfig.getModel(),
+            };
 
       const rawText = response.text?.trim() ?? '';
       const parsed = this.parsePlantAnalysisResponse(rawText, cropContextKnown);
 
       return {
         parsed,
-        model: this.aiConfig.getModel(),
+        model,
         rawText,
       };
     } catch (error) {
