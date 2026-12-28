@@ -211,6 +211,158 @@ describe('GeminiProvider Retry, AiErrorHandler, No-Duplicate Chat & Optimized Ta
         expect(sleeps).toEqual([]);
       }
     });
+
+    it('applies jitter on exponential backoff and clamps final delay to maxDelayMs', async () => {
+      const provider = new GeminiProvider(makeAiConfig());
+      const sleeps: number[] = [];
+      provider.configureRetry({
+        maxRetries: 2,
+        initialDelayMs: 200,
+        maxDelayMs: 450,
+        jitterMs: 100,
+        random: () => 0.99,
+        sleep: async (ms) => {
+          sleeps.push(ms);
+        },
+      });
+
+      const generateContent = jest
+        .fn()
+        .mockRejectedValueOnce(makeHttpError(503, 'high demand'))
+        .mockRejectedValueOnce(makeHttpError(503, 'high demand'))
+        .mockResolvedValueOnce({ text: 'Sukses dengan jitter' });
+
+      jest.spyOn(provider, 'getClient').mockReturnValue({
+        models: { generateContent },
+      } as never);
+
+      const res = await provider.generateContent({ contents: [] });
+      expect(res.text).toBe('Sukses dengan jitter');
+      // retry 0: min(450, 200 + 99) = 299; retry 1: min(450, 400 + 99) = 450 (clamped)
+      expect(sleeps).toEqual([299, 450]);
+    });
+
+    it('stops retrying early when total retry deadline budget would be exceeded', async () => {
+      let fakeNow = 1000;
+      const provider = new GeminiProvider(makeAiConfig());
+      const sleeps: number[] = [];
+      provider.configureRetry({
+        maxRetries: 3,
+        initialDelayMs: 500,
+        maxDelayMs: 2000,
+        jitterMs: 0,
+        maxTotalDurationMs: 800,
+        now: () => fakeNow,
+        sleep: async (ms) => {
+          sleeps.push(ms);
+          fakeNow += ms;
+        },
+      });
+
+      const generateContent = jest
+        .fn()
+        .mockRejectedValue(makeHttpError(503, 'UNAVAILABLE'));
+
+      jest.spyOn(provider, 'getClient').mockReturnValue({
+        models: { generateContent },
+      } as never);
+
+      await expect(provider.generateContent({ contents: [] })).rejects.toThrow('UNAVAILABLE');
+      // Attempt 1 fails (remaining 800ms > 500ms -> sleep 500ms, remaining 300ms).
+      // Attempt 2 fails (remaining 300ms < next delay 1000ms -> stops immediately).
+      expect(generateContent).toHaveBeenCalledTimes(2);
+      expect(sleeps).toEqual([500]);
+    });
+
+    it('falls back to configured GEMINI_FALLBACK_MODELS on persistent 503 and reports actual model', async () => {
+      const cfg = makeAiConfig({
+        GEMINI_MODEL: 'gemini-3.5-flash-lite',
+        GEMINI_FALLBACK_MODELS: 'gemini-2.5-flash-lite, gemini-3.5-flash-lite, gemini-2.5-flash-lite',
+      });
+      expect(cfg.getFallbackModels()).toEqual(['gemini-2.5-flash-lite']);
+
+      const provider = new GeminiProvider(cfg);
+      const sleeps: number[] = [];
+      provider.configureRetry({
+        maxRetries: 1,
+        fallbackMaxRetries: 0,
+        initialDelayMs: 100,
+        jitterMs: 0,
+        sleep: async (ms) => {
+          sleeps.push(ms);
+        },
+      });
+
+      const calledModels: string[] = [];
+      const generateContent = jest.fn(async (req: { model: string }) => {
+        calledModels.push(req.model);
+        if (req.model === 'gemini-3.5-flash-lite') {
+          throw makeHttpError(503, 'This model is currently experiencing high demand.');
+        }
+        return { text: 'Jawaban dari model alternatif' };
+      });
+
+      jest.spyOn(provider, 'getClient').mockReturnValue({
+        models: { generateContent },
+      } as never);
+
+      const meta = await provider.generateContentWithMeta({ contents: [] });
+      expect(meta.model).toBe('gemini-2.5-flash-lite');
+      expect(meta.response.text).toBe('Jawaban dari model alternatif');
+      // 2 attempts on primary (1 initial + 1 retry), then 1 attempt on fallback
+      expect(calledModels).toEqual([
+        'gemini-3.5-flash-lite',
+        'gemini-3.5-flash-lite',
+        'gemini-2.5-flash-lite',
+      ]);
+      expect(sleeps).toEqual([100]);
+    });
+
+    it('does NOT fall back to alternative model on permanent auth error (401)', async () => {
+      const cfg = makeAiConfig({
+        GEMINI_MODEL: 'gemini-3.5-flash-lite',
+        GEMINI_FALLBACK_MODELS: 'gemini-2.5-flash-lite',
+      });
+      const provider = new GeminiProvider(cfg);
+      provider.configureRetry({
+        maxRetries: 1,
+        fallbackMaxRetries: 1,
+        sleep: async () => undefined,
+      });
+
+      const generateContent = jest.fn().mockRejectedValue(makeHttpError(401, 'API key not valid'));
+      jest.spyOn(provider, 'getClient').mockReturnValue({
+        models: { generateContent },
+      } as never);
+
+      await expect(provider.generateContent({ contents: [] })).rejects.toThrow('API key not valid');
+      expect(generateContent).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns friendly error message when primary and fallback models all fail with 503/529/502/504', () => {
+      const handler = new AiErrorHandler();
+
+      for (const err of [
+        makeHttpError(503, '503 UNAVAILABLE high demand'),
+        makeHttpError(529, 'Overloaded'),
+        makeHttpError(502, 'Bad Gateway'),
+        makeHttpError(504, 'Gateway Timeout'),
+      ]) {
+        let caught: Error | undefined;
+        try {
+          handler.handleGeminiError(err, 'test');
+        } catch (e) {
+          caught = e as Error;
+        }
+        expect(caught).toBeDefined();
+        expect(caught!.message).not.toMatch(/503|529|502|504|UNAVAILABLE|Gemini/i);
+      }
+    });
+
+    it('returns empty fallback model list when GEMINI_FALLBACK_MODELS is not configured', () => {
+      const cfg = makeAiConfig({ GEMINI_FALLBACK_MODELS: '' });
+      expect(cfg.getFallbackModels()).toEqual([]);
+    });
   });
 
   describe('GeminiChatService — No duplicate user message or empty conversation on 503', () => {
