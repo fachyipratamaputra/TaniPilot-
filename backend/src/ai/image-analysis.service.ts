@@ -27,11 +27,11 @@ const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image
 const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB (selaras batas request body Vercel 4.5 MB)
 const MAX_RECOMMENDED_ACTIONS = 6;
 const HEALTHY_NO_ISSUE_PATTERNS = [
-  /tidak\s+(?:tampak|terlihat|ditemukan|ada)\s+(?:adanya\s+)?(?:indikasi|gejala|gangguan|tanda|masalah|penyakit|hama|serangan)/i,
+  /tidak\s+(?:tampak|terlihat|ditemukan|ada|menunjukkan)\s+(?:adanya\s+)?(?:indikasi|gejala|gangguan|tanda|masalah|penyakit|hama|serangan)/i,
   /tanpa\s+(?:indikasi|gejala|gangguan|tanda)\s+(?:penyakit|hama|serangan|yang\s+signifikan)/i,
   /bebas\s+(?:dari\s+)?(?:hama|penyakit|gejala|serangan)/i,
-  /kondisi\s+(?:tanaman\s+)?(?:normal\s+dan\s+)?sehat/i,
-  /tanaman\s+(?:tampak|terlihat)\s+sehat/i,
+  /kondisi\s+(?:tanaman\s+)?(?:jeruk\s+)?(?:normal\s+dan\s+)?sehat/i,
+  /tanaman\s+(?:jeruk\s+)?(?:tampak|terlihat)\s+sehat/i,
 ];
 const NEGATED_SYMPTOM_PATTERN = /\b(tanpa|tidak\s+ada|tidak\s+tampak|tidak\s+terlihat|bebas)\b/i;
 

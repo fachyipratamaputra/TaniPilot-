@@ -29,19 +29,12 @@ import { apiClient } from '../../services/api';
 import type { AiChatContextRef, Block, PlantDetection } from '../../types';
 import { capturePlantPhoto } from '../../utils/capacitor';
 import { CROP_LABELS } from '../../utils/labels';
-import { toFriendlyAiError, validatePlantImageFile } from './aiUiHelpers';
-
-function dataUrlToBlob(dataUrl: string): Blob {
-  const [header, base64] = dataUrl.split(',');
-  const mimeMatch = header.match(/data:(.*?);base64/);
-  const mimeType = mimeMatch?.[1] || 'image/jpeg';
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return new Blob([bytes], { type: mimeType });
-}
+import { dataUrlToBlob, toFriendlyAiError, validatePlantImageFile } from './aiUiHelpers';
+import {
+  getDetectionBadgeInfo,
+  mergeDetectionUploadResponse,
+  PlantDetectionMeta,
+} from './PlantDetectionMeta';
 
 interface PlantDetectionPanelProps {
   onAskInChat?: (contextRef: AiChatContextRef, prompt: string) => void;
@@ -190,19 +183,15 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
         fileName: selectedFileName,
         notes,
       });
-      setDetections((prev) => [
-        {
-          ...result.detection,
-          possibleCauses: result.possibleCauses,
-          limitations: result.limitations,
-          signedImageUrl: result.signedImageUrl,
-        },
-        ...prev,
-      ]);
+      setDetections((prev) => [mergeDetectionUploadResponse(result), ...prev]);
       setNotes('');
       setPreviewUrl(null);
       setSelectedBlob(null);
-      showToast('Foto berhasil dianalisis sebagai indikasi visual awal.');
+      if (result.analysis?.needsRetake) {
+        showToast('Foto belum cukup jelas. Mohon unggah foto ulang sesuai panduan.', 'warning');
+      } else {
+        showToast('Foto berhasil dianalisis sebagai indikasi visual awal.');
+      }
     } catch (err) {
       setSubmitError(
         toFriendlyAiError(
@@ -412,7 +401,10 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
                         • {new Date(det.createdAt).toLocaleString('id-ID')}
                       </p>
                     </div>
-                    <IonBadge color="warning">Indikasi Awal</IonBadge>
+                    {(() => {
+                      const badge = getDetectionBadgeInfo(det);
+                      return <IonBadge color={badge.color}>{badge.label}</IonBadge>;
+                    })()}
                   </div>
                 </IonCardHeader>
                 <IonCardContent className="space-y-2.5 text-sm text-slate-700">
@@ -424,11 +416,7 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
                     />
                   )}
 
-                  {typeof det.confidenceScore === 'number' && (
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-[#1b6b3a]">
-                      Tingkat keyakinan: {Math.round(det.confidenceScore * 100)}%
-                    </div>
-                  )}
+                  <PlantDetectionMeta detection={det} />
 
                   {det.visualSymptoms.length > 0 && (
                     <div>

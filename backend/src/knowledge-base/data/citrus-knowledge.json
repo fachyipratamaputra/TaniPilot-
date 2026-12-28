@@ -1,9 +1,11 @@
 {
-  "version": "1.1.0",
-  "updatedAt": "2026-12-27",
+  "version": "1.2.0",
+  "updatedAt": "2026-12-29",
   "defaultFocusCrop": "CITRUS",
-  "supportedCrops": ["CITRUS"],
-  "disclaimer": "Ringkasan pengetahuan disusun dari sumber publik yang benar-benar berhasil diakses (HTTP 200) pada 2026-12-27. Informasi ini bersifat referensi edukasi awal — bukan diagnosis laboratorium dan tidak memuat resep dosis bahan kimia.",
+  "supportedCrops": [
+    "CITRUS"
+  ],
+  "disclaimer": "Ringkasan pengetahuan disusun dari sumber publik yang benar-benar berhasil diakses (HTTP 200) pada 2026-12-27 dan 2026-12-29. Informasi ini bersifat referensi edukasi awal — bukan diagnosis laboratorium dan tidak memuat resep dosis bahan kimia.",
   "entries": [
     {
       "id": "citrus-hlb-ucipm",
@@ -11,7 +13,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/huanglongbing/",
       "documentId": "ucipm:agriculture/citrus/huanglongbing",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Huanglongbing (HLB / Citrus Greening / CVPD)",
       "scientificName": "Candidatus Liberibacter asiaticus",
@@ -64,7 +68,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/asian-citrus-psyllid/",
       "documentId": "ucipm:agriculture/citrus/asian-citrus-psyllid",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "vector",
       "issueName": "Kutu Loncat Jeruk (Asian Citrus Psyllid / ACP)",
       "scientificName": "Diaphorina citri",
@@ -113,7 +119,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/citrus-leafminer/",
       "documentId": "ucipm:agriculture/citrus/citrus-leafminer",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Penggerek / Ulat Peliang Daun Jeruk (Citrus Leafminer)",
       "scientificName": "Phyllocnistis citrella",
@@ -141,8 +149,10 @@
       "keywords": [
         "citrus leafminer",
         "leafminer",
+        "leaf miner",
         "phyllocnistis citrella",
         "penggerek daun",
+        "pengorok daun",
         "ulat peliang daun",
         "liang perak",
         "alur berkelok",
@@ -159,7 +169,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/aphids/",
       "documentId": "ucipm:agriculture/citrus/aphids",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Kutu Daun Jeruk (Aphids)",
       "scientificName": "Aphis spiraecola / Aphis gossypii / Toxoptera aurantii",
@@ -205,7 +217,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn74108.html",
       "documentId": "ucipm:pestnotes/pn74108",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "secondary_condition",
       "issueName": "Embun Jelaga (Sooty Mold)",
       "scientificName": "Capnodium / Fumago / Scorias spp.",
@@ -253,7 +267,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/citrus-thrips/",
       "documentId": "ucipm:agriculture/citrus/citrus-thrips",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Trips Jeruk (Citrus Thrips)",
       "scientificName": "Scirtothrips citri",
@@ -298,7 +314,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/phytophthora-gummosis/",
       "documentId": "ucipm:agriculture/citrus/phytophthora-gummosis",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Busuk Pangkal Batang / Blendok (Phytophthora Gummosis)",
       "scientificName": "Phytophthora spp.",
@@ -343,7 +361,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/phytophthora-root-rot/",
       "documentId": "ucipm:agriculture/citrus/phytophthora-root-rot",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Busuk Akar Phytophthora (Phytophthora Root Rot)",
       "scientificName": "Phytophthora citrophthora / Phytophthora parasitica",
@@ -389,7 +409,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/brown-rot/",
       "documentId": "ucipm:agriculture/citrus/brown-rot",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Busuk Cokelat Buah (Brown Rot)",
       "scientificName": "Phytophthora spp.",
@@ -434,7 +456,9 @@
       "source": "EPPO Global Database",
       "url": "https://gd.eppo.int/taxon/XANTCI",
       "documentId": "eppo:XANTCI",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "quarantine",
       "issueName": "Kanker Jeruk (Asiatic Citrus Canker)",
       "scientificName": "Xanthomonas citri pv. citri",
@@ -467,7 +491,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/armillaria-root-rot/",
       "documentId": "ucipm:agriculture/citrus/armillaria-root-rot",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Busuk Akar Armillaria (Oak Root Fungus)",
       "scientificName": "Armillaria mellea",
@@ -509,7 +535,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/dry-root-rot/",
       "documentId": "ucipm:agriculture/citrus/dry-root-rot",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Busuk Akar Kering (Dry Root Rot)",
       "scientificName": "Fusarium solani",
@@ -552,7 +580,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/septoria-spot/",
       "documentId": "ucipm:agriculture/citrus/septoria-spot",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Bercak Septoria Buah (Septoria Spot)",
       "scientificName": "Septoria citri",
@@ -595,7 +625,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/exocortis/",
       "documentId": "ucipm:agriculture/citrus/exocortis",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Exocortis (Viroid Kulit Batang Mengelupas)",
       "scientificName": "Citrus exocortis viroid (CEVd)",
@@ -635,7 +667,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/psorosis/",
       "documentId": "ucipm:agriculture/citrus/psorosis",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Psorosis (Penyakit Sisik Kulit Batang Jeruk)",
       "scientificName": "Citrus psorosis ophiovirus",
@@ -674,7 +708,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/whiteflies/",
       "documentId": "ucipm:agriculture/citrus/whiteflies",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Kutu Kebul Jeruk (Whiteflies)",
       "scientificName": "Dialeurodes citri / Aleurothrixus floccosus / Siphoninus phillyreae / Parabemisia myricae",
@@ -719,7 +755,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/mealybugs/",
       "documentId": "ucipm:agriculture/citrus/mealybugs",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Kutu Putih / Kutu Dompolan Jeruk (Mealybugs)",
       "scientificName": "Planococcus citri / Pseudococcus spp.",
@@ -763,7 +801,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/citrus-red-mite/",
       "documentId": "ucipm:agriculture/citrus/citrus-red-mite",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Tungau Merah Jeruk (Citrus Red Mite)",
       "scientificName": "Panonychus citri",
@@ -807,7 +847,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/broad-mite/",
       "documentId": "ucipm:agriculture/citrus/broad-mite",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Tungau Kuning / Broad Mite",
       "scientificName": "Polyphagotarsonemus latus",
@@ -848,7 +890,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/black-scale/",
       "documentId": "ucipm:agriculture/citrus/black-scale",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Kutu Perisai Hitam (Black Scale)",
       "scientificName": "Saissetia oleae",
@@ -891,7 +935,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/brown-soft-scale/",
       "documentId": "ucipm:agriculture/citrus/brown-soft-scale",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Kutu Lunak Cokelat (Brown Soft Scale)",
       "scientificName": "Coccus hesperidum",
@@ -931,7 +977,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/cottony-cushion-scale/",
       "documentId": "ucipm:agriculture/citrus/cottony-cushion-scale",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Kutu Perisai Berbantal Kapas (Cottony Cushion Scale)",
       "scientificName": "Icerya purchasi",
@@ -972,7 +1020,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/citricola-scale/",
       "documentId": "ucipm:agriculture/citrus/citricola-scale",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Kutu Sisik Citricola (Citricola Scale)",
       "scientificName": "Coccus pseudomagnoliarum",
@@ -1011,7 +1061,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/citrus-peelminer/",
       "documentId": "ucipm:agriculture/citrus/citrus-peelminer",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Penggerek Kulit Buah Jeruk (Citrus Peelminer)",
       "scientificName": "Marmara gulosa",
@@ -1052,7 +1104,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/brown-garden-snail/",
       "documentId": "ucipm:agriculture/citrus/brown-garden-snail",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Siput Kebun Cokelat (Brown Garden Snail)",
       "scientificName": "Cantareus aspersus (= Helix aspersa)",
@@ -1094,7 +1148,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/agriculture/citrus/nematodes/",
       "documentId": "ucipm:agriculture/citrus/nematodes",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Nematoda Jeruk (Citrus Slow Decline)",
       "scientificName": "Tylenchulus semipenetrans / Hemicycliophora arenaria",
@@ -1136,7 +1192,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/home-and-landscape/mineral-deficiencies-and-toxicities/",
       "documentId": "ucipm:home-and-landscape/mineral-deficiencies-and-toxicities",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "nutrient_deficiency",
       "issueName": "Defisiensi dan Toksisitas Mineral pada Jeruk (Hara Makro/Mikro)",
       "scientificName": null,
@@ -1188,7 +1246,9 @@
       "source": "UC Statewide IPM Program (UC ANR)",
       "url": "https://ipm.ucanr.edu/home-and-landscape/sunburn-fruits-and-nuts/",
       "documentId": "ucipm:home-and-landscape/sunburn-fruits-and-nuts",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "physiological_disorder",
       "issueName": "Luka Bakar Matahari pada Kulit Batang & Cabang (Sunburn)",
       "scientificName": null,
@@ -1228,7 +1288,9 @@
       "source": "EPPO Global Database",
       "url": "https://gd.eppo.int/taxon/CTV000",
       "documentId": "eppo:CTV000",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Virus Tristeza Jeruk (Citrus Tristeza Virus / CTV)",
       "scientificName": "Closterovirus tristezae",
@@ -1261,7 +1323,9 @@
       "source": "EPPO Global Database",
       "url": "https://gd.eppo.int/taxon/DIAPCI",
       "documentId": "eppo:DIAPCI",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Melanose / Busuk Pangkal Buah Phomopsis",
       "scientificName": "Diaporthe citri",
@@ -1293,7 +1357,9 @@
       "source": "EPPO Global Database",
       "url": "https://gd.eppo.int/taxon/ELSIFA",
       "documentId": "eppo:ELSIFA",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "disease",
       "issueName": "Kudis / Scab Jeruk (Citrus Scab)",
       "scientificName": "Elsinoë fawcettii",
@@ -1325,7 +1391,9 @@
       "source": "EPPO Global Database",
       "url": "https://gd.eppo.int/taxon/DACUDO",
       "documentId": "eppo:DACUDO",
-      "cropTypes": ["CITRUS"],
+      "cropTypes": [
+        "CITRUS"
+      ],
       "topic": "pest",
       "issueName": "Lalat Buah Oriental (Oriental Fruit Fly)",
       "scientificName": "Bactrocera dorsalis",
@@ -1349,6 +1417,476 @@
         "hama buah"
       ],
       "limitations": "Halaman EPPO Overview yang diakses hanya memuat taksonomi, kode EPPO, sinonim, dan nama umum — prosedur pengendalian dan gejala rinci tidak tercantum di halaman tersebut."
+    },
+    {
+      "id": "citrus-anthracnose-ucipm",
+      "title": "Anthracnose (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/anthracnose/",
+      "documentId": "ucipm:agriculture/citrus/anthracnose",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "disease",
+      "issueName": "Antraknosa Jeruk (Anthracnose)",
+      "scientificName": "Colletotrichum gloeosporioides",
+      "accessedAt": "2026-12-29",
+      "lastUpdated": "2019-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Ringkasan ditulis ulang dengan atribusi dan tautan sumber asli.",
+      "summary": "Penyakit jamur Colletotrichum gloeosporioides pada jeruk yang umumnya menyerang ranting lemah/mati pada pohon tertekan. Saat musim basah atau berkabut, spora menetes ke buah dan menimbulkan coretan gelap menyerupai jejak air mata (tear stains) serta pembusukan pascapanen.",
+      "symptoms": [
+        "mati pucuk/ranting (twig dieback) dan gugur daun dini",
+        "daun dan ranting yang mengering tertutup spora jamur gelap",
+        "coretan kusam kemerahan hingga kehijauan pada buah muda (tear stains)",
+        "coretan cokelat hingga hitam pada kulit buah matang yang tidak bisa dicuci",
+        "pembusukan buah pascapanen (postharvest fruit decay)"
+      ],
+      "environmentalFactors": [
+        "periode basah berkepanjangan atau hujan besar di akhir musim",
+        "cuaca lembap atau berkabut yang meneteskan spora dari ranting mati ke buah",
+        "pohon mengalami stres dengan banyak kayu/ranting mati tua",
+        "penggunaan sabun insektisida yang merusak lapisan lilin pelindung kulit buah"
+      ],
+      "managementRecommendations": [
+        "Pangkas dan bersihkan ranting tua atau mati serta jaga vigor pohon untuk mengurangi sumber spora di dalam tajuk.",
+        "Hindari perlakuan yang merusak lapisan lilin alami kulit buah (mis. sabun insektisida berlebih) karena dapat memperparah bercak.",
+        "Pantau kemunculan bercak bersama gejala Septoria spot saat periode basah/berkabut; bila fungisida dipertimbangkan, rujuk panduan resmi dan aturan dosis terverifikasi setempat."
+      ],
+      "keywords": [
+        "antraknosa",
+        "anthracnose",
+        "colletotrichum gloeosporioides",
+        "tear stain",
+        "coretan buah",
+        "bercak hitam buah",
+        "mati ranting",
+        "twig dieback",
+        "busuk pascapanen",
+        "hujan berkepanjangan"
+      ],
+      "limitations": "Panduan UC IPM disusun untuk kondisi California (AS) sehingga nama bahan aktif, jadwal musim gugur, dan takaran kimia sengaja tidak disalin sebagai dosis umum di Indonesia."
+    },
+    {
+      "id": "citrus-purple-scale-ucipm",
+      "title": "Purple Scale (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/purple-scale/",
+      "documentId": "ucipm:agriculture/citrus/purple-scale",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "pest",
+      "issueName": "Kutu Perisai Ungu (Purple Scale)",
+      "scientificName": null,
+      "accessedAt": "2026-12-29",
+      "lastUpdated": "2017-02",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Ringkasan ditulis ulang dengan atribusi dan tautan sumber asli.",
+      "summary": "Hama kutu perisai berperisai keras mirip cangkang kerang berwarna cokelat keunguan yang menyerang cabang, ranting, daun, dan buah di bagian pohon yang teduh dan lembap.",
+      "symptoms": [
+        "perisai cokelat bernuansa keunguan berbentuk seperti cangkang kerang pada daun, ranting, atau buah",
+        "lingkaran/halo kekuningan pada daun di titik isapan hama",
+        "bercak tetap hijau pada buah muda di lokasi kutu mengisap",
+        "pada serangan berat terjadi gugur daun dan mati ranting di sisi pohon yang teduh"
+      ],
+      "environmentalFactors": [
+        "bagian tajuk pohon yang sejuk dan teduh",
+        "iklim sejuk dan lembap mendukung peningkatan populasi",
+        "suhu di atas sekitar 27°C (80°F) menekan jumlah kutu perisai",
+        "pohon berdebu (mis. di dekat jalan tanah) dan kehadiran semut mengganggu musuh alami"
+      ],
+      "managementRecommendations": [
+        "Jaga populasi musuh alami (tawon parasitoid dan kumbang predator Chilocorus/Rhyzobius) serta kendalikan semut yang menghambat parasitoid.",
+        "Cuci debu pada pohon di tepi jalan tanah dengan air agar musuh alami bekerja optimal.",
+        "Jika pengendalian tambahan diperlukan, pertimbangkan perlakuan selektif (spot treat) hanya pada pohon dengan infestasi tinggi sesuai aturan resmi setempat."
+      ],
+      "keywords": [
+        "kutu perisai ungu",
+        "purple scale",
+        "armored scale",
+        "cangkang kerang",
+        "halo kuning daun",
+        "debu pohon",
+        "lembap teduh"
+      ],
+      "limitations": "Sumber UC IPM tidak mencantumkan nama spesies ilmiah pada paragraf pembuka yang dikutip; referensi nama ilmiah tidak diperluas melampaui isi panduan kecuali diverifikasi. Dosis insektisida tidak disalin."
+    },
+    {
+      "id": "citrus-flat-mite-ucipm",
+      "title": "Citrus Flat Mite (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/citrus-flat-mite/",
+      "documentId": "ucipm:agriculture/citrus/citrus-flat-mite",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "pest",
+      "issueName": "Tungau Datar Jeruk (Citrus Flat Mite)",
+      "scientificName": null,
+      "accessedAt": "2026-12-29",
+      "lastUpdated": "2025-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Ringkasan ditulis ulang dengan atribusi dan tautan sumber asli.",
+      "summary": "Hama minor jeruk berukuran sangat kecil, pipih, dan umumnya berwarna kemerahan salmon. Biasanya menjadi penyerang sekunder pada jaringan kulit buah yang sebelumnya terluka oleh trips, wereng daun, atau gesekan angin.",
+      "symptoms": [
+        "jaringan parut/keropeng (scabbing) pada luka kulit buah akibat trips, wereng, atau angin",
+        "bekas luka pada kulit buah tidak memudar saat buah berubah warna",
+        "keberadaan tungau sangat kecil, pipih, berwarna salmon di celah kulit atau kuncup"
+      ],
+      "environmentalFactors": [
+        "toleran panas sehingga populasi bertahan pada periode panas",
+        "didahului luka mekanis angin atau gigitan hama pengisap lain",
+        "bersembunyi di celah kulit dan kuncup saat cuaca dingin"
+      ],
+      "managementRecommendations": [
+        "Pantau kemunculan bekas parut pada kulit buah dan populasi tungau terutama saat periode panas.",
+        "Lestarikan predator alami seperti tungau predator, lacewings, dan trips predator.",
+        "Belum ada ambang kendali baku di UC IPM; lakukan tindakan hanya bila populasi tinggi disertai peningkatan luka buah, dengan merujuk aturan resmi setempat."
+      ],
+      "keywords": [
+        "tungau datar",
+        "citrus flat mite",
+        "keropeng kulit buah",
+        "parut buah",
+        "luka sekunder",
+        "cuaca panas"
+      ],
+      "limitations": "Konteks UC IPM berasal dari daerah gurun/lembah pedalaman California; nama ilmiah tidak tertera pada potongan teks utama yang diverifikasi sehingga dibiarkan null. Tanpa resep dosis kimia."
+    },
+    {
+      "id": "citrus-bud-mite-ucipm",
+      "title": "Citrus Bud Mite (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/citrus-bud-mite/",
+      "documentId": "ucipm:agriculture/citrus/citrus-bud-mite",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "pest",
+      "issueName": "Tungau Kuncup Jeruk (Citrus Bud Mite)",
+      "scientificName": null,
+      "accessedAt": "2026-12-29",
+      "lastUpdated": "2025-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Ringkasan ditulis ulang dengan atribusi dan tautan sumber asli.",
+      "summary": "Tungau mikroskopis memanjang yang hidup dan makan di dalam sisik kuncup tunas baru jeruk. Kerusakan dapat menyebabkan kuncup mati, pertumbuhan daun membentuk roset, serta kelainan bentuk bunga dan buah.",
+      "symptoms": [
+        "pertumbuhan daun baru menyerupai roset (rosettelike growth)",
+        "kelainan bentuk (distorsi) pada bunga dan buah",
+        "kuncup tunas baru mengering atau mati",
+        "keberadaan tungau hidup di bawah kelopak/tangkai buah (button) atau dalam kuncup saat diperiksa dengan kaca pembesar 20x"
+      ],
+      "environmentalFactors": [
+        "populasi umumnya memuncak saat cuaca hangat/musim panas",
+        "pembungaan pada musim panas dan gugur lebih rentan mengalami kerusakan",
+        "umum dijumpai terutama pada lemon wilayah pesisir dan sebagian area pedalaman"
+      ],
+      "managementRecommendations": [
+        "Lakukan pengamatan kuncup tunas muda atau pangkal kelopak buah (button) menggunakan kaca pembesar 20x sebelum melakukan tindakan.",
+        "Perhitungkan manfaat vs risiko fitotoksisitas perlakuan minyak karena UC IPM mencatat ambang kerugian ekonomi belum pasti bahkan pada infestasi kuncup tinggi.",
+        "Konsultasikan pilihan pengendalian resmi bila distorsi bunga/buah nyata dan menurunkan mutu hasil."
+      ],
+      "keywords": [
+        "tungau kuncup",
+        "citrus bud mite",
+        "daun roset",
+        "buah cacat distorsi",
+        "bunga cacat",
+        "kuncup mati",
+        "lemon"
+      ],
+      "limitations": "Penelitian UC IPM berfokus terutama pada lemon di California; nama ilmiah tidak tertera pada potongan teks utama yang diverifikasi sehingga dibiarkan null. Tanpa dosis kimia."
+    },
+    {
+      "id": "citrus-twospotted-spider-mite-ucipm",
+      "title": "Twospotted Spider Mite (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/twospotted-spider-mite/",
+      "documentId": "ucipm:agriculture/citrus/twospotted-spider-mite",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "pest",
+      "issueName": "Tungau Laba-laba Bintik Dua (Twospotted Spider Mite)",
+      "scientificName": null,
+      "accessedAt": "2026-12-29",
+      "lastUpdated": "2025-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Ringkasan ditulis ulang dengan atribusi dan tautan sumber asli.",
+      "summary": "Tungau kecil yang mula-mula hidup di permukaan bawah daun lalu menyebar ke permukaan atas daun dan buah, membentuk jaring halus (webbing) yang jelas pada serangan berat dan diperparah oleh stres air serta panas.",
+      "symptoms": [
+        "bintik kuning atau cokelat di antara tulang daun (serangan ringan)",
+        "kelompok daun mengering dan berwarna cokelat (serangan berat)",
+        "jaring halus menyerupai sarang laba-laba pada daun dan buah",
+        "risiko gugur daun dan buah bila disertai stres kekurangan air"
+      ],
+      "environmentalFactors": [
+        "cuaca panas dan stres kekurangan air mempercepat kerusakan",
+        "aktivitas meningkat di musim hangat dan dapat bertahan di tempat terlindung (pangkal buah/navel) saat suhu sejuk",
+        "sering tidak disadari di awal karena bersembunyi di sisi bawah daun"
+      ],
+      "managementRecommendations": [
+        "Pastikan irigasi memadai untuk menekan tingkat kerusakan akibat serangan tungau.",
+        "Lakukan pemantauan rutin pada sisi bawah daun dan tunas terbaru untuk mendeteksi bintik kuning-cokelat serta jaring lebih dini.",
+        "Lestarikan predator alami (trips predator Scolothrips, kumbang Stethorus, kepik Orius, tungau predator Euseius) dan gunakan pengendalian selektif sesuai panduan resmi bila diperlukan."
+      ],
+      "keywords": [
+        "tungau laba-laba",
+        "twospotted spider mite",
+        "jaring laba-laba daun",
+        "webbing",
+        "bintik kuning tulang daun",
+        "daun kering cokelat",
+        "stres air",
+        "panas"
+      ],
+      "limitations": "Nama ilmiah tidak tertera pada potongan teks utama UC IPM yang dikutip sehingga dibiarkan null. Ambang kendali baku belum ditetapkan oleh UC IPM dan dosis mitisida tidak disalin."
+    },
+    {
+      "id": "citrus-katydids-ucipm",
+      "title": "Katydids (Citrus Pest Management Guidelines)",
+      "source": "UC Statewide IPM Program (UC ANR)",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/katydids/",
+      "documentId": "ucipm:agriculture/citrus/katydids",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "pest",
+      "issueName": "Belalang Daun Jeruk (Katydids)",
+      "scientificName": null,
+      "accessedAt": "2026-12-29",
+      "lastUpdated": "2025-01",
+      "licenseAndAccess": "Halaman panduan publik dapat diakses bebas tanpa login (HTTP 200). Ringkasan ditulis ulang dengan atribusi dan tautan sumber asli.",
+      "summary": "Serangga mirip belalang berantena panjang (forktailed dan angularwinged katydid). Nimfa forktailed katydid memakan daun muda saat berbunga dan menggigit buah muda sehingga meninggalkan jaringan parut bulat/oval atau lubang dangkal hingga dalam saat buah membesar.",
+      "symptoms": [
+        "bekas gigitan pada daun tunas baru di sekitar fase berbunga",
+        "jaringan parut (scar tissue) bulat atau oval serta distorsi pada buah yang membesar",
+        "pada kultivar clementine tertentu, bekas gigitan dalam membentuk parut berjaring yang dapat memicu buah pecah di akhir musim",
+        "telur pipih oval abu-abu di tepi daun atau tersusun dua baris tumpang tindih pada ranting"
+      ],
+      "environmentalFactors": [
+        "risiko tertinggi saat fase pembungaan dan gugur kelopak bunga (petal fall) ketika buah muda baru terbentuk",
+        "tingkat kerusakan bervariasi antar kultivar jeruk (relatif rendah pada mandarin 'Tango'/'W. Murcott', tinggi pada clementine tertentu)"
+      ],
+      "managementRecommendations": [
+        "Lakukan pengamatan perlahan pada tunas muda sejak awal berbunga (sekitar 3 menit per pohon pada sampel acak) karena belalang mudah bersembunyi di balik daun.",
+        "Catat adanya daun berlubang dan periksa buah muda untuk membedakan bekas gigitan katydid dari ulat atau hama lain.",
+        "Pertimbangkan konservasi tawon parasitoid telur; belum ada ambang kendali baku sehingga rujuk panduan resmi setempat bila kerusakan buah mulai meningkat."
+      ],
+      "keywords": [
+        "katydids",
+        "belalang daun",
+        "forktailed katydid",
+        "gigitan buah muda",
+        "jaringan parut buah",
+        "buah pecah",
+        "daun berlubang"
+      ],
+      "limitations": "Fokus data UC IPM adalah spesies dan kultivar komersial di California; jenis belalang dan kepekaan varietas jeruk lokal di Indonesia dapat berbeda. Tanpa resep dosis."
+    },
+    {
+      "id": "citrus-green-mold-eppo",
+      "title": "Penicillium digitatum (PENIDI) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/PENIDI",
+      "documentId": "eppo:PENIDI",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "disease",
+      "issueName": "Jamur Hijau Pascapanen Jeruk (Green Mould / Penicillium digitatum)",
+      "scientificName": "Penicillium digitatum",
+      "accessedAt": "2026-12-29",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Hanya metadata taksonomi, kode EPPO, sinonim, dan nama umum yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk jamur penyebab busuk hijau / green mould pada buah jeruk (kode EPPO PENIDI; sinonim: Penicillium olivaceum). Nama umum mencakup green mould of citrus fruits, moisissure verte des agrumes, dan podredumbre verde de los agrios. Catatan: halaman overview publik hanya memuat taksonomi dan nama umum, bukan rincian gejala atau dosis perlakuan pascapanen.",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Karena halaman EPPO overview yang diverifikasi hanya memuat taksonomi dan kode patogen (PENIDI), pisahkan dulu buah yang tampak berjamur hijau dari buah sehat untuk mencegah kontaminasi silang sembari memeriksa sumber pascapanen resmi.",
+        "Jangan mengarang dosis fungisida pascapanen atau prosedur kimia hanya dari entri taksonomi ini."
+      ],
+      "keywords": [
+        "penicillium",
+        "penicillium digitatum",
+        "green mold",
+        "green mould",
+        "jamur hijau",
+        "spora hijau",
+        "busuk buah pascapanen",
+        "pascapanen",
+        "penidi",
+        "eppo"
+      ],
+      "limitations": "Halaman EPPO Overview yang berhasil dibuka hanya memuat taksonomi, kode EPPO, sinonim ilmiah, dan nama umum — rincian gejala, kondisi penyimpanan, serta protokol pascapanen tidak tercantum di halaman tersebut dan tidak dikarang di sini."
+    },
+    {
+      "id": "citrus-blue-mold-eppo",
+      "title": "Penicillium italicum (PENIIT) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/PENIIT",
+      "documentId": "eppo:PENIIT",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "disease",
+      "issueName": "Jamur Biru Pascapanen Jeruk (Blue Mould / Penicillium italicum)",
+      "scientificName": "Penicillium italicum",
+      "accessedAt": "2026-12-29",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Hanya metadata taksonomi, kode EPPO, sinonim, dan nama umum yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk jamur penyebab busuk biru / blue mould pada buah jeruk (kode EPPO PENIIT). Nama umum mencakup blue mould of citrus fruits, blue contact mould of citrus fruits, moisissure bleue des agrumes, dan podredumbre azul de los agrios. Catatan: halaman overview publik hanya memuat taksonomi dan nama umum.",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Karena halaman EPPO overview yang diverifikasi hanya memuat taksonomi dan kode patogen (PENIIT), pisahkan buah bergejala dari tumpukan buah sehat dan konfirmasikan prosedur sanitasi pascapanen melalui panduan resmi setempat.",
+        "Jangan mengarang dosis perlakuan kimia atau ambang suhu penyimpanan dari entri taksonomi ini."
+      ],
+      "keywords": [
+        "penicillium",
+        "penicillium italicum",
+        "blue mold",
+        "blue mould",
+        "blue contact mould",
+        "jamur biru",
+        "spora biru",
+        "busuk buah pascapanen",
+        "pascapanen",
+        "peniit",
+        "eppo"
+      ],
+      "limitations": "Halaman EPPO Overview yang berhasil dibuka hanya memuat taksonomi, kode EPPO, dan nama umum — rincian gejala dan penanganan pascapanen tidak tercantum di halaman tersebut."
+    },
+    {
+      "id": "citrus-black-spot-eppo",
+      "title": "Phyllosticta citricarpa (GUIGCI) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/GUIGCI",
+      "documentId": "eppo:GUIGCI",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "quarantine",
+      "issueName": "Bercak Hitam Jeruk (Citrus Black Spot / CBS)",
+      "scientificName": "Phyllosticta citricarpa",
+      "accessedAt": "2026-12-29",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Hanya metadata taksonomi, kode EPPO, sinonim, dan nama umum yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk jamur penyebab citrus black spot / CBS (kode EPPO GUIGCI; sinonim: Guignardia citricarpa, Phoma citricarpa, Phyllostictina citricarpa, Phyllosticta paracitricarpa). Nama umum meliputi black spot of citrus, hard spot, freckle spot, speckled blotch, dan virulent spot of citrus.",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Karena halaman EPPO overview hanya memverifikasi taksonomi dan kode patogen (GUIGCI), jangan menyimpulkan gejala atau protokol pengendalian detail hanya dari entri ini.",
+        "Jika terdapat dugaan bercak hitam karantina pada buah jeruk, isolasi sampel dan konsultasikan dengan laboratorium diagnostik atau otoritas karantina pertanian setempat."
+      ],
+      "keywords": [
+        "citrus black spot",
+        "black spot",
+        "bercak hitam jeruk",
+        "cbs",
+        "phyllosticta citricarpa",
+        "guignardia citricarpa",
+        "hard spot",
+        "guigci",
+        "karantina",
+        "eppo"
+      ],
+      "limitations": "Halaman EPPO Overview yang berhasil dibuka hanya memuat taksonomi, kode EPPO, sinonim ilmiah, dan nama umum — gejala rinci dan prosedur penanganan lapangan tidak tercantum."
+    },
+    {
+      "id": "citrus-greasy-spot-eppo",
+      "title": "Zasmidium citri-griseum (MYCOCI) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/MYCOCI",
+      "documentId": "eppo:MYCOCI",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "disease",
+      "issueName": "Bercak Berminyak Jeruk (Greasy Spot of Citrus)",
+      "scientificName": "Zasmidium citri-griseum",
+      "accessedAt": "2026-12-29",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Hanya metadata taksonomi, kode EPPO, sinonim, dan nama umum yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk jamur penyebab greasy spot / black melanose pada jeruk (kode EPPO MYCOCI; sinonim: Mycosphaerella citri, Cercospora citri-grisea, Stenella citri-grisea). Nama umum meliputi greasy spot of citrus, greasy melanose, black melanose, rind blotch, dan pink pitting of citrus.",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Halaman EPPO overview hanya memverifikasi taksonomi dan kode patogen (MYCOCI); jangan mengarang gejala rinci atau dosis fungisida dari entri ini.",
+        "Konfirmasikan dugaan penyakit bercak berminyak melalui pemeriksaan lapangan atau rujukan ekstensi pertanian resmi."
+      ],
+      "keywords": [
+        "greasy spot",
+        "bercak berminyak",
+        "black melanose",
+        "rind blotch",
+        "zasmidium citri-griseum",
+        "mycosphaerella citri",
+        "mycoci",
+        "eppo"
+      ],
+      "limitations": "Halaman EPPO Overview yang diakses hanya memuat taksonomi, kode EPPO, sinonim ilmiah, dan nama umum — rincian gejala dan panduan penanganan lapangan tidak tersedia di halaman tersebut."
+    },
+    {
+      "id": "citrus-california-red-scale-eppo",
+      "title": "Aonidiella aurantii (AONDAU) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/AONDAU",
+      "documentId": "eppo:AONDAU",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "pest",
+      "issueName": "Kutu Perisai Merah California (California Red Scale)",
+      "scientificName": "Aonidiella aurantii",
+      "accessedAt": "2026-12-29",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Hanya metadata taksonomi, kode EPPO, sinonim, dan nama umum yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk hama kutu perisai merah pada jeruk (kode EPPO AONDAU; sinonim: Aspidiotus aurantii, Chrysomphalus aurantii). Nama umum meliputi California red scale, red scale, dan orange scale. Mengisi kekosongan akibat halaman UC IPM california-red-scale yang belum dipublikasikan.",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Halaman EPPO overview hanya memverifikasi taksonomi dan kode hama (AONDAU); lakukan pengamatan langsung pada ranting/buah dan konfirmasikan identifikasi spesies sebelum mengambil tindakan kimia.",
+        "Jangan mengarang ambang kendali atau dosis dari entri taksonomi ini."
+      ],
+      "keywords": [
+        "california red scale",
+        "red scale",
+        "kutu perisai merah",
+        "aonidiella aurantii",
+        "aondau",
+        "eppo"
+      ],
+      "limitations": "Halaman EPPO Overview yang diakses hanya memuat taksonomi, kode EPPO, sinonim, dan nama umum — rincian gejala serta panduan pengendalian tidak tercantum."
+    },
+    {
+      "id": "citrus-medfly-eppo",
+      "title": "Ceratitis capitata (CERTCA) [Overview] — EPPO Global Database",
+      "source": "EPPO Global Database",
+      "url": "https://gd.eppo.int/taxon/CERTCA",
+      "documentId": "eppo:CERTCA",
+      "cropTypes": [
+        "CITRUS"
+      ],
+      "topic": "pest",
+      "issueName": "Lalat Buah Mediterania (Mediterranean Fruit Fly / Medfly)",
+      "scientificName": "Ceratitis capitata",
+      "accessedAt": "2026-12-29",
+      "lastUpdated": null,
+      "licenseAndAccess": "Halaman ringkasan taksonomi publik EPPO Global Database dapat diakses tanpa login (HTTP 200). Hanya metadata taksonomi, kode EPPO, sinonim, dan nama umum yang dikutip.",
+      "summary": "Entri resmi EPPO Global Database untuk hama lalat buah Mediterania / medfly (kode EPPO CERTCA; sinonim: Ceratitis citriperda, Tephritis capitata, dll.). Famili Tephritidae yang menyerang berbagai buah termasuk jeruk.",
+      "symptoms": [],
+      "environmentalFactors": [],
+      "managementRecommendations": [
+        "Halaman EPPO overview hanya memverifikasi taksonomi dan kode hama (CERTCA); bila ditemukan dugaan lalat buah di kebun, lakukan pemantauan perangkap dan laporkan/konsultasikan dengan otoritas perlindungan tanaman setempat.",
+        "Jangan mengarang dosis umpan atau insektisida dari entri taksonomi ini."
+      ],
+      "keywords": [
+        "medfly",
+        "mediterranean fruit fly",
+        "lalat buah mediterania",
+        "ceratitis capitata",
+        "certca",
+        "lalat buah",
+        "eppo"
+      ],
+      "limitations": "Halaman EPPO Overview yang diakses hanya memuat taksonomi, kode EPPO, sinonim, dan nama umum — rincian gejala dan panduan penanganan tidak tercantum pada halaman tersebut."
     }
   ]
 }

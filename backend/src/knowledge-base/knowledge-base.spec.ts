@@ -24,11 +24,11 @@ describe('Agricultural Knowledge Base (RAG) & Enhanced Plant Analysis', () => {
     kb = new KnowledgeBaseService();
   });
 
-  it('loads 25+ verified citrus entries with complete required metadata', () => {
+  it('loads 40+ verified citrus entries with complete required metadata', () => {
     const info = kb.getDatasetInfo();
     expect(info.defaultFocusCrop).toBe(CropType.CITRUS);
-    expect(info.totalEntries).toBeGreaterThanOrEqual(25);
-    expect(info.totalEntries).toBe(32);
+    expect(info.totalEntries).toBeGreaterThanOrEqual(40);
+    expect(info.totalEntries).toBe(44);
 
     const entries = kb.listEntries(CropType.CITRUS);
     expect(entries.length).toBe(info.totalEntries);
@@ -139,6 +139,62 @@ describe('Agricultural Knowledge Base (RAG) & Enhanced Plant Analysis', () => {
     });
     expect(fruitFly.found).toBe(true);
     expect(fruitFly.results[0].id).toBe('citrus-oriental-fruit-fly-eppo');
+
+    const cankerAndScab = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      issue:
+        'Kemungkinan infeksi patogen jamur atau bakteri yang menimbulkan gejala bercak pada buah dan daun jeruk (seperti kudis atau kanker jeruk).',
+      symptoms: [
+        'Bercak cokelat pada permukaan buah',
+        'Bercak melingkar dengan tepi atau halo kuning pada daun dan buah',
+      ],
+    });
+    expect(cankerAndScab.found).toBe(true);
+    expect(cankerAndScab.results.map((r) => r.id).slice(0, 2)).toEqual(
+      expect.arrayContaining(['citrus-canker-eppo', 'citrus-scab-eppo']),
+    );
+
+    const penicillium = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      issue: 'Kemungkinan infeksi jamur patogen pascapanen Penicillium digitatum (jamur hijau).',
+      symptoms: ['Pertumbuhan spora jamur berwarna hijau di permukaan buah', 'Buah membusuk pascapanen'],
+    });
+    expect(penicillium.found).toBe(true);
+    expect(penicillium.results[0].id).toBe('citrus-green-mold-eppo');
+
+    const anthracnose = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      topic: 'disease',
+      symptoms: ['coretan cokelat hitam pada kulit buah tear stains', 'mati ranting'],
+      environment: 'periode basah berkepanjangan dan berkabut',
+    });
+    expect(anthracnose.found).toBe(true);
+    expect(anthracnose.results[0].id).toBe('citrus-anthracnose-ucipm');
+
+    const blackSpot = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      query: 'citrus black spot phyllosticta citricarpa',
+    });
+    expect(blackSpot.found).toBe(true);
+    expect(blackSpot.results[0].id).toBe('citrus-black-spot-eppo');
+
+    const greasySpot = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      query: 'greasy spot bercak berminyak zasmidium',
+    });
+    expect(greasySpot.found).toBe(true);
+    expect(greasySpot.results[0].id).toBe('citrus-greasy-spot-eppo');
+
+    const leafMinerPhrase = kb.retrieve_agricultural_knowledge({
+      cropType: CropType.CITRUS,
+      issue: 'Kemungkinan serangan hama pengorok daun (leaf miner).',
+      symptoms: [
+        'Pola garis atau terowongan meliuk-liuk berwarna perak keabu-abuan pada permukaan daun',
+        'Daun sedikit mengeriting di bagian tepi akibat kerusakan jaringan dalam',
+      ],
+    });
+    expect(leafMinerPhrase.found).toBe(true);
+    expect(leafMinerPhrase.results[0].id).toBe('citrus-leafminer-ucipm');
   });
 
   it('returns honest found=false when no reference matches or crop is not yet covered', () => {

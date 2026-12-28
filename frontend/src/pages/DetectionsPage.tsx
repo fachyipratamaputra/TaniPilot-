@@ -23,25 +23,18 @@ import {
   refreshOutline,
   sparklesOutline,
 } from 'ionicons/icons';
-import { validatePlantImageFile } from '../components/ai/aiUiHelpers';
+import { dataUrlToBlob, toFriendlyAiError, validatePlantImageFile } from '../components/ai/aiUiHelpers';
+import {
+  getDetectionBadgeInfo,
+  mergeDetectionUploadResponse,
+  PlantDetectionMeta,
+} from '../components/ai/PlantDetectionMeta';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
 import { apiClient } from '../services/api';
 import type { BackendHealthResponse, Block, PlantDetection } from '../types';
 import { capturePlantPhoto } from '../utils/capacitor';
 import { CROP_LABELS } from '../utils/labels';
-
-function dataUrlToBlob(dataUrl: string): Blob {
-  const [header, base64] = dataUrl.split(',');
-  const mimeMatch = header.match(/data:(.*?);base64/);
-  const mimeType = mimeMatch?.[1] || 'image/jpeg';
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return new Blob([bytes], { type: mimeType });
-}
 
 export const DetectionsPage: React.FC = () => {
   const { accessToken } = useAuth();
@@ -86,7 +79,7 @@ export const DetectionsPage: React.FC = () => {
         setSelectedBlockId(blockList[0].id);
       }
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Gagal memuat data deteksi tanaman.');
+      setLoadError(toFriendlyAiError(err, 'Gagal memuat data deteksi tanaman.'));
     } finally {
       setLoading(false);
     }
@@ -115,7 +108,7 @@ export const DetectionsPage: React.FC = () => {
       setSelectedFileName(fileName);
     } catch (err) {
       showToast(
-        err instanceof Error ? err.message : 'Tidak dapat mengakses kamera/galeri perangkat.',
+        toFriendlyAiError(err, 'Tidak dapat mengakses kamera/galeri perangkat.'),
         'warning',
       );
     }
@@ -143,10 +136,6 @@ export const DetectionsPage: React.FC = () => {
 
   const handleSubmit = async () => {
     if (!accessToken) return;
-    if (!selectedBlockId) {
-      showToast('Pilih blok kebun terlebih dahulu.', 'warning');
-      return;
-    }
     if (!selectedBlob) {
       showToast('Pilih atau ambil foto daun/buah terlebih dahulu.', 'warning');
       return;
@@ -164,26 +153,28 @@ export const DetectionsPage: React.FC = () => {
     setSubmitting(true);
     try {
       const result = await apiClient.detectPlantImage(accessToken, {
-        blockId: selectedBlockId,
+        blockId: selectedBlockId || undefined,
         image: selectedBlob,
         fileName: selectedFileName,
         notes,
       });
-      setDetections((prev) => [
-        {
-          ...result.detection,
-          possibleCauses: result.possibleCauses,
-          limitations: result.limitations,
-          signedImageUrl: result.signedImageUrl,
-        },
-        ...prev,
-      ]);
+      setDetections((prev) => [mergeDetectionUploadResponse(result), ...prev]);
       setNotes('');
       setPreviewUrl(null);
       setSelectedBlob(null);
-      showToast('Foto berhasil dianalisis sebagai indikasi visual awal.');
+      if (result.analysis?.needsRetake) {
+        showToast('Foto belum cukup jelas. Mohon unggah foto ulang sesuai panduan.', 'warning');
+      } else {
+        showToast('Foto berhasil dianalisis sebagai indikasi visual awal.');
+      }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Analisis foto gagal.', 'danger');
+      showToast(
+        toFriendlyAiError(
+          err,
+          'Analisis foto belum dapat dilakukan saat ini. Silakan coba kembali beberapa saat lagi.',
+        ),
+        'danger',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -248,12 +239,13 @@ export const DetectionsPage: React.FC = () => {
               <div className="space-y-3">
                 <IonItem className="rounded-xl border border-slate-200">
                   <IonSelect
-                    label="Blok Kebun"
+                    label="Blok Kebun (Opsional)"
                     labelPlacement="stacked"
                     value={selectedBlockId}
-                    placeholder="Pilih blok kebun"
+                    placeholder="Tanpa blok (umum)"
                     onIonChange={(e) => setSelectedBlockId(String(e.detail.value ?? ''))}
                   >
+                    <IonSelectOption value="">Tanpa blok (umum)</IonSelectOption>
                     {blocks.map((block) => (
                       <IonSelectOption key={block.id} value={block.id}>
                         {block.orchard?.name ? `${block.orchard.name} — ` : ''}
@@ -303,7 +295,7 @@ export const DetectionsPage: React.FC = () => {
                 <IonButton
                   expand="block"
                   color="primary"
-                  disabled={submitting || blocks.length === 0 || !selectedBlob}
+                  disabled={submitting || !selectedBlob}
                   onClick={() => void handleSubmit()}
                 >
                   {submitting ? (
@@ -370,12 +362,16 @@ export const DetectionsPage: React.FC = () => {
                           {det.suspectedIssue || 'Indikasi visual awal'}
                         </IonCardTitle>
                         <p className="mt-0.5 text-xs text-slate-500">
-                          {det.block?.orchard?.name ? `${det.block.orchard.name} / ` : ''}
-                          {det.block?.name ?? 'Blok'} •{' '}
-                          {new Date(det.createdAt).toLocaleString('id-ID')}
+                          {det.block?.name
+                            ? `${det.block.orchard?.name ? `${det.block.orchard.name} / ` : ''}${det.block.name}`
+                            : 'Foto tanaman umum'}{' '}
+                          • {new Date(det.createdAt).toLocaleString('id-ID')}
                         </p>
                       </div>
-                      <IonBadge color="warning">Indikasi Awal</IonBadge>
+                      {(() => {
+                        const badge = getDetectionBadgeInfo(det);
+                        return <IonBadge color={badge.color}>{badge.label}</IonBadge>;
+                      })()}
                     </div>
                   </IonCardHeader>
                   <IonCardContent className="space-y-2.5 text-sm text-slate-700">
@@ -386,6 +382,7 @@ export const DetectionsPage: React.FC = () => {
                         className="max-h-48 w-full rounded-lg border border-slate-200 object-cover"
                       />
                     )}
+                    <PlantDetectionMeta detection={det} />
                     {det.visualSymptoms.length > 0 && (
                       <div>
                         <p className="text-xs font-semibold text-slate-500">Gejala Visual:</p>
