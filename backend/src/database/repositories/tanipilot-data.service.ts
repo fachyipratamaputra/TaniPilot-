@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { CropType, InventoryCategory, MessageRole } from '../../common/domain.enums';
 import { ActivityRepository, NewAuditLog, NewReport } from './activity.repository';
+import { CareRuleFilter, CareRulesRepository } from './care-rules.repository';
+import {
+  FeedbackInput,
+  NewRecommendation,
+  Reassess,
+  RecommendationsRepository,
+} from './recommendations.repository';
 import { ConversationsRepository } from './conversations.repository';
 import { DoseRulesRepository } from './dose-rules.repository';
 import { FarmRepository } from './farm.repository';
@@ -21,6 +28,8 @@ export class TaniPilotDataService {
     private readonly work: WorkRepository,
     private readonly activity: ActivityRepository,
     private readonly conversations: ConversationsRepository,
+    private readonly careRules: CareRulesRepository,
+    private readonly recommendations: RecommendationsRepository,
   ) {}
 
   // Kebun & blok
@@ -49,6 +58,28 @@ export class TaniPilotDataService {
   }
   getDoseRule(ownerId: string, ruleId: string) {
     return this.doseRules.getRule(ownerId, ruleId);
+  }
+
+  // Aturan pengairan & pemupukan
+  listCareRules(ownerId: string, filter?: CareRuleFilter) {
+    return this.careRules.listRules(ownerId, filter);
+  }
+
+  // Riwayat rekomendasi human-in-the-loop
+  startRecommendation(ownerId: string, input: NewRecommendation) {
+    return this.recommendations.start(ownerId, input);
+  }
+  submitRecommendationFeedback(ownerId: string, sessionId: string, input: FeedbackInput) {
+    return this.recommendations.submitFeedback(ownerId, sessionId, input);
+  }
+  reassessRecommendation(ownerId: string, sessionId: string, assess: Reassess) {
+    return this.recommendations.reassessAndFinalize(ownerId, sessionId, assess);
+  }
+  getRecommendation(ownerId: string, sessionId: string) {
+    return this.recommendations.get(ownerId, sessionId);
+  }
+  listRecommendations(ownerId: string, orchardId?: string) {
+    return this.recommendations.listSessions(ownerId, orchardId);
   }
 
   // Draft, approval, realisasi

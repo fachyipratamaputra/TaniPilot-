@@ -118,7 +118,16 @@ export class FarmRepository extends BaseRepository {
         this.ownedBy(COLLECTIONS.blocks, ownerId).where('orchardId', '==', normalizeId(id)),
         tx,
       );
+      const sessions = await this.list<{ id: string }>(
+        this.ownedBy(COLLECTIONS.recommendationSessions, ownerId).where(
+          'orchardId',
+          '==',
+          normalizeId(id),
+        ),
+        tx,
+      );
       await this.cascadeBlocks(tx, ownerId, blocks.map((b) => b.id));
+      for (const s of sessions) tx.delete(this.ref(COLLECTIONS.recommendationSessions, s.id));
       tx.delete(this.ref(COLLECTIONS.orchards, id));
     });
   }
