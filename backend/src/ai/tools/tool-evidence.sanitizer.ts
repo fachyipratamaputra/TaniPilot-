@@ -167,19 +167,32 @@ export function buildToolResultSummary(exec: ToolExecutionResult): string {
     case 'get_weather_data':
     case 'get_weather_forecast': {
       if (data.available === false || data.needsLocation === true) {
+        if (data.dataQuality === 'MISSING_ADM4') {
+          return 'Data cuaca BMKG belum tersedia: kode wilayah desa/kelurahan (ADM4) belum dikonfigurasi.';
+        }
         return 'Data cuaca belum tersedia: lokasi atau koordinat belum terkonfirmasi.';
       }
       const current = asRecord(data.current);
-      const source = typeof data.source === 'string' ? data.source : 'open-meteo';
+      const source = typeof data.source === 'string' && data.source.trim() ? data.source.trim() : 'open-meteo';
+      const fallbackNote = data.fallbackUsed === true ? ' [fallback]' : '';
       const loc =
         typeof data.locationName === 'string' && data.locationName.trim()
           ? redactSensitiveText(data.locationName.trim(), 80)
           : 'lokasi terverifikasi';
       const tz = typeof data.timezone === 'string' ? ` (${data.timezone})` : '';
-      const time = typeof current?.time === 'string' ? current.time.replace('T', ' ') : '';
+      const time =
+        typeof current?.time === 'string'
+          ? current.time.replace('T', ' ')
+          : typeof data.forecastTime === 'string'
+            ? data.forecastTime.replace('T', ' ')
+            : '';
       const fetchedAt =
         typeof data.fetchedAt === 'string' && data.fetchedAt.trim()
           ? data.fetchedAt.trim()
+          : '';
+      const analysisDate =
+        typeof data.analysisDate === 'string' && data.analysisDate.trim()
+          ? data.analysisDate.trim().replace('T', ' ')
           : '';
       const parts: string[] = [];
       if (typeof current?.conditionLabel === 'string') parts.push(current.conditionLabel);
@@ -190,13 +203,24 @@ export function buildToolResultSummary(exec: ToolExecutionResult): string {
         parts.push(`hujan ${current.precipitationMm} mm`);
       if (typeof current?.windSpeedKmh === 'number')
         parts.push(`angin ${current.windSpeedKmh} km/jam`);
+      const compareItems = Array.isArray(data.comparison)
+        ? data.comparison
+            .map((item) => {
+              const rec = asRecord(item);
+              return typeof rec?.source === 'string' ? rec.source : null;
+            })
+            .filter((s): s is string => Boolean(s))
+        : [];
+      const compareNote =
+        compareItems.length > 1 ? ` • perbandingan: ${compareItems.join(' vs ')}` : '';
+      const analysisNote = analysisDate ? ` • rilis ${analysisDate}` : '';
       const timeSuffix = time
-        ? ` • pengamatan ${time}${tz}`
+        ? ` • pengamatan ${time}${tz}${analysisNote}`
         : fetchedAt
-          ? ` • diambil ${fetchedAt}${tz}`
+          ? ` • diambil ${fetchedAt}${tz}${analysisNote}`
           : '';
       return redactSensitiveText(
-        `Cuaca ${source} • ${loc}: ${parts.length > 0 ? parts.join(', ') : 'tersedia'}${timeSuffix}.`,
+        `Cuaca ${source}${fallbackNote} • ${loc}: ${parts.length > 0 ? parts.join(', ') : 'tersedia'}${timeSuffix}${compareNote}.`,
         320,
       );
     }

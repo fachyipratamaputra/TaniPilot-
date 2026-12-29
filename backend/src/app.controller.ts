@@ -10,6 +10,7 @@ import { ActivityRepository } from './database/repositories/activity.repository'
 import { FarmRepository } from './database/repositories/farm.repository';
 import { InventoryRepository } from './database/repositories/inventory.repository';
 import { WorkRepository } from './database/repositories/work.repository';
+import { WeatherService } from './weather/weather.service';
 
 @ApiTags('System')
 @Controller()
@@ -22,6 +23,7 @@ export class AppController {
     private readonly activity: ActivityRepository,
     private readonly supabase: SupabaseService,
     private readonly config: ConfigService,
+    private readonly weather: WeatherService,
   ) {}
 
   @Get('health')
@@ -51,7 +53,11 @@ export class AppController {
           model: this.config.get<string>('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite',
         },
         weather: {
-          provider: this.config.get<string>('WEATHER_PROVIDER') ?? 'open-meteo',
+          provider: this.weather.getDefaultProviderMode(),
+          fallbackEnabled: this.weather.isFallbackEnabled(),
+          availableProviders: this.weather
+            .getProviderCatalog()
+            .availableProviders.map((p) => p.id),
         },
       },
     };

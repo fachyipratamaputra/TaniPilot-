@@ -28,6 +28,7 @@ import { FunctionCallingService } from '../function-calling.service';
 import {
   PLANTATION_COMMODITY_CODES,
 } from '../knowledge/plantation-commodities.registry';
+import { normalizeAdm4Code, parseWeatherProviderMode } from '../../weather/weather.types';
 import { AiDataToolsService, ConfirmationRequiredError } from './ai-data-tools.service';
 import { redactSensitiveText } from './tool-evidence.sanitizer';
 import {
@@ -689,7 +690,7 @@ export class ToolRegistryService {
       declaration: {
         name: 'get_weather_data',
         description:
-          'Mengambil kondisi cuaca terkini dan prakiraan dari Open-Meteo (BUKAN pengukuran kelembapan tanah aktual). Jika pengguna menanyakan cuaca atau kebutuhan penyiraman untuk kebun/blok tertentu, kirim orchardId/blockId agar memakai koordinat kebun dari Firestore; jika tidak menyebut kebun tertentu, tool memakai lokasi GPS/profil pengelola. Jangan mengarang koordinat bila lokasi tidak tersedia.',
+          'Mengambil kondisi cuaca terkini dan prakiraan melalui backend multi-provider (BMKG menggunakan kode wilayah ADM4 desa/kelurahan dan Open-Meteo menggunakan koordinat latitude/longitude; BUKAN pengukuran kelembapan tanah aktual). Jika pengguna menanyakan cuaca atau kebutuhan penyiraman untuk kebun/blok tertentu, kirim orchardId/blockId agar memakai lokasi & ADM4 kebun dari Firestore; jika tidak menyebut kebun tertentu, tool memakai lokasi GPS/profil pengelola. Gunakan provider="bmkg" | "open-meteo" | "auto", atau compareProviders=true bila pengguna meminta perbandingan BMKG dan Open-Meteo. Jangan mengarang koordinat maupun kode ADM4.',
         parameters: {
           type: Type.OBJECT,
           properties: {
@@ -701,6 +702,21 @@ export class ToolRegistryService {
               type: Type.NUMBER,
               description: 'Opsional longitude lokasi pengguna (-180 s.d. 180).',
             },
+            adm4Code: {
+              type: Type.STRING,
+              description:
+                'Opsional kode wilayah desa/kelurahan ADM4 Kemendagri (format XX.XX.XX.XXXX) untuk BMKG. Jangan menebak kode ADM4.',
+            },
+            provider: {
+              type: Type.STRING,
+              description:
+                'Opsional provider cuaca: "bmkg", "open-meteo", atau "auto". Kosongkan untuk mengikuti mode default backend.',
+            },
+            compareProviders: {
+              type: Type.BOOLEAN,
+              description:
+                'Opsional true bila pengguna meminta membandingkan data BMKG dan Open-Meteo sekaligus secara terpisah.',
+            },
             locationLabel: {
               type: Type.STRING,
               description: 'Opsional label lokasi.',
@@ -708,12 +724,12 @@ export class ToolRegistryService {
             orchardId: {
               type: Type.STRING,
               description:
-                'Opsional UUID kebun dari Firestore untuk mengambil cuaca berdasarkan koordinat kebun tersebut.',
+                'Opsional UUID kebun dari Firestore untuk mengambil cuaca berdasarkan koordinat/ADM4 kebun tersebut.',
             },
             blockId: {
               type: Type.STRING,
               description:
-                'Opsional UUID blok dari Firestore untuk mengambil cuaca berdasarkan koordinat kebun induk blok tersebut.',
+                'Opsional UUID blok dari Firestore untuk mengambil cuaca berdasarkan koordinat/ADM4 blok atau kebun induk.',
             },
           },
         },
@@ -732,9 +748,28 @@ export class ToolRegistryService {
           latitude = lat;
           longitude = lon;
         }
+        let adm4Code: string | undefined;
+        if (args.adm4Code !== undefined && args.adm4Code !== null && args.adm4Code !== '') {
+          const normalized = normalizeAdm4Code(args.adm4Code);
+          if (!normalized) {
+            throw new Error('Parameter "adm4Code" harus berformat XX.XX.XX.XXXX atau 10 digit angka Kemendagri.');
+          }
+          adm4Code = normalized;
+        }
+        let provider: 'open-meteo' | 'bmkg' | 'auto' | undefined;
+        if (args.provider !== undefined && args.provider !== null && args.provider !== '') {
+          const parsedProvider = parseWeatherProviderMode(args.provider);
+          if (!parsedProvider) {
+            throw new Error('Parameter "provider" harus bernilai "bmkg", "open-meteo", atau "auto".');
+          }
+          provider = parsedProvider;
+        }
         return {
           latitude,
           longitude,
+          adm4Code,
+          provider,
+          compareProviders: args.compareProviders === true ? true : undefined,
           locationLabel: validateStringField(args, 'locationLabel', { maxLength: 150 }),
           orchardId: validateUuidField(args, 'orchardId'),
           blockId: validateUuidField(args, 'blockId'),
@@ -764,6 +799,9 @@ export class ToolRegistryService {
             blockId: args.blockId as string | undefined,
             latitude: resolvedLat,
             longitude: resolvedLon,
+            adm4Code: args.adm4Code as string | undefined,
+            provider: args.provider as 'open-meteo' | 'bmkg' | 'auto' | undefined,
+            compareProviders: args.compareProviders === true ? true : undefined,
             locationLabel: resolvedLabel,
             locationSource: resolvedSource,
           } satisfies GetWeatherDataInput);

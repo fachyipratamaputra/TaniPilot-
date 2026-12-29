@@ -199,8 +199,11 @@ export interface GetWeatherDataInput {
   blockId?: string;
   latitude?: number;
   longitude?: number;
+  adm4Code?: string;
   locationLabel?: string;
   locationSource?: 'device_gps' | 'profile_location' | 'manual';
+  provider?: 'open-meteo' | 'bmkg' | 'auto';
+  compareProviders?: boolean;
 }
 
 export interface GetDoseRulesInput {

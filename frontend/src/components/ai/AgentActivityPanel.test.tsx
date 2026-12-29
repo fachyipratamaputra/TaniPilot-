@@ -186,4 +186,43 @@ describe('AgentActivityPanel & Sidebar AI Navigation', () => {
     expect(aiItem).toBeTruthy();
     expect(aiItem?.getAttribute('color')).toBe('light');
   });
+
+  it('shows BMKG, fallback, and comparison weather activity labels accurately', () => {
+    render(
+      <AgentActivityPanel
+        defaultOpen
+        toolExecutions={[
+          {
+            toolName: 'get_weather_data',
+            args: { provider: 'bmkg' },
+            ok: true,
+            status: 'SUCCESS',
+            resultSummary: 'Cuaca bmkg • Gambir: Berawan, 26 °C • rilis 2026-12-29 12:00:00.',
+          },
+          {
+            toolName: 'get_weather_data',
+            args: { provider: 'bmkg' },
+            ok: true,
+            status: 'SUCCESS',
+            resultSummary: 'Cuaca open-meteo [fallback] • Batu: Hujan ringan, 21 °C.',
+          },
+          {
+            toolName: 'get_weather_data',
+            args: { compareProviders: true },
+            ok: true,
+            status: 'SUCCESS',
+            resultSummary:
+              'Cuaca bmkg • Gambir: Berawan, 26 °C • perbandingan: bmkg vs open-meteo.',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Mengambil data cuaca BMKG')).toBeTruthy();
+    expect(screen.getByText('Menggunakan provider alternatif Open-Meteo')).toBeTruthy();
+    expect(screen.getByText('Membandingkan data cuaca BMKG dan Open-Meteo')).toBeTruthy();
+    expect(screen.getByText(/Sumber: BMKG$/i)).toBeTruthy();
+    expect(screen.getByText(/Sumber: Open-Meteo \(alternatif\)/i)).toBeTruthy();
+    expect(screen.getByText(/Sumber: BMKG & Open-Meteo/i)).toBeTruthy();
+  });
 });

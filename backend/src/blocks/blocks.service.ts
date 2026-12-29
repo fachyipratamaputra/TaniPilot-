@@ -6,6 +6,7 @@ import {
   orchardRef,
   PARENT_ORCHARD_MESSAGES,
 } from '../database/repositories/farm.repository';
+import { normalizeAdm4Code } from '../weather/weather.types';
 import { CreateBlockDto, UpdateBlockDto } from './dto/block.dto';
 
 @Injectable()
@@ -49,6 +50,7 @@ export class BlocksService {
       plantedAt: dto.plantedAt ? new Date(dto.plantedAt) : null,
       latitude: dto.latitude ?? null,
       longitude: dto.longitude ?? null,
+      adm4Code: normalizeAdm4Code(dto.adm4Code) ?? null,
       conditionNotes: dto.conditionNotes?.trim() || null,
       isSimulation: false,
     });
@@ -71,6 +73,8 @@ export class BlocksService {
       plantedAt: dto.plantedAt === undefined ? undefined : new Date(dto.plantedAt),
       latitude: dto.latitude,
       longitude: dto.longitude,
+      adm4Code:
+        dto.adm4Code === undefined ? undefined : normalizeAdm4Code(dto.adm4Code) ?? null,
       conditionNotes:
         dto.conditionNotes === undefined ? undefined : dto.conditionNotes.trim() || null,
     });

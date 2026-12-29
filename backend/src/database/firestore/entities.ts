@@ -32,6 +32,7 @@ export interface Orchard {
   location: string;
   latitude: number | null;
   longitude: number | null;
+  adm4Code?: string | null;
   totalAreaHa: number | null;
   primaryCrop: CropType;
   conditionNotes: string | null;
@@ -52,6 +53,7 @@ export interface Block {
   plantedAt: Date | null;
   latitude: number | null;
   longitude: number | null;
+  adm4Code?: string | null;
   conditionNotes: string | null;
   isSimulation: boolean;
   createdAt: Date;

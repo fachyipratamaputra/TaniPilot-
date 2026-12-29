@@ -8,6 +8,7 @@ import { FarmRepository } from './database/repositories/farm.repository';
 import { InventoryRepository } from './database/repositories/inventory.repository';
 import { WorkRepository } from './database/repositories/work.repository';
 import { UsersService } from './users/users.service';
+import { WeatherService } from './weather/weather.service';
 
 describe('AppController', () => {
   let appController: AppController;
@@ -49,6 +50,21 @@ describe('AppController', () => {
             ensureProfile: jest.fn(),
           },
         },
+        {
+          provide: WeatherService,
+          useValue: {
+            getDefaultProviderMode: () => 'open-meteo',
+            isFallbackEnabled: () => true,
+            getProviderCatalog: () => ({
+              defaultMode: 'open-meteo',
+              fallbackEnabled: true,
+              availableProviders: [
+                { id: 'open-meteo', canonicalName: 'OPEN_METEO', displayName: 'Open-Meteo' },
+                { id: 'bmkg', canonicalName: 'BMKG', displayName: 'BMKG' },
+              ],
+            }),
+          },
+        },
       ],
     }).compile();
 
@@ -61,6 +77,7 @@ describe('AppController', () => {
     expect(result.service).toBe('tanipilot-backend');
     expect(result.integrations.database.configured).toBe(false);
     expect(result.integrations.database.connected).toBe(false);
+    expect(result.integrations.weather.availableProviders).toEqual(['open-meteo', 'bmkg']);
   });
 
   it('returns clearly labeled simulation preview separated from operational data', () => {

@@ -590,15 +590,31 @@ export const AiAssistantPage: React.FC = () => {
                           <p className="truncate font-semibold text-[#102116]">
                             {weather.locationName || 'Lokasi Anda saat ini'}
                           </p>
-                          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-[#1b6b3a]">
-                            {userLocation?.source === 'device_gps' ||
-                            weather.locationSource === 'device_gps'
-                              ? 'GPS'
-                              : weather.locationSource === 'profile_location'
-                                ? 'Profil'
-                                : 'Manual'}
-                          </span>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                              {weather.source === 'bmkg'
+                                ? 'BMKG'
+                                : weather.source === 'open-meteo'
+                                  ? 'Open-Meteo'
+                                  : weather.provider || 'Cuaca'}
+                            </span>
+                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-[#1b6b3a]">
+                              {userLocation?.source === 'device_gps' ||
+                              weather.locationSource === 'device_gps'
+                                ? 'GPS'
+                                : weather.locationSource === 'profile_location'
+                                  ? 'Profil'
+                                  : weather.locationSource === 'orchard_block'
+                                    ? 'Kebun'
+                                    : 'Manual'}
+                            </span>
+                          </div>
                         </div>
+                        {weather.fallbackUsed && (
+                          <p className="rounded-lg bg-amber-50 px-2 py-1 text-[10px] text-amber-800">
+                            Menggunakan provider alternatif ({weather.source === 'bmkg' ? 'BMKG' : 'Open-Meteo'}).
+                          </p>
+                        )}
                         {weather.current.conditionLabel && (
                           <p className="text-xs font-medium text-[#1b6b3a]">
                             {weather.current.conditionLabel}
@@ -620,7 +636,10 @@ export const AiAssistantPage: React.FC = () => {
                           <div>
                             <p className="text-[10px] text-slate-500">Curah Hujan</p>
                             <p className="text-sm font-bold text-[#102116]">
-                              {weather.current.precipitationMm ?? 0} mm
+                              {weather.current.precipitationMm !== null &&
+                              weather.current.precipitationMm !== undefined
+                                ? `${weather.current.precipitationMm} mm`
+                                : 'T/A'}
                             </p>
                           </div>
                           <div>
@@ -631,9 +650,14 @@ export const AiAssistantPage: React.FC = () => {
                           </div>
                         </div>
                         <p className="text-[10px] text-slate-500">
-                          Pengamatan: {weather.current.time.replace('T', ' ')}
+                          Prakiraan: {(weather.forecastTime || weather.current.time).replace('T', ' ')}
                           {weather.timezone ? ` (${weather.timezone})` : ''}
                         </p>
+                        {weather.analysisDate && (
+                          <p className="text-[10px] text-slate-400">
+                            Pembaruan BMKG: {weather.analysisDate.replace('T', ' ')}
+                          </p>
+                        )}
                         <IonButton
                           size="small"
                           fill="clear"

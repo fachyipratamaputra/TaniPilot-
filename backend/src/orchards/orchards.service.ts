@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Orchard } from '../database/firestore/entities';
 import { compareText, FarmRepository } from '../database/repositories/farm.repository';
+import { normalizeAdm4Code } from '../weather/weather.types';
 import { CreateOrchardDto, UpdateOrchardDto } from './dto/orchard.dto';
 
 @Injectable()
@@ -25,6 +26,7 @@ export class OrchardsService {
       location: dto.location.trim(),
       latitude: dto.latitude ?? null,
       longitude: dto.longitude ?? null,
+      adm4Code: normalizeAdm4Code(dto.adm4Code) ?? null,
       totalAreaHa: dto.totalAreaHa ?? null,
       primaryCrop: dto.primaryCrop ?? 'CITRUS',
       conditionNotes: dto.conditionNotes?.trim() || null,
@@ -48,6 +50,8 @@ export class OrchardsService {
       location: dto.location?.trim(),
       latitude: dto.latitude,
       longitude: dto.longitude,
+      adm4Code:
+        dto.adm4Code === undefined ? undefined : normalizeAdm4Code(dto.adm4Code) ?? null,
       totalAreaHa: dto.totalAreaHa,
       primaryCrop: dto.primaryCrop,
       conditionNotes:
