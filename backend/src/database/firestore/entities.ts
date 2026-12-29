@@ -203,3 +203,75 @@ export interface AuditLog {
   details: JsonValue;
   createdAt: Date;
 }
+
+export type CareRuleType = 'IRRIGATION' | 'FERTILIZATION';
+export type WeatherCondition = 'RAIN_EXPECTED' | 'NO_RAIN';
+export type GrowthPhase = 'VEGETATIVE' | 'GENERATIVE';
+
+/** Aturan pengairan/pemupukan. Tidak memuat dosis; dosis tetap di `dose_rules` terverifikasi. */
+export interface CareRule {
+  id: string;
+  ownerId: string;
+  type: CareRuleType;
+  cropType: CropType;
+  /** Hanya untuk IRRIGATION. */
+  weatherCondition: WeatherCondition | null;
+  /** Hanya untuk FERTILIZATION. */
+  growthPhase: GrowthPhase | null;
+  recommendation: string;
+  sourceName: string;
+  sourceUrl: string;
+  /** true = aturan alur demo, bukan anjuran lapangan. */
+  isSimulation: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type RecommendationStatus = 'WAITING_FEEDBACK' | 'FEEDBACK_RECEIVED' | 'COMPLETED';
+
+export interface RecommendationContent {
+  summary: string;
+  irrigation: string | null;
+  fertilization: string | null;
+  disease: string | null;
+}
+
+export interface RecommendationContext {
+  /** Cuaca saat rekomendasi dibuat, mis. hasil WeatherService. */
+  weather: JsonValue;
+  /** Sumber data cuaca, mis. `open-meteo`. */
+  weatherSource: string | null;
+  weatherFetchedAt: string | null;
+  symptoms: string[];
+  /** ID entri knowledge base, atau URL sumber bila belum ada entrinya. */
+  referenceIds: string[];
+  careRuleIds: string[];
+  diseasePrediction: JsonValue;
+}
+
+export interface RecommendationFeedback {
+  feedbackId: string;
+  type: 'CONFIRM' | 'CORRECTION';
+  note: string | null;
+}
+
+export interface RecommendationSession {
+  id: string;
+  ownerId: string;
+  orchardId: string;
+  blockId: string | null;
+  requestId: string;
+  status: RecommendationStatus;
+  context: RecommendationContext;
+  initialRecommendation: RecommendationContent;
+  initialAt: Date;
+  feedback: RecommendationFeedback | null;
+  feedbackAt: Date | null;
+  finalRecommendation: RecommendationContent | null;
+  finalizedAt: Date | null;
+  /** Terisi bila penilaian ulang terakhir gagal; boleh dicoba lagi. */
+  lastReassessFailedAt: Date | null;
+  isSimulation: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}

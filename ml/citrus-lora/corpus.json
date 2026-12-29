@@ -1,0 +1,47 @@
+{
+  "cakupan": "Empat kandidat penyakit jeruk dari korpus awal dan bahan Arya.",
+  "entries": {
+    "greasy_spot": {
+      "nama": "Greasy spot",
+      "ringkasan": "Malam hangat dan lembap serta riwayat hujan memberi konteks. Pada daun dewasa cari bercak gelap agak menonjol di sisi bawah yang dapat berpasangan dengan bagian menguning di sisi atas.",
+      "pemeriksaan": "Periksa kedua sisi daun dewasa dan dokumentasikan kecocokan gejala.",
+      "sources": [
+        "https://ask.ifas.ufl.edu/publication/CG018",
+        "https://ask.ifas.ufl.edu/publication/HS263",
+        "https://gd.eppo.int/taxon/MYCOCI"
+      ],
+      "penanganan_setelah_konfirmasi": "Tinjau kebersihan bawah tajuk dan konsultasikan pengendalian setempat. Panduan mencatat daun gugur sebagai sumber inokulum."
+    },
+    "melanose": {
+      "nama": "Melanose",
+      "ringkasan": "Bercak kecil gelap dan kasar pada buah muda dapat menjadi petunjuk. Catat pula adanya ranting mati dan periode basah.",
+      "pemeriksaan": "Foto permukaan buah muda dan amati ranting mati di sekitar tajuk.",
+      "sources": [
+        "https://ask.ifas.ufl.edu/publication/CG019",
+        "https://ask.ifas.ufl.edu/publication/CH159",
+        "https://gd.eppo.int/taxon/DIAPCI"
+      ],
+      "penanganan_setelah_konfirmasi": "Tinjau sanitasi tajuk dan pemangkasan ranting mati bersama petugas pertanian setempat."
+    },
+    "postbloom_fruit_drop": {
+      "nama": "Postbloom fruit drop",
+      "ringkasan": "Cari bercak jingga kecokelatan pada mahkota bunga jeruk dan rontoknya buah yang baru terbentuk, khususnya jika hujan terjadi saat pembungaan.",
+      "pemeriksaan": "Periksa bunga yang masih ada, catat tahap berbunga, dan dokumentasikan buah muda yang rontok.",
+      "sources": [
+        "https://ask.ifas.ufl.edu/publication/CG007",
+        "https://ask.ifas.ufl.edu/publication/CH159",
+        "https://ask.ifas.ufl.edu/publication/CH092"
+      ],
+      "penanganan_setelah_konfirmasi": "Tinjau sirkulasi udara di tajuk dan hindari membasahi bunga saat menyiram."
+    },
+    "anthracnose": {
+      "nama": "Antraknosa jeruk",
+      "ringkasan": "Coretan pada kulit buah yang tidak hilang saat dicuci, disertai mati pucuk atau ranting kering, menjadi petunjuk untuk diperiksa. Periode basah dapat memberi konteks tambahan.",
+      "pemeriksaan": "Foto coretan buah dan periksa apakah ada mati pucuk atau ranting kering.",
+      "penanganan_setelah_konfirmasi": "Dokumentasikan gejala dan minta petugas pertanian setempat menilai sanitasi tajuk dan penanganan.",
+      "sources": [
+        "https://ipm.ucanr.edu/agriculture/citrus/anthracnose/"
+      ]
+    }
+  }
+}

@@ -112,6 +112,8 @@ ditolak Firestore, misalnya array bersarang).
 | AIMessage | `ai_messages` | conversationId (ownership lewat percakapan) |
 | AuditLog | `audit_logs` | ownerId, entityType, entityId |
 | (baru) | `unique_keys` | pengganti UNIQUE constraint |
+| (baru) | `care_rules` | ownerId |
+| (baru) | `recommendation_sessions` | ownerId, orchardId, blockId |
 
 ### Pengganti constraint PostgreSQL
 
@@ -214,6 +216,67 @@ Exception NestJS, langsung menjadi respons HTTP bila diteruskan dari controller.
 | `BadRequestException` (400) | stok tidak cukup, jumlah/satuan/tanggal tidak sah, aturan dosis belum terverifikasi |
 | `ConflictException` (409) | status jadwal tidak sesuai, sudah direalisasi, `idempotencyKey` dipakai untuk permintaan lain, email dipakai akun lain |
 | `ServiceUnavailableException` (503) | Firestore belum dikonfigurasi |
+
+### Aturan pengairan/pemupukan dan riwayat rekomendasi
+
+`care_rules`: `type` (`IRRIGATION` | `FERTILIZATION`), `cropType`, `weatherCondition`
+(`RAIN_EXPECTED` | `NO_RAIN`), `growthPhase` (`VEGETATIVE` | `GENERATIVE`), `recommendation`,
+`sourceName`, `sourceUrl`, `isSimulation`. Tidak memuat dosis. Aturan demo bertanda
+`isSimulation: true`; prinsipnya dari panduan UF/IFAS Florida, bukan anjuran lapangan Indonesia.
+
+`recommendation_sessions`: satu dokumen per rekomendasi, waktu memakai server timestamp.
+
+| `status` | Arti |
+|---|---|
+| `WAITING_FEEDBACK` | rekomendasi awal tersimpan, menunggu pengguna |
+| `FEEDBACK_RECEIVED` | ada konfirmasi/koreksi, belum ada hasil akhir (`lastReassessFailedAt` bila gagal) |
+| `COMPLETED` | `finalRecommendation` tersimpan; `initialRecommendation` tetap ada |
+
+Titik sambung (`TaniPilotDataService`, `ownerId` = `@CurrentUser().id`):
+
+```ts
+// 1. Setelah agent membuat rekomendasi awal
+const { session } = await data.startRecommendation(ownerId, {
+  requestId,            // satu per permintaan user, dipakai lagi saat retry
+  orchardId,
+  blockId,
+  context: {
+    weather,            // hasil WeatherService.getForecastForOwner; source & fetchedAt ikut tersimpan
+    symptoms: ['bercak gelap di bawah daun'],
+    // ID knowledge base (penyakit) dan URL sumber aturan pengairan/pupuk
+    referenceIds: ['citrus-greasy-spot-eppo', ...rules.map((r) => r.sourceUrl)],
+    careRuleIds: rules.map((r) => r.id),
+    diseasePrediction,  // keluaran tool prediksi_penyakit
+  },
+  recommendation: { summary, irrigation, fertilization, disease },
+});
+
+// 2. Pengguna menjawab (juga tersedia: POST /api/v1/recommendations/:id/feedback)
+await data.submitRecommendationFeedback(ownerId, session.id, {
+  feedbackId,           // satu per kiriman, dipakai lagi saat retry
+  type: 'CORRECTION',   // atau 'CONFIRM'
+  note: 'Prakiraan hujan, tapi di kebun cuma mendung.',
+});
+
+// 3. Nilai ulang. Hasil akhir hanya tersimpan bila callback berhasil.
+await data.reassessRecommendation(ownerId, session.id, async (s) => {
+  // panggil Gemini dengan s.context, s.initialRecommendation, s.feedback
+  return { summary, irrigation, fertilization, disease };
+});
+```
+
+Aturan dibaca dengan `data.listCareRules(ownerId, { type, cropType, weatherCondition, growthPhase })`.
+Ambang untuk menentukan `RAIN_EXPECTED` belum ditetapkan.
+
+Endpoint: `GET /api/v1/recommendations?orchardId=`, `GET /api/v1/recommendations/:id`,
+`POST /api/v1/recommendations/:id/feedback`. Rekomendasi awal dan akhir sengaja tidak bisa dikirim
+dari client. Satu sesi menerima satu masukan.
+
+ID referensi per label model penyakit: `greasy_spot` -> `citrus-greasy-spot-eppo`, `melanose` ->
+`citrus-melanose-eppo`, `anthracnose` -> `citrus-anthracnose-ucipm`. `postbloom_fruit_drop` belum ada di
+knowledge base; pakai URL `https://ask.ifas.ufl.edu/publication/CG007`.
+
+Data demo (emulator saja, aman diulang): `npx ts-node scripts/seed-demo.ts <USER_ID>`.
 
 ## 5. Migrasi data lama
 

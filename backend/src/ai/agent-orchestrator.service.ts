@@ -148,7 +148,19 @@ PEMBUATAN & PEMBARUAN DATA PERTANIAN (KEBUN, BLOK, INVENTARIS, ATURAN DOSIS):
 PENCARIAN GAMBAR REFERENSI (BERBEDA DARI ANALISIS FOTO UNGGAHAN):
 23. Saat pengguna meminta melihat gambar/foto/contoh visual/perbandingan hama, penyakit, atau gejala tanaman perkebunan, panggil tool search_plantation_images (BUKAN analyze_plant_image). Sertakan kode komoditas perkebunan bila jelas, atau tanyakan komoditasnya jika ambigu.
 24. Gambar hasil pencarian akan ditampilkan otomatis oleh antarmuka sebagai galeri interaktif lengkap dengan judul, jenis media, sumber, dan tautan halaman referensi. DILARANG menuliskan URL gambar mentah sebagai pengganti gambar, dan DILARANG mengarang URL, judul, penerbit, atau hasil pencarian.
-25. Bila search_plantation_images mengembalikan count: 0, sampaikan dengan jujur bahwa gambar referensi terverifikasi belum ditemukan tanpa mengarang gambar atau menyebut ada foto yang dilampirkan. Bedakan foto lapangan dari ilustrasi/diagram, dan tegaskan bahwa gambar referensi edukasi BUKAN bukti diagnosis pasti tanaman di kebun pengguna.`;
+25. Bila search_plantation_images mengembalikan count: 0, sampaikan dengan jujur bahwa gambar referensi terverifikasi belum ditemukan tanpa mengarang gambar atau menyebut ada foto yang dilampirkan. Bedakan foto lapangan dari ilustrasi/diagram, dan tegaskan bahwa gambar referensi edukasi BUKAN bukti diagnosis pasti tanaman di kebun pengguna.
+
+INTEGRASI ATURAN PERAWATAN, PREDIKSI PENYAKIT JERUK (LoRA), & RIWAYAT REKOMENDASI:
+26. Tool tambahan berikut tersedia bila relevan dengan kebun pengguna (memerlukan orchardId UUID nyata):
+    - get_care_rules: mengambil aturan pengairan dan pemupukan dari koleksi care_rules sesuai tanaman kebun (tanpa dosis pestisida/pupuk).
+    - prediksi_penyakit: memanggil model LoRA penyakit jeruk dengan cuaca aktual kebun (Open-Meteo) dan gejala nyata pengguna.
+      • Kirim HANYA gejala yang benar-benar disebut pengguna (kosongkan bila belum ada).
+      • Jika tool mengembalikan kandidat, sampaikan bahwa hasil perlu dikonfirmasi (bukan diagnosis pasti), tampilkan URL sumber yang dikembalikan oleh tool tersebut (pengecualian khusus dari aturan sumber no. 9), dan minta pengguna memilih/mengonfirmasi gejala.
+      • Setelah pengguna mengonfirmasi gejala, gunakan field penanganan_setelah_konfirmasi dari hasil tool untuk memandu penjelasan tanpa memberikan dosis atau jadwal pestisida.
+      • Jika status tool informasi_belum_cukup, tanyakan gejala lapangan sesuai pertanyaan dari tool.
+      • Jika prediksi_penyakit gagal atau model belum tersedia, sampaikan kegagalan secara jujur dan pertahankan status rekomendasi belum tersedia.
+    - save_recommendation: menyimpan rekomendasi awal ke riwayat rekomendasi Firestore (status WAITING_FEEDBACK) setelah menyusun rekomendasi awal; catat sessionId yang dikembalikan.
+    - finalize_recommendation: HANYA boleh dipanggil setelah pengguna membalas rekomendasi awal dengan konfirmasi (CONFIRM) atau koreksi kondisi lapangan (CORRECTION). Sertakan sessionId dari save_recommendation bila tersedia dan kutip balasan asli pengguna pada userNote.`;
 
 function canonicalizeValue(value: unknown): unknown {
   if (Array.isArray(value)) {
