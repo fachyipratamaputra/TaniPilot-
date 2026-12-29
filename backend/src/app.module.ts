@@ -13,6 +13,7 @@ import { InventoryModule } from './inventory/inventory.module';
 import { KnowledgeBaseModule } from './knowledge-base/knowledge-base.module';
 import { OrchardsModule } from './orchards/orchards.module';
 import { RealizationsModule } from './realizations/realizations.module';
+import { RecommendationsModule } from './recommendations/recommendations.module';
 import { ReportsModule } from './reports/reports.module';
 import { UsersModule } from './users/users.module';
 import { WeatherModule } from './weather/weather.module';
@@ -38,6 +39,7 @@ import { WorkSchedulesModule } from './work-schedules/work-schedules.module';
     WorkSchedulesModule,
     ApprovalsModule,
     RealizationsModule,
+    RecommendationsModule,
     ReportsModule,
     AiModule,
   ],

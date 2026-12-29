@@ -1,6 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 import { FirestoreService } from './firestore/firestore.service';
 import { ActivityRepository } from './repositories/activity.repository';
+import { CareRulesRepository } from './repositories/care-rules.repository';
+import { RecommendationsRepository } from './repositories/recommendations.repository';
 import { ConversationsRepository } from './repositories/conversations.repository';
 import { DoseRulesRepository } from './repositories/dose-rules.repository';
 import { FarmRepository } from './repositories/farm.repository';
@@ -18,6 +20,8 @@ const PROVIDERS = [
   ActivityRepository,
   ConversationsRepository,
   WorkRepository,
+  CareRulesRepository,
+  RecommendationsRepository,
   TaniPilotDataService,
 ];
 

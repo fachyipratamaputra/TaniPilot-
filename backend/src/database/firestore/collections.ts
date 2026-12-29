@@ -13,6 +13,8 @@ export const COLLECTIONS = {
   aiConversations: 'ai_conversations',
   aiMessages: 'ai_messages',
   auditLogs: 'audit_logs',
+  careRules: 'care_rules',
+  recommendationSessions: 'recommendation_sessions',
   /** Pengganti UNIQUE constraint PostgreSQL. */
   uniqueKeys: 'unique_keys',
 } as const;

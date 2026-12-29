@@ -1,0 +1,410 @@
+{
+  "base": "Qwen/Qwen2.5-0.5B-Instruct",
+  "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "epochs": 24,
+  "train_rows": 120,
+  "test_rows": 14,
+  "training_loss": [
+    1.8888088464736938,
+    2.026829719543457,
+    1.7969679832458496,
+    1.7076129913330078,
+    1.676439642906189,
+    1.865400791168213,
+    1.5081905126571655,
+    1.3936165571212769,
+    1.4264532327651978,
+    1.3004698753356934,
+    1.2922255992889404,
+    1.172877550125122,
+    1.0767256021499634,
+    1.0070223808288574,
+    0.8814695477485657,
+    0.8728551864624023,
+    0.9276266694068909,
+    0.9640295505523682,
+    0.7259038090705872,
+    0.8230991959571838,
+    1.0332978963851929,
+    0.6728165149688721,
+    0.6926131248474121,
+    0.7898890376091003
+  ],
+  "baseline": {
+    "exact_accuracy": 0.21428571428571427,
+    "samples": [
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 28,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "tidak diketahui",
+          "gejala": "cuaca gerah, belum melihat daun, buah, atau bunga",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "A",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 29,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "berbunga",
+          "gejala": "ranting hijau terlihat biasa, belum ada detail tentang bercak",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "A",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 30,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "vegetatif",
+          "gejala": "sisi balik daun yang sudah tua ada lepuh gelap; bagian depan kuning setempat",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "B",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 28,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "vegetatif",
+          "gejala": "daun dewasa bagian bawah memiliki bintik cokelat gelap menonjol",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "B",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 29,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "buah muda",
+          "gejala": "ada pola titik gelap kasar di permukaan buah kecil serta ranting yang sudah mati",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "C",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 30,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "buah muda",
+          "gejala": "kulit jeruk yang masih muda kasar karena titik-titik timbul",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "C",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 28,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "berbunga",
+          "gejala": "setelah berbunga, beberapa buah kecil gugur; petal sempat bernoda oranye kecokelatan",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "D",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 29,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "berbunga",
+          "gejala": "noda jingga tampak pada bunga dan buah yang baru terbentuk jatuh",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "D",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 30,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "buah muda",
+          "gejala": "bawah daun tua berlepuh gelap, sementara buah muda teraba kasar dan bertitik gelap",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "E",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 28,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "buah muda",
+          "gejala": "daun dewasa berbercak timbul di baliknya. Pada buah muda ada titik gelap kasar",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "E",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 29,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "tidak diketahui",
+          "gejala": "tampak jejak garis kehitaman pada buah yang masih terlihat setelah dibasuh dan ujung pucuk mati",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "F",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 30,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "buah muda",
+          "gejala": "buah kecil bergaris kusam kehijauan, sementara beberapa ujung cabang sudah kering",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "F",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 26,
+          "kelembapan_pct": 95,
+          "musim": "hujan",
+          "fase": "berbunga",
+          "gejala": "",
+          "malam_hangat_lembap_berulang": true
+        },
+        "expected": "B",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 26,
+          "kelembapan_pct": 95,
+          "musim": "hujan",
+          "fase": "berbunga",
+          "gejala": "",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "A",
+        "predicted": "B"
+      }
+    ]
+  },
+  "adapted": {
+    "exact_accuracy": 0.7142857142857143,
+    "samples": [
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 28,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "tidak diketahui",
+          "gejala": "cuaca gerah, belum melihat daun, buah, atau bunga",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "A",
+        "predicted": "A"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 29,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "berbunga",
+          "gejala": "ranting hijau terlihat biasa, belum ada detail tentang bercak",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "A",
+        "predicted": "A"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 30,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "vegetatif",
+          "gejala": "sisi balik daun yang sudah tua ada lepuh gelap; bagian depan kuning setempat",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "B",
+        "predicted": "C"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 28,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "vegetatif",
+          "gejala": "daun dewasa bagian bawah memiliki bintik cokelat gelap menonjol",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "B",
+        "predicted": "C"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 29,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "buah muda",
+          "gejala": "ada pola titik gelap kasar di permukaan buah kecil serta ranting yang sudah mati",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "C",
+        "predicted": "C"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 30,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "buah muda",
+          "gejala": "kulit jeruk yang masih muda kasar karena titik-titik timbul",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "C",
+        "predicted": "C"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 28,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "berbunga",
+          "gejala": "setelah berbunga, beberapa buah kecil gugur; petal sempat bernoda oranye kecokelatan",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "D",
+        "predicted": "D"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 29,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "berbunga",
+          "gejala": "noda jingga tampak pada bunga dan buah yang baru terbentuk jatuh",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "D",
+        "predicted": "C"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 30,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "buah muda",
+          "gejala": "bawah daun tua berlepuh gelap, sementara buah muda teraba kasar dan bertitik gelap",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "E",
+        "predicted": "E"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 28,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "buah muda",
+          "gejala": "daun dewasa berbercak timbul di baliknya. Pada buah muda ada titik gelap kasar",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "E",
+        "predicted": "E"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 29,
+          "kelembapan_pct": 84,
+          "musim": "hujan",
+          "fase": "tidak diketahui",
+          "gejala": "tampak jejak garis kehitaman pada buah yang masih terlihat setelah dibasuh dan ujung pucuk mati",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "F",
+        "predicted": "F"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 30,
+          "kelembapan_pct": 92,
+          "musim": "hujan",
+          "fase": "buah muda",
+          "gejala": "buah kecil bergaris kusam kehijauan, sementara beberapa ujung cabang sudah kering",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "F",
+        "predicted": "C"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 26,
+          "kelembapan_pct": 95,
+          "musim": "hujan",
+          "fase": "berbunga",
+          "gejala": "",
+          "malam_hangat_lembap_berulang": true
+        },
+        "expected": "B",
+        "predicted": "B"
+      },
+      {
+        "input": {
+          "tanaman": "jeruk",
+          "suhu_c": 26,
+          "kelembapan_pct": 95,
+          "musim": "hujan",
+          "fase": "berbunga",
+          "gejala": "",
+          "malam_hangat_lembap_berulang": false
+        },
+        "expected": "A",
+        "predicted": "A"
+      }
+    ]
+  },
+  "data_kind": "skenario simulasi dari parafrasa rujukan agronomi",
+  "metode": "LoRA pada lm_head, loss terbatasi pada enam token kandidat",
+  "commit_bahan_arya": "e3d54c03f0efdbbf1b3a7cd1b5b17ee812985bba"
+}
