@@ -153,7 +153,7 @@ export class FunctionCallingService {
       {
         name: 'get_weather_forecast',
         description:
-          'Mengambil prakiraan cuaca aktual Open-Meteo berdasarkan koordinat kebun atau blok yang tersimpan di database.',
+          'Mengambil prakiraan cuaca Open-Meteo (BUKAN pengukuran kelembapan tanah aktual) berdasarkan koordinat kebun atau blok yang tersimpan di Firestore. Jangan mengarang koordinat bila lokasi tidak tersedia atau tidak valid.',
         parameters: {
           type: Type.OBJECT,
           properties: {

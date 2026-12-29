@@ -1,7 +1,7 @@
 import React from 'react';
 import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { FloatingAiAssistant } from './components/ai/FloatingAiAssistant';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AiChatProvider } from './contexts/AiChatContext';
@@ -28,6 +28,11 @@ import { SettingsPage } from './pages/SettingsPage';
 setupIonicReact({
   mode: 'md',
 });
+
+const AiAliasRedirect: React.FC = () => {
+  const location = useLocation();
+  return <Navigate to={`/ai-assistant${location.search}`} replace />;
+};
 
 export const App: React.FC = () => {
   return (
@@ -152,6 +157,14 @@ export const App: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <ReportsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/ai"
+                element={
+                  <ProtectedRoute>
+                    <AiAliasRedirect />
                   </ProtectedRoute>
                 }
               />

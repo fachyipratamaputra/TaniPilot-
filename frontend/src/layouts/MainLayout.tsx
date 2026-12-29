@@ -31,6 +31,7 @@ import {
   logOutOutline,
   personCircleOutline,
   settingsOutline,
+  sparklesOutline,
 } from 'ionicons/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
@@ -44,6 +45,7 @@ interface NavItem {
 
 const PRIMARY_NAV: NavItem[] = [
   { label: 'Dashboard', path: '/dashboard', icon: gridOutline },
+  { label: 'TaniPilot AI', path: '/ai-assistant', icon: sparklesOutline },
   { label: 'Kebun & Blok', path: '/orchards', icon: leafOutline },
   { label: 'Stok Bahan', path: '/inventory', icon: cubeOutline },
   { label: 'Aturan Dosis', path: '/dose-rules', icon: flaskOutline },
@@ -67,6 +69,13 @@ interface MainLayoutProps {
 const isNavItemActive = (pathname: string, targetPath: string): boolean => {
   if (targetPath === '/dashboard') {
     return pathname === '/dashboard' || pathname === '/preview';
+  }
+  if (targetPath === '/ai-assistant') {
+    return (
+      pathname === '/ai' ||
+      pathname === '/ai-assistant' ||
+      pathname.startsWith('/ai-assistant/')
+    );
   }
   if (targetPath === '/orchards') {
     return pathname === '/orchards' || pathname.startsWith('/orchards/') || pathname.startsWith('/blocks/');

@@ -230,6 +230,20 @@ export interface CreateDraftWorkPlanInput {
   limitations?: string;
 }
 
+export interface UpdateDraftWorkPlanInput {
+  ownerId: string;
+  scheduleId: string;
+  title?: string;
+  scheduledAt?: string;
+  plannedQuantity?: number;
+  revisionReason?: string;
+}
+
+export interface SubmitForApprovalInput {
+  ownerId: string;
+  scheduleId: string;
+}
+
 export interface GetApprovalStatusInput {
   ownerId: string;
   workScheduleId?: string;
@@ -266,6 +280,8 @@ export interface YosefToolsPort {
   getDoseRules?(input: GetDoseRulesInput): Promise<unknown>;
   getWorkSchedule?(input: GetWorkScheduleInput): Promise<unknown>;
   createDraftWorkPlan?(input: CreateDraftWorkPlanInput): Promise<unknown>;
+  updateDraftWorkPlan?(input: UpdateDraftWorkPlanInput): Promise<unknown>;
+  submitForApproval?(input: SubmitForApprovalInput): Promise<unknown>;
   getApprovalStatus?(input: GetApprovalStatusInput): Promise<GetApprovalStatusOutput>;
 }
 
@@ -354,6 +370,30 @@ export const TARGET_TOOL_CONTRACT_SPECS: readonly TargetToolContractSpec[] = [
     requiredParams: ['blockId', 'title', 'workType', 'scheduledAt', 'recommendationReason'],
     optionalParams: ['inventoryItemId', 'doseRuleId', 'plannedQuantity', 'plannedUnit', 'limitations'],
     notes: 'Human-in-the-loop wajib: status selalu DRAFT hingga disetujui manusia.',
+  },
+  {
+    toolName: 'update_draft_work_plan',
+    ownerModule: 'YOSEF',
+    safetyLevel: 'DRAFT_ONLY',
+    sourceLabel: 'Revisi Draft Rencana Kerja',
+    description:
+      'Memperbarui draft rencana kerja yang sudah ada (hanya status DRAFT atau PENDING_APPROVAL) dan mengembalikan statusnya ke DRAFT untuk ditinjau ulang manusia.',
+    requiredParams: ['scheduleId'],
+    optionalParams: ['title', 'scheduledAt', 'plannedQuantity', 'revisionReason'],
+    notes:
+      'Terintegrasi dengan ApprovalWorkflowRepository.editPlan milik Yosef. Menolak status APPROVED, REJECTED, COMPLETED, atau CANCELLED.',
+  },
+  {
+    toolName: 'submit_for_approval',
+    ownerModule: 'YOSEF',
+    safetyLevel: 'DRAFT_ONLY',
+    sourceLabel: 'Pengajuan Persetujuan Draft',
+    description:
+      'Mengajukan rencana berstatus DRAFT ke PENDING_APPROVAL untuk ditinjau manusia. Idempoten dan tidak pernah menyetujui draft.',
+    requiredParams: ['scheduleId'],
+    optionalParams: [],
+    notes:
+      'Terintegrasi dengan ApprovalWorkflowRepository.submitForApproval milik Yosef dengan actorType AI_AGENT dan audit log.',
   },
   {
     toolName: 'get_approval_status',

@@ -92,7 +92,12 @@ export class TaskPlannerService {
       /(apa yang harus|lakukan|tindakan|rekomendasi|solusi|saran|penanganan|menangani|tangani|cara mengatasi|mengatasi|langkah|cocok untuk|waktu yang baik)/i.test(
         text,
       );
+    const asksIrrigation =
+      /(siram|disiram|menyiram|penyiraman|irigasi|pengairan|tanah(?:\s+\w+){0,2}\s+kering|kering\s+sekali|kelembapan\s+tanah|kebutuhan\s+air)/i.test(
+        text,
+      );
     const asksWeather =
+      asksIrrigation ||
       /(cuaca|hujan|suhu|angin|lembap|kelembapan|prakiraan|semprot|penyemprotan|hari ini|besok|minggu depan|kapan waktu|waktu yang baik|cuaca di lokasi)/i.test(
         text,
       );
@@ -135,8 +140,12 @@ export class TaskPlannerService {
       /\b(setujui|menyetujui|tolak|menolak|approve|reject|batalkan\s+(?:persetujuan|approval))\b/i.test(
         text,
       );
+    const asksApprovalSubmit =
+      /\b(ajukan|mengajukan|kirim\s+untuk\s+persetujuan|submit)\b/i.test(text) &&
+      !asksApprovalDecision;
     const asksApproval =
       asksApprovalDecision ||
+      asksApprovalSubmit ||
       /(persetujuan|approval|disetujui|ditolak|status draft|pending)/i.test(text);
     const asksCreateDraftAction =
       /(buatkan|buat|susun|simpan|jadwalkan|program perawatan|usulan)/i.test(text) &&
@@ -169,9 +178,17 @@ export class TaskPlannerService {
     const hasQuantityUnit = /\b\d+(?:[.,]\d+)?\s*(?:kg|gram|g|liter|l|ml|botol|karung|sak|ha|hektar|hektare)\b/i.test(
       text,
     );
+    const isRecommendationPhrasing =
+      /(?:buatkan|buat|bikin)\s+(?:rekomendasi|saran|analisis|ringkasan|evaluasi|panduan)/i.test(
+        text,
+      ) &&
+      !/(?:kebun\s+baru|blok\s+baru|(?:tambah|tambahkan|daftarkan|ubah|ganti|perbarui|update|edit)\s+(?:\w+\s+){0,2}(?:kebun|blok|stok|inventaris|item|produk|pupuk|pestisida|aturan\s+dosis))/i.test(
+        text,
+      );
     const isMasterDataCreateOrUpdate =
       !asksDraft &&
       !asksApproval &&
+      !isRecommendationPhrasing &&
       hasMutateVerb &&
       (mentionsOrchardEntity ||
         mentionsBlockEntity ||
@@ -181,10 +198,10 @@ export class TaskPlannerService {
           (hasQuantityUnit || /\b(inventaris|item|produk|pupuk|pestisida)\b/i.test(text)) &&
           !/(rekomendasi|cocok|tepat|penyebab|menguning|dosis)/i.test(text)));
 
-    // Jangan salah klasifikasikan koreksi rekomendasi AI sebagai DATA_MANAGEMENT
+    // Jangan salah klasifikasikan koreksi rekomendasi AI atau kondisi tanah lapangan sebagai DATA_MANAGEMENT
     const isRecommendationCorrection =
       Boolean(params.hasCorrection) ||
-      /(rekomendasi tadi|sulit diterapkan|tidak sesuai|kurang cocok|ubah rekomendasi|terlalu mahal|tidak punya|tidak ada stok)/i.test(
+      /(rekomendasi tadi|sulit diterapkan|tidak sesuai|kurang cocok|ubah rekomendasi|terlalu mahal|tidak punya|tidak ada stok|tanah(?:\s+\w+){0,3}\s+kering|ternyata\s+(?:tanah|kondisi|daun|cuaca))/i.test(
         text,
       );
     const isCorrection =
@@ -435,23 +452,29 @@ export class TaskPlannerService {
       informationNeeds.push('Data kebun/blok (komoditas, jumlah pohon, usia, catatan kondisi)');
     }
 
-    // 3. Pengetahuan Agronomi: relevan untuk gejala, penyakit, hama, penanganan,
-    //    koreksi agronomi, kombinasi cuaca+pemupukan/semprot, atau pemilihan/dosis pupuk.
-    const needsKnowledge =
+    // 3. Pengetahuan Agronomi: WAJIB untuk rekomendasi agronomi (penyiraman/irigasi,
+    //    pemupukan, pengendalian hama, penyakit tanaman), gejala, koreksi agronomi,
+    //    kombinasi cuaca+pemupukan/semprot, atau pemilihan/dosis pupuk.
+    const isAgronomicRecommendation =
+      (asksIrrigation && !isCorrection) ||
       asksHealth ||
-      isCorrection ||
       asksFertilizerChoice ||
-      (asksDose && mentionsFertilizerOrPesticide) ||
+      (asksAction && mentionsFertilizerOrPesticide) ||
       (asksWeather && mentionsFertilizerOrPesticide) ||
-      isBroadFarmAssessment ||
+      isBroadFarmAssessment;
+    const needsKnowledge =
+      isAgronomicRecommendation ||
+      isCorrection ||
+      (asksDose && mentionsFertilizerOrPesticide) ||
       (asksAction && (usesPriorPhotoContext || !asksWeather));
     if (needsKnowledge) {
       steps.push({
         id: 'step_knowledge',
         label: 'Mencari referensi agronomi terverifikasi',
-        reason: 'Menyelaraskan penjelasan dan rekomendasi dengan bukti agronomi resmi.',
+        reason:
+          'Wajib menyelaraskan rekomendasi penyiraman, pemupukan, hama, atau penyakit dengan bukti agronomi resmi sebelum jawaban final.',
         suggestedTools: ['retrieve_agricultural_knowledge'],
-        required: false,
+        required: isAgronomicRecommendation,
       });
       informationNeeds.push('Referensi agronomi terkait gejala atau praktik perawatan');
     }
@@ -529,15 +552,21 @@ export class TaskPlannerService {
       });
     }
 
-    // 7. Status Persetujuan: HANYA bila diminta.
+    // 7. Status Persetujuan / Pengajuan Persetujuan (tanpa menyetujui/menolak otomatis)
     if (asksApproval) {
       steps.push({
         id: 'step_approval_status',
-        label: 'Memeriksa status persetujuan rencana kerja',
+        label: asksApprovalSubmit
+          ? 'Mengajukan draft untuk ditinjau pengelola'
+          : 'Memeriksa status persetujuan rencana kerja',
         reason: asksApprovalDecision
           ? 'AI tidak boleh menyetujui/menolak/membatalkan persetujuan secara otomatis; AI hanya memeriksa status dan mengarahkan pengguna ke tindakan persetujuan manusia.'
-          : 'Mengetahui apakah draft sudah disetujui, diubah, atau ditolak oleh pengelola.',
-        suggestedTools: ['get_approval_status', 'get_work_schedule'],
+          : asksApprovalSubmit
+            ? 'AI boleh mengajukan draft (DRAFT → PENDING_APPROVAL), tetapi keputusan persetujuan akhir tetap di tangan pengelola kebun.'
+            : 'Mengetahui apakah draft sudah disetujui, diubah, atau ditolak oleh pengelola.',
+        suggestedTools: asksApprovalSubmit
+          ? ['get_work_schedule', 'submit_for_approval', 'get_approval_status']
+          : ['get_approval_status', 'get_work_schedule'],
         required: true,
       });
       informationNeeds.push('Status persetujuan dan jadwal pekerjaan');
@@ -560,12 +589,18 @@ export class TaskPlannerService {
         required: false,
       });
     } else if (isCorrection) {
+      const hasActiveDrafts = Boolean(ctx?.activeDrafts && ctx.activeDrafts.length > 0);
       steps.push({
         id: 'step_draft_synthesis',
-        label: 'Menyesuaikan rekomendasi berdasarkan masukan pengelola',
-        reason:
-          'Rencana hanya disimpan sebagai DRAFT untuk ditinjau dan disetujui pengelola kebun.',
-        suggestedTools: ['get_work_schedule', 'finalize_recommendation'],
+        label: hasActiveDrafts
+          ? 'Meninjau ulang dan memperbarui draft serta rekomendasi berdasarkan koreksi pengelola'
+          : 'Menyesuaikan rekomendasi berdasarkan masukan pengelola',
+        reason: hasActiveDrafts
+          ? 'Memperbarui draft yang sama melalui update_draft_work_plan (status kembali DRAFT) tanpa membuat duplikat, serta memperbarui riwayat rekomendasi bila ada sesi menunggu konfirmasi.'
+          : 'Rencana hanya disimpan sebagai DRAFT untuk ditinjau dan disetujui pengelola kebun; riwayat rekomendasi diperbarui bila ada sesi menunggu konfirmasi.',
+        suggestedTools: hasActiveDrafts
+          ? ['get_work_schedule', 'update_draft_work_plan', 'finalize_recommendation']
+          : ['get_work_schedule', 'finalize_recommendation'],
         required: false,
       });
     }

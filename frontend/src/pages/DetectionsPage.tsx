@@ -24,11 +24,11 @@ import {
   sparklesOutline,
 } from 'ionicons/icons';
 import { dataUrlToBlob, toFriendlyAiError, validatePlantImageFile } from '../components/ai/aiUiHelpers';
+import { PlantDetectionMeta } from '../components/ai/PlantDetectionMeta';
 import {
   getDetectionBadgeInfo,
   mergeDetectionUploadResponse,
-  PlantDetectionMeta,
-} from '../components/ai/PlantDetectionMeta';
+} from '../components/ai/plantDetectionMetaHelpers';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
 import { apiClient } from '../services/api';

@@ -19,6 +19,8 @@ import {
   PlantImageAnalysisPort,
   RetrieveAgriculturalKnowledgeInput,
   SearchAgriculturalImagesInput,
+  SubmitForApprovalInput,
+  UpdateDraftWorkPlanInput,
   YOSEF_TOOLS_PORT,
   YosefToolsPort,
 } from '../contracts/external-modules.contracts';
@@ -27,6 +29,7 @@ import {
   PLANTATION_COMMODITY_CODES,
 } from '../knowledge/plantation-commodities.registry';
 import { AiDataToolsService, ConfirmationRequiredError } from './ai-data-tools.service';
+import { redactSensitiveText } from './tool-evidence.sanitizer';
 import {
   RegisteredToolDefinition,
   ToolExecutionResult,
@@ -183,6 +186,36 @@ function wrapValidation(fn: (args: Record<string, unknown>) => Record<string, un
   };
 }
 
+const DEFAULT_TOOL_TIMEOUT_MS = 12_000;
+
+function redactSecrets(message: string): string {
+  return redactSensitiveText(message, 500);
+}
+
+async function runWithTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  const safeTimeout =
+    Number.isFinite(timeoutMs) && timeoutMs >= 1000 ? Math.floor(timeoutMs) : DEFAULT_TOOL_TIMEOUT_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Eksekusi layanan "${label}" melewati batas waktu (${safeTimeout}ms).`));
+        }, safeTimeout);
+      }),
+    ]);
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+  }
+}
+
+export interface ToolExecutionOptions {
+  timeoutMs?: number;
+}
+
 export interface ToolTurnLocationContext {
   latitude: number;
   longitude: number;
@@ -329,6 +362,8 @@ export class ToolRegistryService {
           'get_weather_data',
           'get_work_schedule',
           'create_draft_work_plan',
+          'update_draft_work_plan',
+          'submit_for_approval',
           'get_approval_status',
           'get_care_rules',
           'prediksi_penyakit',
@@ -344,7 +379,7 @@ export class ToolRegistryService {
    * Mengecek apakah nama tool dilarang secara eksplisit oleh kebijakan Human-in-the-Loop.
    */
   private isForbiddenOperation(rawName: string): boolean {
-    if (rawName === 'get_approval_status') {
+    if (rawName === 'get_approval_status' || rawName === 'submit_for_approval') {
       return false;
     }
     return FORBIDDEN_TOOL_PATTERNS.some((pattern) => pattern.test(rawName));
@@ -352,12 +387,13 @@ export class ToolRegistryService {
 
   /**
    * Menjalankan tool melalui validasi kebijakan keamanan, validasi parameter,
-   * pemeriksaan status integrasi, dan pencatatan log terstruktur.
+   * pemeriksaan status integrasi, batas timeout, dan pencatatan log terstruktur.
    */
   async executeTool(
     ownerId: string,
     rawName: string,
     rawArgs: unknown,
+    options?: ToolExecutionOptions,
   ): Promise<ToolExecutionResult> {
     const startedAt = Date.now();
     const args =
@@ -439,7 +475,12 @@ export class ToolRegistryService {
     }
 
     try {
-      const data = await definition.execute(ownerId, validatedArgs);
+      const timeoutMs = options?.timeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS;
+      const data = await runWithTimeout(
+        definition.execute(ownerId, validatedArgs),
+        timeoutMs,
+        definition.sourceLabel,
+      );
       const durationMs = Date.now() - startedAt;
       this.logger.log(
         `[TOOL-OK] ${definition.name} (${definition.ownerModule}/${definition.integrationStatus}) selesai dalam ${durationMs}ms`,
@@ -474,7 +515,7 @@ export class ToolRegistryService {
           pendingConfirmation: error.confirmation,
         };
       }
-      const message = error instanceof Error ? error.message : String(error);
+      const message = redactSecrets(error instanceof Error ? error.message : String(error));
       this.logger.warn(`[TOOL-ERR] ${definition.name} gagal (${durationMs}ms): ${message}`);
       return {
         toolName: rawName,
@@ -509,6 +550,10 @@ export class ToolRegistryService {
     const obj = result as Record<string, unknown>;
     if (obj.createdDraft && typeof obj.createdDraft === 'object') {
       const status = (obj.createdDraft as Record<string, unknown>).status;
+      return typeof status === 'string' ? status : undefined;
+    }
+    if (obj.updatedDraft && typeof obj.updatedDraft === 'object') {
+      const status = (obj.updatedDraft as Record<string, unknown>).status;
       return typeof status === 'string' ? status : undefined;
     }
     return typeof obj.status === 'string' ? obj.status : undefined;
@@ -644,7 +689,7 @@ export class ToolRegistryService {
       declaration: {
         name: 'get_weather_data',
         description:
-          'Mengambil kondisi cuaca terkini dan prakiraan berdasarkan lokasi Pengelola Kebun saat ini (GPS perangkat atau profil). Gunakan orchardId/blockId HANYA jika pengelola secara eksplisit menanyakan cuaca blok/kebun tertentu.',
+          'Mengambil kondisi cuaca terkini dan prakiraan dari Open-Meteo (BUKAN pengukuran kelembapan tanah aktual). Jika pengguna menanyakan cuaca atau kebutuhan penyiraman untuk kebun/blok tertentu, kirim orchardId/blockId agar memakai koordinat kebun dari Firestore; jika tidak menyebut kebun tertentu, tool memakai lokasi GPS/profil pengelola. Jangan mengarang koordinat bila lokasi tidak tersedia.',
         parameters: {
           type: Type.OBJECT,
           properties: {
@@ -662,11 +707,13 @@ export class ToolRegistryService {
             },
             orchardId: {
               type: Type.STRING,
-              description: 'Opsional UUID kebun (hanya bila diminta secara eksplisit).',
+              description:
+                'Opsional UUID kebun dari Firestore untuk mengambil cuaca berdasarkan koordinat kebun tersebut.',
             },
             blockId: {
               type: Type.STRING,
-              description: 'Opsional UUID blok (hanya bila diminta secara eksplisit).',
+              description:
+                'Opsional UUID blok dari Firestore untuk mengambil cuaca berdasarkan koordinat kebun induk blok tersebut.',
             },
           },
         },
@@ -933,6 +980,134 @@ export class ToolRegistryService {
       },
     });
 
+    // 7b. update_draft_work_plan (Yosef ApprovalWorkflowRepository.editPlan — DRAFT/PENDING_APPROVAL -> DRAFT)
+    this.registerTool({
+      name: 'update_draft_work_plan',
+      ownerModule: 'YOSEF',
+      integrationStatus: this.yosefTools?.updateDraftWorkPlan ? 'INTEGRATED' : 'WAITING_INTEGRATION',
+      safetyLevel: 'DRAFT_ONLY',
+      sourceLabel: 'Revisi Draft Rencana Kerja',
+      declaration: {
+        name: 'update_draft_work_plan',
+        description:
+          'Memperbarui draft rencana kerja yang sudah ada milik pengelola (HANYA status DRAFT atau PENDING_APPROVAL) tanpa membuat draft duplikat. Setelah direvisi, status otomatis kembali ke DRAFT dan tercatat di audit log.',
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            scheduleId: {
+              type: Type.STRING,
+              description: 'UUID jadwal/draft rencana kerja yang ingin diperbarui.',
+            },
+            title: {
+              type: Type.STRING,
+              description: 'Opsional judul rencana kerja terbaru (3-200 karakter).',
+            },
+            scheduledAt: {
+              type: Type.STRING,
+              description: 'Opsional tanggal/waktu pelaksanaan baru (format ISO 8601).',
+            },
+            plannedQuantity: {
+              type: Type.NUMBER,
+              description: 'Opsional perkiraan jumlah bahan baru (> 0).',
+            },
+            revisionReason: {
+              type: Type.STRING,
+              description: 'Alasan revisi berdasarkan koreksi atau masukan pengelola kebun.',
+            },
+          },
+          required: ['scheduleId'],
+        },
+      },
+      validate: wrapValidation((args) => {
+        const scheduleId = validateUuidField(args, 'scheduleId', true);
+        const title = validateStringField(args, 'title', { minLength: 3, maxLength: 200 });
+        const scheduledAt = validateStringField(args, 'scheduledAt', { maxLength: 64 });
+        if (scheduledAt && Number.isNaN(Date.parse(scheduledAt))) {
+          throw new Error('Parameter "scheduledAt" wajib berupa tanggal ISO 8601 yang valid.');
+        }
+        const plannedQuantity = validateNumberField(args, 'plannedQuantity', { positive: true });
+        const revisionReason = validateStringField(args, 'revisionReason', { maxLength: 500 });
+
+        if (title === undefined && scheduledAt === undefined && plannedQuantity === undefined) {
+          throw new Error(
+            'Minimal satu field perubahan (title, scheduledAt, atau plannedQuantity) wajib diisi.',
+          );
+        }
+
+        return {
+          scheduleId,
+          title,
+          scheduledAt,
+          plannedQuantity,
+          revisionReason,
+        };
+      }),
+      execute: this.yosefTools?.updateDraftWorkPlan
+        ? async (ownerId, args) => {
+            const result = await this.yosefTools!.updateDraftWorkPlan!({
+              ...(args as Omit<UpdateDraftWorkPlanInput, 'ownerId'>),
+              ownerId,
+            });
+            const resolvedStatus = this.extractDraftStatus(result);
+            if (resolvedStatus !== 'DRAFT') {
+              this.logger.warn(
+                `[HITL-BLOCK] update_draft_work_plan mengembalikan status tidak valid: "${String(resolvedStatus)}"`,
+              );
+              throw new Error(
+                'Pelanggaran kebijakan Human-in-the-Loop: update_draft_work_plan hanya diizinkan menghasilkan status DRAFT.',
+              );
+            }
+            return result;
+          }
+        : undefined,
+    });
+
+    // 7c. submit_for_approval (Yosef ApprovalWorkflowRepository.submitForApproval — DRAFT -> PENDING_APPROVAL)
+    this.registerTool({
+      name: 'submit_for_approval',
+      ownerModule: 'YOSEF',
+      integrationStatus: this.yosefTools?.submitForApproval ? 'INTEGRATED' : 'INTEGRATED_BRIDGE',
+      safetyLevel: 'DRAFT_ONLY',
+      sourceLabel: 'Pengajuan Persetujuan Draft',
+      declaration: {
+        name: 'submit_for_approval',
+        description:
+          'Mengajukan draft rencana kerja dari status DRAFT menjadi PENDING_APPROVAL agar ditinjau pengelola kebun. Aman/idempoten dan TIDAK PERNAH menyetujui rencana.',
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            scheduleId: {
+              type: Type.STRING,
+              description: 'UUID draft rencana kerja yang akan diajukan untuk persetujuan.',
+            },
+          },
+          required: ['scheduleId'],
+        },
+      },
+      validate: wrapValidation((args) => ({
+        scheduleId: validateUuidField(args, 'scheduleId', true),
+      })),
+      execute: async (ownerId, args) => {
+        const result = this.yosefTools?.submitForApproval
+          ? await this.yosefTools.submitForApproval({
+              ownerId,
+              scheduleId: args.scheduleId as string,
+            } satisfies SubmitForApprovalInput)
+          : await this.runLegacyBridge(ownerId, 'submit_for_approval', args);
+
+        const resolvedStatus = this.extractDraftStatus(result);
+        if (resolvedStatus !== 'PENDING_APPROVAL') {
+          this.logger.warn(
+            `[HITL-BLOCK] submit_for_approval mengembalikan status tidak valid: "${String(resolvedStatus)}"`,
+          );
+          throw new Error(
+            'Pelanggaran kebijakan Human-in-the-Loop: submit_for_approval hanya diizinkan menghasilkan status PENDING_APPROVAL.',
+          );
+        }
+        return result;
+      },
+    });
+
     // 8. get_approval_status (Yosef target — WAITING_INTEGRATION until Yosef's ApprovalsModule ready)
     this.registerTool({
       name: 'get_approval_status',
@@ -1037,7 +1212,7 @@ export class ToolRegistryService {
         name: 'retrieve_agricultural_knowledge',
         description:
           this.knowledgePort
-            ? 'plantation_knowledge_search: Mengambil referensi agronomi perkebunan terverifikasi spesifik per komoditas. Jangan menerapkan hasil satu komoditas ke komoditas lain.'
+            ? 'plantation_knowledge_search: WAJIB dipanggil sebelum memberi rekomendasi agronomi final (penyiraman/irigasi, drainase, pemupukan, pengendalian hama, dan penyakit tanaman). Mengambil referensi spesifik komoditas beserta judul, sumber, dan URL dokumen. Jangan menerapkan hasil satu komoditas ke komoditas lain; jika count: 0, akui keterbatasan dan jangan mengarang dosis/referensi.'
             : 'Mengambil referensi agronomi perkebunan terpercaya (RAG) berdasarkan komoditas. (Catatan: modul Knowledge Base Arya mungkin belum terintegrasi.)',
         parameters: {
           type: Type.OBJECT,

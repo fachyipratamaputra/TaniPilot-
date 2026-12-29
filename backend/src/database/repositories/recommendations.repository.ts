@@ -12,6 +12,7 @@ import type {
   RecommendationSession,
 } from '../firestore/entities';
 import { FirestoreService } from '../firestore/firestore.service';
+import { ActivityRepository } from './activity.repository';
 import { BaseRepository } from './base.repository';
 import { BLOCK_MESSAGES, ORCHARD_MESSAGES } from './farm.repository';
 
@@ -70,7 +71,10 @@ function toContent(input: Partial<RecommendationContent>): RecommendationContent
  */
 @Injectable()
 export class RecommendationsRepository extends BaseRepository {
-  constructor(firestore: FirestoreService) {
+  constructor(
+    firestore: FirestoreService,
+    private readonly activity: ActivityRepository,
+  ) {
     super(firestore);
   }
 
@@ -141,6 +145,7 @@ export class RecommendationsRepository extends BaseRepository {
       if (context.weather && (!weatherSource || !weatherFetchedAt)) {
         throw new BadRequestException('Data cuaca wajib menyertakan sumber dan waktu pengambilan.');
       }
+      const isSimulation = input.isSimulation ?? false;
       tx.create(ref, {
         id,
         ownerId,
@@ -164,10 +169,30 @@ export class RecommendationsRepository extends BaseRepository {
         finalRecommendation: null,
         finalizedAt: null,
         lastReassessFailedAt: null,
-        isSimulation: input.isSimulation ?? false,
+        isSimulation,
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
+      await this.activity.appendAuditLog(
+        ownerId,
+        {
+          actorType: 'AI_AGENT',
+          action: 'CREATE_RECOMMENDATION',
+          entityType: 'RecommendationSession',
+          entityId: id,
+          details: {
+            status: 'WAITING_FEEDBACK',
+            orchardId: orchard.id,
+            blockId,
+            weatherSource,
+            careRuleCount: (context.careRuleIds ?? []).length,
+            referenceCount: (context.referenceIds ?? []).length,
+            symptomCount: (context.symptoms ?? []).length,
+            isSimulation,
+          },
+        },
+        tx,
+      );
       return false;
     });
     return { session: await this.get(ownerId, id), replayed };
@@ -210,6 +235,22 @@ export class RecommendationsRepository extends BaseRepository {
         feedbackAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
+      await this.activity.appendAuditLog(
+        ownerId,
+        {
+          actorType: 'USER',
+          action: 'SUBMIT_RECOMMENDATION_FEEDBACK',
+          entityType: 'RecommendationSession',
+          entityId: id,
+          details: {
+            previousStatus: session.status,
+            status: 'FEEDBACK_RECEIVED',
+            feedbackType: input.type,
+            hasNote: Boolean(note),
+          },
+        },
+        tx,
+      );
       return false;
     });
     return { session: await this.get(ownerId, id), replayed };
@@ -256,6 +297,22 @@ export class RecommendationsRepository extends BaseRepository {
         lastReassessFailedAt: null,
         updatedAt: FieldValue.serverTimestamp(),
       });
+      await this.activity.appendAuditLog(
+        ownerId,
+        {
+          actorType: 'AI_AGENT',
+          action: 'FINALIZE_RECOMMENDATION',
+          entityType: 'RecommendationSession',
+          entityId: id,
+          details: {
+            previousStatus: 'FEEDBACK_RECEIVED',
+            status: 'COMPLETED',
+            feedbackType: session.feedback?.type ?? null,
+            isSimulation: session.isSimulation,
+          },
+        },
+        tx,
+      );
       return false;
     });
     return { session: await this.get(ownerId, id), replayed };

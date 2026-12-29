@@ -40,6 +40,7 @@ import {
 } from 'ionicons/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import robotMascot from '../assets/tanipilot-robot.jpg';
+import { AgentActivityPanel } from '../components/ai/AgentActivityPanel';
 import {
   AI_PROCESSING_PHASES,
   AI_STARTER_PROMPTS,
@@ -743,10 +744,13 @@ export const AiAssistantPage: React.FC = () => {
 
                           const sources = meta?.sourcesUsed ?? [];
                           const drafts = meta?.createdDrafts ?? [];
+                          const updatedDrafts = meta?.updatedDrafts ?? [];
+                          const submittedDrafts = meta?.submittedDrafts ?? [];
                           const mutated = meta?.mutatedRecords ?? [];
                           const refImages = meta?.referenceImages ?? [];
                           const pendingConfirm = meta?.pendingConfirmation ?? null;
                           const steps = meta?.progressSteps ?? [];
+                          const toolExecs = meta?.toolExecutions ?? [];
                           const gaps = meta?.dataGaps ?? [];
                           const analysis = meta?.activeAnalysis;
                           const clarifications = meta?.clarificationQuestions ?? [];
@@ -815,6 +819,8 @@ export const AiAssistantPage: React.FC = () => {
                                     </ol>
                                   </div>
                                 )}
+
+                                <AgentActivityPanel toolExecutions={toolExecs} />
 
                                 {mutated.length > 0 && (
                                   <div className="space-y-1.5 pt-1">
@@ -908,6 +914,75 @@ export const AiAssistantPage: React.FC = () => {
                                         {draft.recommendationReason && (
                                           <p className="mt-1">{draft.recommendationReason}</p>
                                         )}
+                                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                          <span className="font-mono text-[10px] text-amber-900">
+                                            ID: {draft.id}
+                                          </span>
+                                          <button
+                                            type="button"
+                                            onClick={() => navigate('/approvals')}
+                                            className="cursor-pointer rounded-lg border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                                          >
+                                            Tinjau di Persetujuan
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {updatedDrafts.length > 0 && (
+                                  <div className="space-y-2 pt-1">
+                                    {updatedDrafts.map((draft) => (
+                                      <div
+                                        key={`upd-${draft.id}`}
+                                        className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-slate-800"
+                                      >
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                          <p className="font-bold text-[#102116]">
+                                            Revisi Draft: {draft.title}
+                                          </p>
+                                          <IonBadge color="warning" className="text-[10px]">
+                                            {getFriendlyDraftStatusLabel(draft.status)}
+                                          </IonBadge>
+                                        </div>
+                                        <p className="mt-1 font-mono text-[10px] text-emerald-900">
+                                          ID: {draft.id}
+                                        </p>
+                                        <button
+                                          type="button"
+                                          onClick={() => navigate('/approvals')}
+                                          className="mt-2 cursor-pointer rounded-lg border border-emerald-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1b6b3a] hover:bg-emerald-50"
+                                        >
+                                          Tinjau di Persetujuan
+                                        </button>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {submittedDrafts.length > 0 && (
+                                  <div className="space-y-1.5 pt-1">
+                                    {submittedDrafts.map((item) => (
+                                      <div
+                                        key={`sub-${item.scheduleId}`}
+                                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-950"
+                                      >
+                                        <div>
+                                          <p className="font-semibold">
+                                            Diajukan untuk Persetujuan: {item.title || item.scheduleId}
+                                          </p>
+                                          <p className="font-mono text-[10px]">
+                                            ID: {item.scheduleId} • Status: {item.status}
+                                          </p>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => navigate('/approvals')}
+                                          className="cursor-pointer rounded-lg border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                                        >
+                                          Buka Persetujuan
+                                        </button>
                                       </div>
                                     ))}
                                   </div>
@@ -1038,10 +1113,10 @@ export const AiAssistantPage: React.FC = () => {
                       )}
 
                       {sending && (
-                        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
-                          <IonSpinner name="dots" color="primary" />
-                          <span>{AI_PROCESSING_PHASES[phaseIndex]}</span>
-                        </div>
+                        <AgentActivityPanel
+                          isProcessing
+                          processingLabel={AI_PROCESSING_PHASES[phaseIndex]}
+                        />
                       )}
 
                       <div ref={chatEndRef} />
@@ -1156,6 +1231,18 @@ export const AiAssistantPage: React.FC = () => {
                               Keterbatasan: {draft.limitations}
                             </p>
                           )}
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-[10px] text-slate-500">
+                              ID: {draft.id}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => navigate('/approvals')}
+                              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1b6b3a] hover:bg-emerald-50"
+                            >
+                              Tinjau di Persetujuan
+                            </button>
+                          </div>
                         </div>
                       ))
                     )}

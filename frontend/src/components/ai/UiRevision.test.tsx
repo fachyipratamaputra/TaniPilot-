@@ -147,12 +147,13 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
     expect(screen.getByText('AI Assistant')).toBeTruthy();
     expect(screen.getByText(/Halo! Saya TaniPilot AI/i)).toBeTruthy();
 
-    // Sidebar left menu must NOT contain standalone "TaniPilot AI" nav item,
-    // while keeping operational menus intact
+    // Sidebar left menu includes "TaniPilot AI" nav item without duplication,
+    // while keeping all operational menus intact
     const menuEl = document.querySelector('ion-menu');
     expect(menuEl).toBeTruthy();
     const menuText = menuEl?.textContent ?? '';
     expect(menuText).toContain('Dashboard');
+    expect(menuText).toContain('TaniPilot AI');
     expect(menuText).toContain('Kebun & Blok');
     expect(menuText).toContain('Stok Bahan');
     expect(menuText).toContain('Aturan Dosis');
@@ -160,7 +161,7 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
     expect(menuText).toContain('Persetujuan');
     expect(menuText).toContain('Realisasi');
     expect(menuText).toContain('Laporan');
-    expect(menuText).not.toContain('TaniPilot AI');
+    expect(menuText.match(/TaniPilot AI/g)?.length ?? 0).toBe(1);
 
     // Dashboard green banner must NOT contain "TaniPilot AI" or "Muat Ulang" buttons
     const heading = screen.getByRole('heading', { name: /Budi Santoso/i });

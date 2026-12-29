@@ -252,13 +252,41 @@ export class WorkRepository extends BaseRepository {
         );
       }
       const timestamp = now();
+      // Bangun / segarkan snapshotPlan dari dokumen schedule aktual di dalam transaksi
+      // agar tidak menyimpan snapshot usang bila terjadi editPlan paralel sebelum commit.
+      const transactionalSnapshotBase = {
+        workScheduleId: schedule.id,
+        blockId: schedule.blockId,
+        inventoryItemId: schedule.inventoryItemId,
+        doseRuleId: schedule.doseRuleId,
+        title: schedule.title,
+        workType: schedule.workType,
+        scheduledAt:
+          schedule.scheduledAt instanceof Date
+            ? schedule.scheduledAt.toISOString()
+            : schedule.scheduledAt,
+        plannedQuantity: schedule.plannedQuantity,
+        plannedUnit: schedule.plannedUnit,
+        recommendationReason: schedule.recommendationReason,
+        previousStatus: schedule.status,
+        nextStatus: input.nextStatus ?? schedule.status,
+      };
+      const mergedSnapshot =
+        input.snapshotPlan &&
+        typeof input.snapshotPlan === 'object' &&
+        !Array.isArray(input.snapshotPlan)
+          ? {
+              ...(input.snapshotPlan as Record<string, unknown>),
+              ...transactionalSnapshotBase,
+            }
+          : transactionalSnapshotBase;
       const approval: Approval = {
         id: newId(),
         ownerId,
         workScheduleId: schedule.id,
         decision: input.decision,
         decisionNotes: input.decisionNotes ?? null,
-        snapshotPlan: input.snapshotPlan ?? null,
+        snapshotPlan: mergedSnapshot,
         decidedAt: timestamp,
       };
       tx.create(this.ref(COLLECTIONS.approvals, approval.id), {
