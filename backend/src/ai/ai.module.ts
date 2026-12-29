@@ -24,6 +24,7 @@ import {
 import { AgriculturalImageSearchService } from './knowledge/agricultural-image-search.service';
 import { AgriculturalKnowledgeService } from './knowledge/agricultural-knowledge.service';
 import { ConversationMemoryService } from './conversation-memory.service';
+import { FarmToolsService } from './farm-tools.service';
 import { FunctionCallingService } from './function-calling.service';
 import { GeminiChatService } from './gemini-chat.service';
 import { GeminiProvider } from './gemini.provider';
@@ -46,6 +47,7 @@ import { ToolRegistryService } from './tools/tool-registry.service';
   ],
   controllers: [AiController],
   providers: [
+    FarmToolsService,
     AiConfigService,
     AiErrorHandler,
     GeminiProvider,

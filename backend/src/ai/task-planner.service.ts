@@ -111,6 +111,16 @@ export class TaskPlannerService {
       /(sertakan sumber|berikan referensi|sumber referensi|sumber ilmiah|bukti ilmiah|dasar informasinya|tunjukkan sumber|daftar pustaka|referensi ilmiah|rujukan|jurnal|penelitian|sumbernya)/i.test(
         text,
       );
+    const asksIrrigationOrCareRules =
+      /(pengairan|penyiraman|irigasi|aturan perawatan|aturan pengairan|aturan pemupukan|care_rules)/i.test(
+        text,
+      );
+    const asksDiseaseModel =
+      /(prediksi penyakit|kandidat penyakit|model penyakit|kemungkinan penyakit|skrining penyakit|greasy spot|melanose|antraknosa|anthracnose|postbloom)/i.test(
+        text,
+      );
+    const asksSaveRecommendationHistory =
+      /(simpan rekomendasi|riwayat rekomendasi|catat rekomendasi)/i.test(text);
     const asksOrchardData =
       /(data kebun|daftar kebun|blok|lahan|jumlah pohon|ringkasan kebun|kondisi kebun|tanaman saya|kebun saya)/i.test(
         text,
@@ -484,6 +494,41 @@ export class TaskPlannerService {
       informationNeeds.push('Aturan dosis terverifikasi (non-simulasi)');
     }
 
+    // 6b. Aturan Pengairan & Pemupukan (Firestore care_rules)
+    if (asksIrrigationOrCareRules) {
+      steps.push({
+        id: 'step_care_rules',
+        label: 'Memeriksa aturan pengairan dan pemupukan kebun',
+        reason: 'Mengambil aturan perawatan berbasis tanaman, kondisi cuaca, dan fase pertumbuhan.',
+        suggestedTools: ['get_care_rules'],
+        required: true,
+      });
+      informationNeeds.push('Aturan pengairan/pemupukan dari care_rules');
+    }
+
+    // 6c. Model Prediksi Penyakit Jeruk (LoRA)
+    if (asksDiseaseModel) {
+      steps.push({
+        id: 'step_disease_prediction',
+        label: 'Menyaring kandidat penyakit jeruk dengan model LoRA',
+        reason: 'Menggabungkan cuaca aktual kebun dan gejala pengguna untuk kandidat yang perlu dikonfirmasi.',
+        suggestedTools: ['prediksi_penyakit'],
+        required: false,
+      });
+      informationNeeds.push('Kandidat penyakit jeruk beserta sumber dan pertanyaan konfirmasi');
+    }
+
+    // 6d. Pencatatan Riwayat Rekomendasi Awal / Akhir
+    if (asksSaveRecommendationHistory && !isCorrection) {
+      steps.push({
+        id: 'step_save_recommendation',
+        label: 'Menyimpan rekomendasi awal ke riwayat',
+        reason: 'Mencatat konteks cuaca, aturan, dan rekomendasi awal sebelum konfirmasi pengguna.',
+        suggestedTools: ['save_recommendation'],
+        required: false,
+      });
+    }
+
     // 7. Status Persetujuan: HANYA bila diminta.
     if (asksApproval) {
       steps.push({
@@ -520,7 +565,7 @@ export class TaskPlannerService {
         label: 'Menyesuaikan rekomendasi berdasarkan masukan pengelola',
         reason:
           'Rencana hanya disimpan sebagai DRAFT untuk ditinjau dan disetujui pengelola kebun.',
-        suggestedTools: ['get_work_schedule'],
+        suggestedTools: ['get_work_schedule', 'finalize_recommendation'],
         required: false,
       });
     }
