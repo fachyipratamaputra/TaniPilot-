@@ -1,157 +1,157 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { FarmRepository } from '../database/repositories/farm.repository';
 import { UsersRepository } from '../database/repositories/users.repository';
+import { BmkgWeatherProvider } from './providers/bmkg.provider';
+import { OpenMeteoWeatherProvider } from './providers/open-meteo.provider';
+import {
+  isValidLatLon,
+  normalizeAdm4Code,
+  parseWeatherProviderMode,
+  WEATHER_PROVIDERS,
+  type WeatherForecastResult,
+  type WeatherLocationQuery,
+  type WeatherLocationSource,
+  type WeatherProvider,
+  type WeatherProviderAttempt,
+  type WeatherProviderId,
+  type WeatherProviderMode,
+  type WeatherProviderOutput,
+} from './weather.types';
 
-export type WeatherLocationSource =
-  | 'device_gps'
-  | 'profile_location'
-  | 'manual'
-  | 'orchard_block'
-  | 'none';
+export type {
+  WeatherCanonicalProvider,
+  WeatherCurrentObservation,
+  WeatherDailyForecast,
+  WeatherDataQuality,
+  WeatherForecastResult,
+  WeatherHourlyForecast,
+  WeatherLocationMetadata,
+  WeatherLocationQuery,
+  WeatherLocationSource,
+  WeatherProvider,
+  WeatherProviderAttempt,
+  WeatherProviderId,
+  WeatherProviderMode,
+  WeatherProviderOutput,
+} from './weather.types';
 
-export interface WeatherForecastResult {
-  available: boolean;
-  needsLocation: boolean;
-  message?: string;
-  source: 'open-meteo';
-  locationSource: WeatherLocationSource;
-  locationName: string | null;
-  orchardId: string | null;
-  blockId: string | null;
-  coordinates: {
-    latitude: number;
-    longitude: number;
-  } | null;
-  timezone: string | null;
-  fetchedAt: string;
-  current: {
-    time: string;
-    temperatureC: number | null;
-    relativeHumidityPct: number | null;
-    weatherCode: number | null;
-    conditionLabel: string;
-    precipitationMm: number | null;
-    rainMm: number | null;
-    windSpeedKmh: number | null;
-  } | null;
-  daily: Array<{
-    date: string;
-    weatherCode: number | null;
-    conditionLabel: string;
-    tempMinC: number | null;
-    tempMaxC: number | null;
-    precipitationSumMm: number | null;
-    precipitationProbabilityMaxPct: number | null;
-    windSpeedMaxKmh: number | null;
-  }>;
-  hourlyPreview: Array<{
-    time: string;
-    temperatureC: number | null;
-    relativeHumidityPct: number | null;
-    weatherCode: number | null;
-    conditionLabel: string;
-    precipitationProbabilityPct: number | null;
-    precipitationMm: number | null;
-    windSpeedKmh: number | null;
-  }>;
-}
-
-interface OpenMeteoRawResponse {
-  timezone?: string;
-  current?: {
-    time?: string;
-    temperature_2m?: number;
-    relative_humidity_2m?: number;
-    precipitation?: number;
-    rain?: number;
-    weather_code?: number;
-    wind_speed_10m?: number;
-  };
-  hourly?: {
-    time?: string[];
-    temperature_2m?: Array<number | null>;
-    relative_humidity_2m?: Array<number | null>;
-    precipitation_probability?: Array<number | null>;
-    precipitation?: Array<number | null>;
-    weather_code?: Array<number | null>;
-    wind_speed_10m?: Array<number | null>;
-  };
-  daily?: {
-    time?: string[];
-    weather_code?: Array<number | null>;
-    temperature_2m_min?: Array<number | null>;
-    temperature_2m_max?: Array<number | null>;
-    precipitation_sum?: Array<number | null>;
-    precipitation_probability_max?: Array<number | null>;
-    wind_speed_10m_max?: Array<number | null>;
-  };
-}
-
-function mapWmoWeatherCode(code: number | null | undefined): string {
-  if (code === null || code === undefined || !Number.isFinite(code)) return 'Tidak diketahui';
-  if (code === 0) return 'Cerah';
-  if (code === 1) return 'Cerah berawan';
-  if (code === 2) return 'Berawan sebagian';
-  if (code === 3) return 'Mendung';
-  if (code === 45 || code === 48) return 'Berkabut';
-  if (code >= 51 && code <= 55) return 'Gerimis';
-  if (code === 56 || code === 57) return 'Gerimis dingin';
-  if (code === 61) return 'Hujan ringan';
-  if (code === 63) return 'Hujan sedang';
-  if (code === 65) return 'Hujan lebat';
-  if (code === 66 || code === 67) return 'Hujan dingin';
-  if (code >= 71 && code <= 77) return 'Salju';
-  if (code === 80) return 'Hujan lokal ringan';
-  if (code === 81) return 'Hujan lokal sedang';
-  if (code === 82) return 'Hujan lokal lebat';
-  if (code === 95) return 'Badai petir';
-  if (code === 96 || code === 99) return 'Badai petir disertai es';
-  return 'Bervariasi';
-}
-
-function isValidLatLon(lat: unknown, lon: unknown): lat is number {
-  return (
-    typeof lat === 'number' &&
-    typeof lon === 'number' &&
-    Number.isFinite(lat) &&
-    Number.isFinite(lon) &&
-    lat >= -90 &&
-    lat <= 90 &&
-    lon >= -180 &&
-    lon <= 180
-  );
+export interface WeatherForecastParams {
+  orchardId?: string;
+  blockId?: string;
+  latitude?: number;
+  longitude?: number;
+  adm4Code?: string;
+  locationLabel?: string;
+  locationSource?: Exclude<WeatherLocationSource, 'none' | 'orchard_block'>;
+  provider?: WeatherProviderMode;
+  fallback?: boolean;
+  compareProviders?: boolean;
 }
 
 @Injectable()
 export class WeatherService {
+  private readonly logger = new Logger(WeatherService.name);
+  private readonly providers: WeatherProvider[];
+  private readonly providerMap: Map<WeatherProviderId, WeatherProvider>;
+
   constructor(
     private readonly farm: FarmRepository,
     @Optional() private readonly users?: UsersRepository,
-  ) {}
+    @Optional() @Inject(WEATHER_PROVIDERS) injectedProviders?: WeatherProvider[],
+  ) {
+    this.providers =
+      injectedProviders && injectedProviders.length > 0
+        ? injectedProviders
+        : [new OpenMeteoWeatherProvider(), new BmkgWeatherProvider()];
+    this.providerMap = new Map(this.providers.map((provider) => [provider.id, provider]));
+  }
 
-  async getForecastForOwner(
+  getDefaultProviderMode(): WeatherProviderMode {
+    return parseWeatherProviderMode(process.env.WEATHER_PROVIDER) ?? 'open-meteo';
+  }
+
+  isFallbackEnabled(): boolean {
+    const raw = process.env.WEATHER_FALLBACK_ENABLED?.trim().toLowerCase();
+    if (raw === 'false' || raw === '0' || raw === 'no') return false;
+    return true;
+  }
+
+  private getTimeoutMs(): number {
+    const raw = Number(process.env.WEATHER_TIMEOUT_MS ?? '10000');
+    if (Number.isFinite(raw) && raw >= 2000 && raw <= 30000) {
+      return Math.floor(raw);
+    }
+    return 10000;
+  }
+
+  getProviderCatalog() {
+    return {
+      defaultMode: this.getDefaultProviderMode(),
+      fallbackEnabled: this.isFallbackEnabled(),
+      availableProviders: this.providers.map((provider) => ({
+        id: provider.id,
+        canonicalName: provider.canonicalName,
+        displayName: provider.displayName,
+        requiresAdm4: provider.id === 'bmkg',
+        requiresCoordinates: provider.id === 'open-meteo',
+      })),
+    };
+  }
+
+  private buildExecutionOrder(
+    requestedMode: WeatherProviderMode,
+    query: WeatherLocationQuery,
+    fallbackEnabled: boolean,
+  ): WeatherProviderId[] {
+    const availableIds = this.providers.map((provider) => provider.id);
+    if (requestedMode === 'bmkg') {
+      const rest = fallbackEnabled ? availableIds.filter((id) => id !== 'bmkg') : [];
+      return this.providerMap.has('bmkg') ? ['bmkg', ...rest] : rest;
+    }
+    if (requestedMode === 'open-meteo') {
+      const rest = fallbackEnabled ? availableIds.filter((id) => id !== 'open-meteo') : [];
+      return this.providerMap.has('open-meteo') ? ['open-meteo', ...rest] : rest;
+    }
+    // Mode AUTO: utamakan BMKG apabila kode wilayah ADM4 resmi tersedia, selain itu Open-Meteo.
+    const hasAdm4 = Boolean(normalizeAdm4Code(query.adm4Code));
+    const preferredOrder: WeatherProviderId[] = hasAdm4
+      ? ['bmkg', 'open-meteo']
+      : ['open-meteo', 'bmkg'];
+    const filtered = preferredOrder.filter((id) => this.providerMap.has(id));
+    const extras = availableIds.filter((id) => !filtered.includes(id));
+    const ordered = [...filtered, ...extras];
+    return fallbackEnabled ? ordered : ordered.slice(0, 1);
+  }
+
+  private async resolveLocationQuery(
     ownerId: string,
-    params: {
-      orchardId?: string;
-      blockId?: string;
-      latitude?: number;
-      longitude?: number;
-      locationLabel?: string;
-      locationSource?: Exclude<WeatherLocationSource, 'none' | 'orchard_block'>;
-    },
-  ): Promise<WeatherForecastResult> {
+    params: WeatherForecastParams,
+  ): Promise<WeatherLocationQuery> {
     let latitude: number | null = null;
     let longitude: number | null = null;
+    let adm4Code: string | null = null;
     let locationName: string | null = null;
     let resolvedOrchardId: string | null = null;
     let resolvedBlockId: string | null = null;
     let locationSource: WeatherLocationSource = 'none';
+
+    if (params.adm4Code !== undefined && params.adm4Code !== null && params.adm4Code.trim() !== '') {
+      const normalized = normalizeAdm4Code(params.adm4Code);
+      if (!normalized) {
+        throw new BadRequestException(
+          'Kode wilayah ADM4 tidak valid. Gunakan format Kemendagri XX.XX.XX.XXXX (contoh: 31.71.01.1001) atau 10 digit angka.',
+        );
+      }
+      adm4Code = normalized;
+    }
 
     const hasExplicitLat = params.latitude !== undefined && params.latitude !== null;
     const hasExplicitLon = params.longitude !== undefined && params.longitude !== null;
@@ -166,8 +166,7 @@ export class WeatherService {
       longitude = params.longitude as number;
       locationSource = params.locationSource ?? 'device_gps';
       locationName =
-        params.locationLabel?.trim() ||
-        `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+        params.locationLabel?.trim() || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
     } else if (params.blockId) {
       const block = await this.farm.requireBlockWithOrchard(ownerId, params.blockId, {
         notFound: 'Blok kebun tidak ditemukan.',
@@ -178,7 +177,10 @@ export class WeatherService {
       locationName = `${block.orchard.name} (${block.name}) — ${block.orchard.location}`;
       latitude = block.latitude ?? block.orchard.latitude ?? null;
       longitude = block.longitude ?? block.orchard.longitude ?? null;
-      if (latitude !== null && longitude !== null) {
+      if (!adm4Code) {
+        adm4Code = normalizeAdm4Code(block.adm4Code ?? block.orchard.adm4Code ?? null);
+      }
+      if ((latitude !== null && longitude !== null) || adm4Code !== null) {
         locationSource = 'orchard_block';
       }
     } else if (params.orchardId) {
@@ -187,9 +189,15 @@ export class WeatherService {
       locationName = `${orchard.name} — ${orchard.location}`;
       latitude = orchard.latitude ?? null;
       longitude = orchard.longitude ?? null;
-      if (latitude !== null && longitude !== null) {
+      if (!adm4Code) {
+        adm4Code = normalizeAdm4Code(orchard.adm4Code ?? null);
+      }
+      if ((latitude !== null && longitude !== null) || adm4Code !== null) {
         locationSource = 'orchard_block';
       }
+    } else if (adm4Code) {
+      locationSource = params.locationSource ?? 'manual';
+      locationName = params.locationLabel?.trim() || `ADM4 ${adm4Code}`;
     } else {
       // Gunakan lokasi Pengelola Kebun dari profil Firestore (JANGAN fallback diam-diam ke koordinat blok kebun)
       let profile: { preferences: unknown } | null = null;
@@ -209,131 +217,296 @@ export class WeatherService {
           : null;
       const savedLat = typeof savedLoc?.latitude === 'number' ? savedLoc.latitude : null;
       const savedLon = typeof savedLoc?.longitude === 'number' ? savedLoc.longitude : null;
+      const savedAdm4 = normalizeAdm4Code(savedLoc?.adm4Code);
       if (savedLat !== null && savedLon !== null && isValidLatLon(savedLat, savedLon)) {
         latitude = savedLat;
         longitude = savedLon;
         locationSource = 'profile_location';
+      }
+      if (savedAdm4) {
+        adm4Code = savedAdm4;
+        locationSource = 'profile_location';
+      }
+      if (locationSource === 'profile_location') {
         locationName =
           typeof savedLoc?.label === 'string' && savedLoc.label.trim()
             ? savedLoc.label.trim()
-            : `${savedLat.toFixed(4)}, ${savedLon.toFixed(4)}`;
+            : savedLat !== null && savedLon !== null
+              ? `${savedLat.toFixed(4)}, ${savedLon.toFixed(4)}`
+              : `ADM4 ${savedAdm4}`;
       }
     }
 
-    if (latitude === null || longitude === null) {
-      return {
-        available: false,
-        needsLocation: true,
-        message:
-          'Lokasi Anda belum tersedia. Aktifkan izin lokasi perangkat (GPS) atau simpan lokasi Anda pada profil agar cuaca terkini dapat diambil secara akurat.',
-        source: 'open-meteo',
-        locationSource: 'none',
-        locationName,
-        orchardId: resolvedOrchardId,
-        blockId: resolvedBlockId,
-        coordinates: null,
-        timezone: null,
-        fetchedAt: new Date().toISOString(),
-        current: null,
-        daily: [],
-        hourlyPreview: [],
-      };
-    }
-
-    const url = new URL('https://api.open-meteo.com/v1/forecast');
-    url.searchParams.set('latitude', String(latitude));
-    url.searchParams.set('longitude', String(longitude));
-    url.searchParams.set(
-      'current',
-      'temperature_2m,relative_humidity_2m,precipitation,rain,weather_code,wind_speed_10m',
-    );
-    url.searchParams.set(
-      'hourly',
-      'temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m',
-    );
-    url.searchParams.set(
-      'daily',
-      'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max',
-    );
-    url.searchParams.set('timezone', 'auto');
-    url.searchParams.set('forecast_days', '7');
-
-    let response: Response;
-    try {
-      response = await fetch(url.toString(), {
-        signal: AbortSignal.timeout(10000),
-      });
-    } catch (error) {
-      throw new ServiceUnavailableException(
-        `Layanan cuaca sedang tidak dapat dihubungi saat ini: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-
-    if (!response.ok) {
-      throw new ServiceUnavailableException(
-        `Layanan cuaca sementara mengembalikan kendala (status ${response.status}).`,
-      );
-    }
-
-    const raw = (await response.json()) as OpenMeteoRawResponse;
-
-    const dailyTimes = raw.daily?.time ?? [];
-    const daily = dailyTimes.map((date, idx) => {
-      const code = raw.daily?.weather_code?.[idx] ?? null;
-      return {
-        date,
-        weatherCode: code,
-        conditionLabel: mapWmoWeatherCode(code),
-        tempMinC: raw.daily?.temperature_2m_min?.[idx] ?? null,
-        tempMaxC: raw.daily?.temperature_2m_max?.[idx] ?? null,
-        precipitationSumMm: raw.daily?.precipitation_sum?.[idx] ?? null,
-        precipitationProbabilityMaxPct: raw.daily?.precipitation_probability_max?.[idx] ?? null,
-        windSpeedMaxKmh: raw.daily?.wind_speed_10m_max?.[idx] ?? null,
-      };
-    });
-
-    const hourlyTimes = raw.hourly?.time ?? [];
-    const hourlyPreview = hourlyTimes.slice(0, 24).map((time, idx) => {
-      const code = raw.hourly?.weather_code?.[idx] ?? null;
-      return {
-        time,
-        temperatureC: raw.hourly?.temperature_2m?.[idx] ?? null,
-        relativeHumidityPct: raw.hourly?.relative_humidity_2m?.[idx] ?? null,
-        weatherCode: code,
-        conditionLabel: mapWmoWeatherCode(code),
-        precipitationProbabilityPct: raw.hourly?.precipitation_probability?.[idx] ?? null,
-        precipitationMm: raw.hourly?.precipitation?.[idx] ?? null,
-        windSpeedKmh: raw.hourly?.wind_speed_10m?.[idx] ?? null,
-      };
-    });
-
-    const currentCode = raw.current?.weather_code ?? null;
-
     return {
-      available: true,
-      needsLocation: false,
-      source: 'open-meteo',
-      locationSource,
-      locationName,
       orchardId: resolvedOrchardId,
       blockId: resolvedBlockId,
-      coordinates: { latitude, longitude },
-      timezone: raw.timezone ?? null,
-      fetchedAt: new Date().toISOString(),
-      current: raw.current
-        ? {
-            time: raw.current.time ?? new Date().toISOString(),
-            temperatureC: raw.current.temperature_2m ?? null,
-            relativeHumidityPct: raw.current.relative_humidity_2m ?? null,
-            weatherCode: currentCode,
-            conditionLabel: mapWmoWeatherCode(currentCode),
-            precipitationMm: raw.current.precipitation ?? null,
-            rainMm: raw.current.rain ?? null,
-            windSpeedKmh: raw.current.wind_speed_10m ?? null,
-          }
-        : null,
-      daily,
-      hourlyPreview,
+      locationName,
+      locationSource,
+      latitude,
+      longitude,
+      adm4Code,
     };
+  }
+
+  private async runProvider(
+    provider: WeatherProvider,
+    query: WeatherLocationQuery,
+    timeoutMs: number,
+  ): Promise<{ output?: WeatherProviderOutput; attempt: WeatherProviderAttempt }> {
+    const capability = provider.canHandle(query);
+    if (!capability.ok) {
+      return {
+        attempt: {
+          provider: provider.id,
+          status: 'SKIPPED',
+          reason: capability.reason,
+        },
+      };
+    }
+
+    const started = Date.now();
+    try {
+      const output = await provider.fetchForecast(query, { timeoutMs });
+      return {
+        output,
+        attempt: {
+          provider: provider.id,
+          status: 'SUCCESS',
+          durationMs: Date.now() - started,
+        },
+      };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const httpStatus =
+        error && typeof error === 'object' && 'httpStatus' in error
+          ? Number((error as { httpStatus?: unknown }).httpStatus)
+          : undefined;
+      this.logger.warn(
+        `Provider cuaca "${provider.id}" gagal (${Date.now() - started}ms): ${message}`,
+      );
+      return {
+        attempt: {
+          provider: provider.id,
+          status: 'FAILED',
+          reason: message,
+          durationMs: Date.now() - started,
+          ...(httpStatus && Number.isFinite(httpStatus) ? { httpStatus } : {}),
+        },
+      };
+    }
+  }
+
+  private buildMissingResult(
+    requestedMode: WeatherProviderMode,
+    query: WeatherLocationQuery,
+    attempts: WeatherProviderAttempt[],
+    missingConfig: string[],
+  ): WeatherForecastResult {
+    const missingAdm4Only =
+      missingConfig.includes('adm4Code') &&
+      !missingConfig.includes('latitude') &&
+      query.latitude === null;
+    const isBmkgMissingAdm4 =
+      requestedMode === 'bmkg' &&
+      !query.adm4Code &&
+      query.latitude !== null &&
+      query.longitude !== null;
+
+    const message = isBmkgMissingAdm4
+      ? 'Konfigurasi lokasi BMKG belum lengkap: kode wilayah desa/kelurahan (ADM4) belum tersedia untuk lokasi ini, dan fallback ke provider alternatif tidak digunakan.'
+      : missingAdm4Only
+        ? 'Kode wilayah desa/kelurahan (ADM4) belum dikonfigurasi untuk mengambil prakiraan cuaca BMKG.'
+        : 'Lokasi Anda belum tersedia. Aktifkan izin lokasi perangkat (GPS), simpan lokasi/ADM4 pada profil, atau lengkapi koordinat/ADM4 kebun agar cuaca dapat diambil secara akurat.';
+
+    return {
+      available: false,
+      needsLocation: true,
+      message,
+      provider: null,
+      source: 'none',
+      requestedProvider: requestedMode,
+      fallbackUsed: false,
+      dataQuality: isBmkgMissingAdm4 || missingAdm4Only ? 'MISSING_ADM4' : 'MISSING_LOCATION',
+      locationSource: 'none',
+      locationName: query.locationName,
+      orchardId: query.orchardId,
+      blockId: query.blockId,
+      adm4Code: query.adm4Code,
+      coordinates:
+        query.latitude !== null && query.longitude !== null
+          ? { latitude: query.latitude, longitude: query.longitude }
+          : null,
+      location: {
+        orchardId: query.orchardId,
+        blockId: query.blockId,
+        name: query.locationName,
+        adm4Code: query.adm4Code,
+        coordinates:
+          query.latitude !== null && query.longitude !== null
+            ? { latitude: query.latitude, longitude: query.longitude }
+            : null,
+      },
+      timezone: null,
+      forecastTime: null,
+      analysisDate: null,
+      fetchedAt: new Date().toISOString(),
+      current: null,
+      daily: [],
+      hourlyPreview: [],
+      providerAttempts: attempts,
+      missingConfig: Array.from(new Set(missingConfig)),
+    };
+  }
+
+  private toForecastResult(
+    primary: WeatherProviderOutput,
+    requestedMode: WeatherProviderMode,
+    query: WeatherLocationQuery,
+    attempts: WeatherProviderAttempt[],
+    fallbackUsed: boolean,
+    missingConfig: string[],
+    comparison?: WeatherProviderOutput[],
+  ): WeatherForecastResult {
+    const resolvedLocationName = primary.locationName ?? query.locationName;
+    const resolvedAdm4 = primary.adm4Code ?? query.adm4Code;
+    const resolvedCoords =
+      primary.coordinates ??
+      (query.latitude !== null && query.longitude !== null
+        ? { latitude: query.latitude, longitude: query.longitude }
+        : null);
+
+    const limitations = [...primary.limitations];
+    if (fallbackUsed) {
+      const failedPrimary = attempts[0];
+      limitations.unshift(
+        `Provider utama (${failedPrimary?.provider ?? requestedMode}) tidak digunakan (${failedPrimary?.reason ?? 'gagal'}); data diambil dari provider alternatif ${primary.provider}.`,
+      );
+    }
+
+    return {
+      available: primary.available,
+      needsLocation: false,
+      provider: primary.provider,
+      source: primary.source,
+      requestedProvider: requestedMode,
+      fallbackUsed,
+      dataQuality: primary.dataQuality,
+      locationSource: query.locationSource,
+      locationName: resolvedLocationName,
+      orchardId: query.orchardId,
+      blockId: query.blockId,
+      adm4Code: resolvedAdm4,
+      coordinates: resolvedCoords,
+      location: {
+        orchardId: query.orchardId,
+        blockId: query.blockId,
+        name: resolvedLocationName,
+        adm4Code: resolvedAdm4,
+        coordinates: resolvedCoords,
+      },
+      timezone: primary.timezone,
+      forecastTime: primary.forecastTime,
+      analysisDate: primary.analysisDate,
+      fetchedAt: primary.fetchedAt,
+      current: primary.current,
+      daily: primary.daily,
+      hourlyPreview: primary.hourlyPreview,
+      providerAttempts: attempts,
+      ...(missingConfig.length > 0 ? { missingConfig: Array.from(new Set(missingConfig)) } : {}),
+      limitations,
+      ...(comparison && comparison.length > 0 ? { comparison } : {}),
+    };
+  }
+
+  async getForecastForOwner(
+    ownerId: string,
+    params: WeatherForecastParams,
+  ): Promise<WeatherForecastResult> {
+    const requestedMode = params.provider ?? this.getDefaultProviderMode();
+    const fallbackEnabled = params.fallback ?? this.isFallbackEnabled();
+    const timeoutMs = this.getTimeoutMs();
+    const query = await this.resolveLocationQuery(ownerId, params);
+
+    if (params.compareProviders) {
+      const orderedIds = this.buildExecutionOrder(requestedMode, query, true);
+      const executions = await Promise.all(
+        orderedIds.map((id) => {
+          const provider = this.providerMap.get(id)!;
+          return this.runProvider(provider, query, timeoutMs);
+        }),
+      );
+      const attempts = executions.map((item) => item.attempt);
+      const outputs = executions
+        .map((item) => item.output)
+        .filter((item): item is WeatherProviderOutput => Boolean(item));
+      const missingConfig = orderedIds.flatMap(
+        (id) => this.providerMap.get(id)?.canHandle(query).missingConfig ?? [],
+      );
+
+      if (outputs.length === 0) {
+        const anyFailed = attempts.some((a) => a.status === 'FAILED');
+        if (anyFailed) {
+          throw new ServiceUnavailableException(
+            `Seluruh provider cuaca gagal dihubungi: ${attempts
+              .map((a) => `${a.provider} (${a.status}: ${a.reason ?? 'tidak diketahui'})`)
+              .join('; ')}.`,
+          );
+        }
+        return this.buildMissingResult(requestedMode, query, attempts, missingConfig);
+      }
+
+      const primary = outputs[0];
+      const fallbackUsed = orderedIds[0] !== primary.source;
+      return this.toForecastResult(
+        primary,
+        requestedMode,
+        query,
+        attempts,
+        fallbackUsed,
+        missingConfig,
+        outputs,
+      );
+    }
+
+    const executionOrder = this.buildExecutionOrder(requestedMode, query, fallbackEnabled);
+    const attempts: WeatherProviderAttempt[] = [];
+    const missingConfig: string[] = [];
+
+    for (let i = 0; i < executionOrder.length; i++) {
+      const providerId = executionOrder[i];
+      const provider = this.providerMap.get(providerId);
+      if (!provider) continue;
+
+      const capability = provider.canHandle(query);
+      if (!capability.ok && capability.missingConfig) {
+        missingConfig.push(...capability.missingConfig);
+      }
+
+      const { output, attempt } = await this.runProvider(provider, query, timeoutMs);
+      attempts.push(attempt);
+
+      if (output) {
+        const fallbackUsed = i > 0;
+        return this.toForecastResult(
+          output,
+          requestedMode,
+          query,
+          attempts,
+          fallbackUsed,
+          missingConfig,
+        );
+      }
+    }
+
+    const failedAttempts = attempts.filter((a) => a.status === 'FAILED');
+    if (failedAttempts.length > 0) {
+      throw new ServiceUnavailableException(
+        `Layanan cuaca sedang tidak dapat dihubungi (${attempts
+          .map((a) => `${a.provider}: ${a.reason ?? a.status}`)
+          .join('; ')}).`,
+      );
+    }
+
+    return this.buildMissingResult(requestedMode, query, attempts, missingConfig);
   }
 }

@@ -9,6 +9,7 @@ import {
   IsPositive,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -68,6 +69,18 @@ export class CreateBlockDto {
   @Min(-180)
   @Max(180)
   longitude?: number;
+
+  @ApiPropertyOptional({
+    example: '35.79.01.1001',
+    description: 'Opsional kode wilayah desa/kelurahan ADM4 Kemendagri untuk integrasi BMKG.',
+  })
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
+  @IsString()
+  @Matches(/^(\d{2}\.\d{2}\.\d{2}\.\d{4}|\d{10})$/, {
+    message: 'adm4Code harus berformat XX.XX.XX.XXXX atau 10 digit angka Kemendagri.',
+  })
+  adm4Code?: string;
 
   @ApiPropertyOptional({ example: 'Fase tunas baru, kondisi daun sehat.' })
   @IsOptional()

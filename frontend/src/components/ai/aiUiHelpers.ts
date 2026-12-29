@@ -241,7 +241,7 @@ const TOOL_ACTIVITY_META: Record<
   get_weather_data: {
     title: 'Mengambil informasi cuaca',
     category: 'weather',
-    defaultSource: 'Open-Meteo',
+    defaultSource: 'BMKG / Open-Meteo',
   },
   retrieve_agricultural_knowledge: {
     title: 'Mencari referensi pertanian',
@@ -467,7 +467,35 @@ export function buildFarmerActivityItems(
       category: 'general' as FarmerActivityCategory,
     };
     const { statusLabel, tone } = toFriendlyActivityStatus(exec);
-    const sourceLabel = sanitizeSourceLabel(exec.sourceLabel, meta.defaultSource);
+    let activityTitle = meta.title;
+    let sourceLabel = sanitizeSourceLabel(exec.sourceLabel, meta.defaultSource);
+
+    if (exec.toolName === 'get_weather_data' || exec.toolName === 'get_weather_forecast') {
+      const summaryText = exec.resultSummary ?? '';
+      const hasBmkg = /\bbmkg\b/i.test(summaryText);
+      const hasOpenMeteo = /\bopen-meteo\b/i.test(summaryText);
+      const isFallback = /\[fallback\]/i.test(summaryText);
+      if (hasBmkg && hasOpenMeteo) {
+        activityTitle = 'Membandingkan data cuaca BMKG dan Open-Meteo';
+        sourceLabel = 'BMKG & Open-Meteo';
+      } else if (hasBmkg) {
+        activityTitle = isFallback
+          ? 'Menggunakan provider alternatif BMKG'
+          : 'Mengambil data cuaca BMKG';
+        sourceLabel = isFallback ? 'BMKG (alternatif)' : 'BMKG';
+      } else if (hasOpenMeteo) {
+        activityTitle = isFallback
+          ? 'Menggunakan provider alternatif Open-Meteo'
+          : 'Mengambil data cuaca Open-Meteo';
+        sourceLabel = isFallback ? 'Open-Meteo (alternatif)' : 'Open-Meteo';
+      } else if (exec.args?.provider === 'bmkg') {
+        activityTitle = 'Mengambil data cuaca BMKG';
+        sourceLabel = 'BMKG';
+      } else if (exec.args?.provider === 'open-meteo') {
+        activityTitle = 'Mengambil data cuaca Open-Meteo';
+        sourceLabel = 'Open-Meteo';
+      }
+    }
 
     let summary: string | undefined;
     if (
@@ -484,7 +512,7 @@ export function buildFarmerActivityItems(
 
     return {
       id: `${meta.category}-${index}`,
-      title: meta.title,
+      title: activityTitle,
       category: meta.category,
       statusLabel,
       tone,

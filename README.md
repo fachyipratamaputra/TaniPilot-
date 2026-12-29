@@ -13,7 +13,7 @@ Pengelola kebun tetap menjadi pengambil keputusan akhir sebelum rencana kerja di
 - **AI Agent**: `@google/genai` dengan `FunctionCallingConfigMode.AUTO`, `TaskPlannerService`, `AgentOrchestratorService`, `ToolRegistryService` (allowlist, timeout, HITL blocklist, redaksi secret), `tool-evidence.sanitizer.ts`, dan `draft-revision-guard.ts`.
 - **Database**: **Firebase Cloud Firestore** (17 koleksi, Admin SDK di backend; `firestore.rules` menolak seluruh akses langsung client). Skrip migrasi PostgreSQL/Prisma lama tetap disimpan hanya sebagai referensi migrasi.
 - **Autentikasi & File Storage**: **Supabase Auth** (verifikasi JWT/claims fail-closed, tanpa fallback `JWT_SECRET` lokal) dan **Supabase Storage** (bucket privat `plant-detections`, path `${ownerId}/...`, signed URL TTL 60–3600 detik, validasi MIME JPEG/PNG/WEBP, batas 4 MB).
-- **Cuaca**: **Open-Meteo API** (live, dipisahkan tegas dari kelembapan tanah aktual & observasi petani).
+- **Cuaca**: **Multi-Provider Weather API** (`BMKG` berbasis kode wilayah ADM4 + `Open-Meteo` berbasis koordinat, mode `auto`, fallback terbatas, dan mode perbandingan terpisah; dipisahkan tegas dari kelembapan tanah aktual & observasi petani). Detail: [docs/WEATHER_MULTI_PROVIDER.md](docs/WEATHER_MULTI_PROVIDER.md).
 - **Knowledge Base / RAG**: `citrus-knowledge.json` v1.2.0 (44 entri terkurasi dengan provenance & URL sumber). Tidak mencampur komoditas lain.
 - **Deteksi Penyakit**:
   - **Aktif**: Gemini Vision (`analyze_plant_image` + kualitas `CLEAR`/`UNCLEAR`/`NOT_A_PLANT` + RAG).
@@ -82,6 +82,7 @@ npm test
 
 ## Dokumentasi Lainnya
 
+- [docs/WEATHER_MULTI_PROVIDER.md](docs/WEATHER_MULTI_PROVIDER.md)
 - [docs/AUDIT_KESIAPAN_LOMBA_TANIPILOT.md](docs/AUDIT_KESIAPAN_LOMBA_TANIPILOT.md)
 - [docs/DOKUMENTASI_AGENTIC_AI_TANIPILOT.md](docs/DOKUMENTASI_AGENTIC_AI_TANIPILOT.md)
 - [docs/INTEGRASI_AI_AGENT_CORE.md](docs/INTEGRASI_AI_AGENT_CORE.md)

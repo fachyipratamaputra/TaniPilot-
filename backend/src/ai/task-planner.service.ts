@@ -483,12 +483,12 @@ export class TaskPlannerService {
     if (asksWeather || asksDraft || isBroadFarmAssessment) {
       steps.push({
         id: 'step_weather',
-        label: 'Memeriksa kondisi cuaca terkini di lokasi Anda',
-        reason: 'Menilai kondisi suhu, kelembapan, angin, dan peluang hujan secara real-time.',
+        label: 'Memeriksa kondisi cuaca terkini (BMKG / Open-Meteo)',
+        reason: 'Menilai suhu, kelembapan, angin, dan curah hujan dari provider cuaca aktual sesuai ketersediaan lokasi/ADM4.',
         suggestedTools: ['get_weather_data'],
         required: asksWeather,
       });
-      informationNeeds.push('Cuaca terkini berdasarkan lokasi pengelola (GPS/profil)');
+      informationNeeds.push('Cuaca terkini berdasarkan kode ADM4 (BMKG) atau koordinat/GPS (Open-Meteo)');
     }
 
     // 5. Stok / Inventaris: HANYA bila menanyakan ketersediaan stok/bahan, membuat draft,

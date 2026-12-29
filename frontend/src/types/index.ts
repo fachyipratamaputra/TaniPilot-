@@ -30,6 +30,7 @@ export interface Orchard {
   location: string;
   latitude: number | null;
   longitude: number | null;
+  adm4Code?: string | null;
   totalAreaHa: number | null;
   primaryCrop: CropType;
   conditionNotes: string | null;
@@ -52,6 +53,7 @@ export interface Block {
   plantedAt: string | null;
   latitude: number | null;
   longitude: number | null;
+  adm4Code?: string | null;
   conditionNotes: string | null;
   isSimulation: boolean;
   createdAt: string;
@@ -142,6 +144,8 @@ export interface BackendHealthResponse {
     };
     weather: {
       provider: string;
+      fallbackEnabled?: boolean;
+      availableProviders?: string[];
     };
   };
 }
@@ -694,20 +698,59 @@ export interface PlantDetectionUploadResponse {
   ragMeta?: PlantDetectionRagMeta;
 }
 
-export interface WeatherForecast {
+export type WeatherProviderId = 'open-meteo' | 'bmkg';
+export type WeatherProviderMode = WeatherProviderId | 'auto';
+
+export interface WeatherProviderAttempt {
+  provider: WeatherProviderId;
+  status: 'SUCCESS' | 'FAILED' | 'SKIPPED';
+  reason?: string;
+  durationMs?: number;
+  httpStatus?: number;
+}
+
+export interface WeatherProviderOutput {
+  provider: 'OPEN_METEO' | 'BMKG';
+  source: WeatherProviderId;
   available: boolean;
-  needsLocation: boolean;
-  message?: string;
-  source: 'open-meteo';
-  locationSource?: 'device_gps' | 'profile_location' | 'manual' | 'orchard_block' | 'none';
+  dataQuality: 'AVAILABLE' | 'PARTIAL' | 'MISSING_LOCATION' | 'MISSING_ADM4' | 'UNAVAILABLE';
   locationName: string | null;
-  orchardId: string | null;
-  blockId: string | null;
+  adm4Code: string | null;
   coordinates: {
     latitude: number;
     longitude: number;
   } | null;
   timezone: string | null;
+  forecastTime: string | null;
+  analysisDate: string | null;
+  fetchedAt: string;
+  current: WeatherForecast['current'];
+  daily: WeatherForecast['daily'];
+  hourlyPreview: WeatherForecast['hourlyPreview'];
+  limitations: string[];
+}
+
+export interface WeatherForecast {
+  available: boolean;
+  needsLocation: boolean;
+  message?: string;
+  provider?: 'OPEN_METEO' | 'BMKG' | null;
+  source: WeatherProviderId | 'none';
+  requestedProvider?: WeatherProviderMode;
+  fallbackUsed?: boolean;
+  dataQuality?: 'AVAILABLE' | 'PARTIAL' | 'MISSING_LOCATION' | 'MISSING_ADM4' | 'UNAVAILABLE';
+  locationSource?: 'device_gps' | 'profile_location' | 'manual' | 'orchard_block' | 'none';
+  locationName: string | null;
+  orchardId: string | null;
+  blockId: string | null;
+  adm4Code?: string | null;
+  coordinates: {
+    latitude: number;
+    longitude: number;
+  } | null;
+  timezone: string | null;
+  forecastTime?: string | null;
+  analysisDate?: string | null;
   fetchedAt: string;
   current: {
     time: string;
@@ -718,6 +761,8 @@ export interface WeatherForecast {
     precipitationMm: number | null;
     rainMm: number | null;
     windSpeedKmh: number | null;
+    windDirection?: string | null;
+    cloudCoverPct?: number | null;
   } | null;
   daily: Array<{
     date: string;
@@ -738,5 +783,10 @@ export interface WeatherForecast {
     precipitationProbabilityPct: number | null;
     precipitationMm: number | null;
     windSpeedKmh: number | null;
+    windDirection?: string | null;
   }>;
+  providerAttempts?: WeatherProviderAttempt[];
+  missingConfig?: string[];
+  limitations?: string[];
+  comparison?: WeatherProviderOutput[];
 }

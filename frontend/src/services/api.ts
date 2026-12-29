@@ -282,7 +282,7 @@ export const apiClient = {
       accessToken,
     }),
 
-  // Weather (Open-Meteo berdasarkan lokasi Pengelola Kebun atau blok/kebun eksplisit)
+  // Weather (Multi-provider: BMKG / Open-Meteo / AUTO)
   getWeatherForecast: (
     accessToken: string,
     params?: {
@@ -290,6 +290,10 @@ export const apiClient = {
       blockId?: string;
       latitude?: number;
       longitude?: number;
+      adm4Code?: string;
+      provider?: 'open-meteo' | 'bmkg' | 'auto';
+      fallback?: boolean;
+      compare?: boolean;
       locationLabel?: string;
       locationSource?: 'device_gps' | 'profile_location' | 'manual';
     },
@@ -301,6 +305,10 @@ export const apiClient = {
       if (params.locationLabel) query.set('locationLabel', params.locationLabel);
       if (params.locationSource) query.set('locationSource', params.locationSource);
     }
+    if (params?.adm4Code) query.set('adm4Code', params.adm4Code);
+    if (params?.provider) query.set('provider', params.provider);
+    if (params?.fallback !== undefined) query.set('fallback', String(params.fallback));
+    if (params?.compare !== undefined) query.set('compare', String(params.compare));
     if (params?.orchardId) query.set('orchardId', params.orchardId);
     if (params?.blockId) query.set('blockId', params.blockId);
     const suffix = query.toString() ? `?${query.toString()}` : '';

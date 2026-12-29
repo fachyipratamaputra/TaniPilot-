@@ -575,8 +575,8 @@ describe('Tahap 5 Hardening — TOCTOU Draft Revision, Tool Evidence Sanitizatio
         userMessage: 'Apakah kebun jeruk saya perlu disiram?',
       });
 
-      expect(capturedInstruction).toContain('Data kebun & koordinat dari Firestore');
-      expect(capturedInstruction).toContain('Data cuaca & prakiraan dari Open-Meteo');
+      expect(capturedInstruction).toContain('Data kebun, koordinat, & kode wilayah ADM4 dari Firestore');
+      expect(capturedInstruction).toContain('Data cuaca & prakiraan dari backend multi-provider BMKG dan/atau Open-Meteo');
       expect(capturedInstruction).toContain('Kondisi tanah aktual di lapangan');
       expect(capturedInstruction).toContain('BUKAN bukti langsung kelembapan tanah aktual');
       expect(capturedInstruction).toContain('prakiraan hujan tidak otomatis berarti tanah sudah basah');

@@ -12,6 +12,7 @@ import { compareText, FarmRepository } from '../database/repositories/farm.repos
 import { InventoryRepository } from '../database/repositories/inventory.repository';
 import { WorkRepository } from '../database/repositories/work.repository';
 import type { WorkSchedule } from '../database/firestore/entities';
+import { parseWeatherProviderMode } from '../weather/weather.types';
 import { WeatherService } from '../weather/weather.service';
 import { ApprovalWorkflowRepository } from '../approvals/approval-workflow.repository';
 
@@ -153,7 +154,7 @@ export class FunctionCallingService {
       {
         name: 'get_weather_forecast',
         description:
-          'Mengambil prakiraan cuaca Open-Meteo (BUKAN pengukuran kelembapan tanah aktual) berdasarkan koordinat kebun atau blok yang tersimpan di Firestore. Jangan mengarang koordinat bila lokasi tidak tersedia atau tidak valid.',
+          'Mengambil prakiraan cuaca multi-provider (BMKG via kode ADM4 / Open-Meteo via koordinat; BUKAN pengukuran kelembapan tanah aktual) berdasarkan lokasi kebun atau blok yang tersimpan di Firestore. Jangan mengarang koordinat maupun kode ADM4 bila belum tersedia.',
         parameters: {
           type: Type.OBJECT,
           properties: {
@@ -164,6 +165,18 @@ export class FunctionCallingService {
             blockId: {
               type: Type.STRING,
               description: 'Opsional UUID blok.',
+            },
+            provider: {
+              type: Type.STRING,
+              description: 'Opsional provider: "bmkg", "open-meteo", atau "auto".',
+            },
+            adm4Code: {
+              type: Type.STRING,
+              description: 'Opsional kode wilayah desa/kelurahan ADM4 Kemendagri untuk BMKG.',
+            },
+            compareProviders: {
+              type: Type.BOOLEAN,
+              description: 'Opsional true untuk membandingkan BMKG dan Open-Meteo secara terpisah.',
             },
           },
         },
@@ -430,9 +443,20 @@ export class FunctionCallingService {
         notFound: 'Blok tidak ditemukan.',
         forbidden: 'Anda tidak memiliki akses ke blok ini.',
       });
-      const { id, name, location, latitude, longitude, primaryCrop } = orchard;
+      const { id, name, location, latitude, longitude, adm4Code, primaryCrop } = orchard;
       return {
-        block: { ...block, orchard: { id, name, location, latitude, longitude, primaryCrop } },
+        block: {
+          ...block,
+          orchard: {
+            id,
+            name,
+            location,
+            latitude,
+            longitude,
+            adm4Code: adm4Code ?? null,
+            primaryCrop,
+          },
+        },
       };
     }
 
@@ -458,6 +482,7 @@ export class FunctionCallingService {
                 location: o.location,
                 latitude: o.latitude,
                 longitude: o.longitude,
+                adm4Code: o.adm4Code ?? null,
               }
             : null,
         };
@@ -539,12 +564,24 @@ export class FunctionCallingService {
       args.locationSource === 'manual'
         ? args.locationSource
         : undefined;
+    const adm4Code =
+      typeof args.adm4Code === 'string' && args.adm4Code.trim()
+        ? args.adm4Code.trim()
+        : undefined;
+    const provider =
+      typeof args.provider === 'string' && args.provider.trim()
+        ? parseWeatherProviderMode(args.provider) ?? undefined
+        : undefined;
+    const compareProviders = args.compareProviders === true ? true : undefined;
 
     return this.weatherService.getForecastForOwner(ownerId, {
       orchardId,
       blockId,
       latitude: latitude !== undefined && Number.isFinite(latitude) ? latitude : undefined,
       longitude: longitude !== undefined && Number.isFinite(longitude) ? longitude : undefined,
+      adm4Code,
+      provider,
+      compareProviders,
       locationLabel,
       locationSource,
     });
@@ -657,7 +694,12 @@ export class FunctionCallingService {
       const forecast = await this.weatherService.getForecastForOwner(ownerId, { blockId });
       if (forecast.available && forecast.current) {
         weatherContext = {
+          provider: forecast.provider,
           source: forecast.source,
+          fallbackUsed: forecast.fallbackUsed,
+          adm4Code: forecast.adm4Code,
+          forecastTime: forecast.forecastTime,
+          analysisDate: forecast.analysisDate,
           fetchedAt: forecast.fetchedAt,
           current: forecast.current,
           nextDays: forecast.daily.slice(0, 3),
