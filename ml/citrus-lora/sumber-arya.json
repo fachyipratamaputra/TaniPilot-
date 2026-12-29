@@ -1,0 +1,32 @@
+{
+  "commit": "e3d54c03f0efdbbf1b3a7cd1b5b17ee812985bba",
+  "snapshot": "https://raw.githubusercontent.com/fachyipratamaputra/TaniPilot-/e3d54c03f0efdbbf1b3a7cd1b5b17ee812985bba/backend/src/knowledge-base/data/citrus-knowledge.json",
+  "sha256_snapshot": "ac63233aaba5489953add307a9b37fb10b4b2c0427a86e5a68be3bbaa4f5fa1b",
+  "jumlah_entri_snapshot": 44,
+  "entri_dipakai": [
+    {
+      "id": "citrus-greasy-spot-eppo",
+      "url": "https://gd.eppo.int/taxon/MYCOCI",
+      "field_digunakan": [
+        "url"
+      ]
+    },
+    {
+      "id": "citrus-melanose-eppo",
+      "url": "https://gd.eppo.int/taxon/DIAPCI",
+      "field_digunakan": [
+        "url"
+      ]
+    },
+    {
+      "id": "citrus-anthracnose-ucipm",
+      "url": "https://ipm.ucanr.edu/agriculture/citrus/anthracnose/",
+      "field_digunakan": [
+        "symptoms",
+        "environmentalFactors",
+        "url"
+      ]
+    }
+  ],
+  "jenis_data": "Korpus referensi. Seluruh skenario training dan uji disusun sebagai simulasi."
+}
