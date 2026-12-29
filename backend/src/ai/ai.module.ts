@@ -1,8 +1,11 @@
-import { Module } from '@nestjs/common';
+import { BadRequestException, Logger, Module } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
+import { ApprovalWorkflowRepository } from '../approvals/approval-workflow.repository';
 import { ApprovalsModule } from '../approvals/approvals.module';
 import { ApprovalsService } from '../approvals/approvals.service';
 import { BlocksModule } from '../blocks/blocks.module';
+import { ActivityRepository } from '../database/repositories/activity.repository';
+import { WorkRepository } from '../database/repositories/work.repository';
 import { DoseRulesModule } from '../dose-rules/dose-rules.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { KnowledgeBaseModule } from '../knowledge-base/knowledge-base.module';
@@ -33,7 +36,14 @@ import { ImageAnalysisService } from './image-analysis.service';
 import { FirestoreConversationPersistenceAdapter } from './persistence/firestore-conversation-persistence.adapter';
 import { TaskPlannerService } from './task-planner.service';
 import { AiDataToolsService } from './tools/ai-data-tools.service';
+import {
+  DraftRevisionLockManager,
+  executeGuardedDraftRevision,
+} from './tools/draft-revision-guard';
 import { ToolRegistryService } from './tools/tool-registry.service';
+
+const draftRevisionLockManager = new DraftRevisionLockManager();
+const aiModuleLogger = new Logger('AiModule');
 
 @Module({
   imports: [
@@ -56,14 +66,60 @@ import { ToolRegistryService } from './tools/tool-registry.service';
     AiDataToolsService,
     {
       /**
-       * Integrasi bertahap modul Yosef: hanya get_approval_status (read-only).
+       * Integrasi modul Yosef:
+       * - get_approval_status (read-only)
+       * - submit_for_approval (DRAFT -> PENDING_APPROVAL, idempoten, tidak pernah menyetujui)
+       * - update_draft_work_plan (memperbarui draft yang masih DRAFT/PENDING_APPROVAL -> DRAFT via ApprovalWorkflowRepository.editPlan)
        * Tool lain tetap dijembatani ke FunctionCallingService hingga adapter penuh tersedia.
        */
       provide: YOSEF_TOOLS_PORT,
-      useFactory: (approvalsService: ApprovalsService): YosefToolsPort => ({
+      useFactory: (
+        approvalsService: ApprovalsService,
+        workflow: ApprovalWorkflowRepository,
+        work: WorkRepository,
+        activity: ActivityRepository,
+      ): YosefToolsPort => ({
         getApprovalStatus: (input) => approvalsService.getApprovalStatusForAi(input),
+        submitForApproval: async (input) => {
+          const schedule = await workflow.submitForApproval(
+            input.ownerId,
+            input.scheduleId,
+            'AI_AGENT',
+          );
+          return {
+            scheduleId: schedule.id,
+            title: schedule.title,
+            status: schedule.status,
+            notice:
+              schedule.status === 'PENDING_APPROVAL'
+                ? `Draft "${schedule.title}" telah diajukan untuk ditinjau pengelola (status: PENDING_APPROVAL). AI tidak dapat menyetujui rencana ini.`
+                : `Status rencana saat ini: ${schedule.status}.`,
+          };
+        },
+        updateDraftWorkPlan: async (input) =>
+          executeGuardedDraftRevision(
+            {
+              getSchedule: (ownerId, scheduleId) => work.getSchedule(ownerId, scheduleId),
+              editPlan: (ownerId, scheduleId, changes, options) =>
+                workflow.editPlan(ownerId, scheduleId, changes, options),
+              usesAtomicEditPlan: true,
+              appendAuditLog: (ownerId, entry) => activity.appendAuditLog(ownerId, entry),
+              lockManager: draftRevisionLockManager,
+              logger: aiModuleLogger,
+            },
+            input,
+            (raw) => {
+              const parsedDate = new Date(raw);
+              if (Number.isNaN(parsedDate.getTime())) {
+                throw new BadRequestException(
+                  'Parameter scheduledAt wajib berupa tanggal ISO 8601 yang valid.',
+                );
+              }
+              return parsedDate;
+            },
+          ),
       }),
-      inject: [ApprovalsService],
+      inject: [ApprovalsService, ApprovalWorkflowRepository, WorkRepository, ActivityRepository],
     },
     ToolRegistryService,
     TaskPlannerService,

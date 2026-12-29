@@ -7,7 +7,10 @@ export interface AiRuntimeConfig {
   fallbackModels: string[];
   timeoutMs: number;
   totalRetryTimeoutMs: number;
+  toolTimeoutMs: number;
+  turnTimeoutMs: number;
   maxToolIterations: number;
+  maxToolCallsPerTurn: number;
   rateLimitMaxPerMinute: number;
 }
 
@@ -72,6 +75,21 @@ export class AiConfigService {
     return Number.isFinite(raw) && raw >= 1 && raw <= 10 ? Math.floor(raw) : 6;
   }
 
+  getToolTimeoutMs(): number {
+    const raw = Number(this.configService.get<string>('AI_TOOL_TIMEOUT_MS') ?? '12000');
+    return Number.isFinite(raw) && raw >= 1000 && raw <= 30000 ? Math.floor(raw) : 12000;
+  }
+
+  getTurnTimeoutMs(): number {
+    const raw = Number(this.configService.get<string>('AI_TURN_TIMEOUT_MS') ?? '45000');
+    return Number.isFinite(raw) && raw >= 5000 && raw <= 90000 ? Math.floor(raw) : 45000;
+  }
+
+  getMaxToolCallsPerTurn(): number {
+    const raw = Number(this.configService.get<string>('AI_MAX_TOOL_CALLS_PER_TURN') ?? '12');
+    return Number.isFinite(raw) && raw >= 1 && raw <= 30 ? Math.floor(raw) : 12;
+  }
+
   getRateLimitMaxPerMinute(): number {
     const raw = Number(this.configService.get<string>('AI_RATE_LIMIT_PER_MINUTE') ?? '15');
     return Number.isFinite(raw) && raw >= 1 && raw <= 120 ? Math.floor(raw) : 15;
@@ -84,7 +102,10 @@ export class AiConfigService {
       fallbackModels: this.getFallbackModels(),
       timeoutMs: this.getTimeoutMs(),
       totalRetryTimeoutMs: this.getTotalRetryTimeoutMs(),
+      toolTimeoutMs: this.getToolTimeoutMs(),
+      turnTimeoutMs: this.getTurnTimeoutMs(),
       maxToolIterations: this.getMaxToolIterations(),
+      maxToolCallsPerTurn: this.getMaxToolCallsPerTurn(),
       rateLimitMaxPerMinute: this.getRateLimitMaxPerMinute(),
     };
   }

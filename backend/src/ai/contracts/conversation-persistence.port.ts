@@ -2,14 +2,11 @@
  * Kontrak Persistence Percakapan AI TaniPilot.
  *
  * DIRANCANG UNTUK INTEGRASI BELLA (Firebase Cloud Firestore):
- * Modul AI Agent Core tidak boleh bergantung langsung pada Prisma, PostgreSQL,
- * atau Firestore SDK. Selama tahap pengembangan ini, adapter default adalah
- * PrismaConversationPersistenceAdapter (menggunakan PrismaService yang sudah ada).
- *
- * Ketika migrasi Firestore siap, Bella cukup membuat implementasi
- * FirestoreConversationPersistenceAdapter yang mengimplementasikan interface
- * ConversationPersistencePort ini lalu mengganti binding provider
- * CONVERSATION_PERSISTENCE_PORT di backend/src/ai/ai.module.ts.
+ * Modul AI Agent Core tidak bergantung langsung pada Firestore SDK maupun Prisma.
+ * Implementasi aktif saat ini adalah `FirestoreConversationPersistenceAdapter`
+ * yang mendelegasikan seluruh penyimpanan ke `ConversationsRepository` milik Bella
+ * (`ai_conversations` dan `ai_messages`) melalui binding `CONVERSATION_PERSISTENCE_PORT`
+ * di `backend/src/ai/ai.module.ts`.
  */
 
 export const CONVERSATION_PERSISTENCE_PORT = Symbol('CONVERSATION_PERSISTENCE_PORT');
@@ -64,6 +61,18 @@ export interface UserLocationMemory {
   capturedAt: string;
 }
 
+export interface LastWeatherObservationMemory {
+  source: string;
+  locationName?: string | null;
+  temperatureC?: number | null;
+  relativeHumidityPct?: number | null;
+  precipitationMm?: number | null;
+  conditionLabel?: string | null;
+  observedAt?: string | null;
+  timezone?: string | null;
+  recordedAt: string;
+}
+
 export interface PendingActionConfirmation {
   id: string;
   toolName: string;
@@ -91,6 +100,7 @@ export interface ConversationContextState {
   activeBlockId?: string;
   activeBlockName?: string;
   userLocation?: UserLocationMemory;
+  lastWeatherObservation?: LastWeatherObservationMemory;
   lastPhotoReference?: ActivePhotoReference;
   lastAnalysisResult?: AnalysisSummaryMemory;
   lastRecommendations: string[];

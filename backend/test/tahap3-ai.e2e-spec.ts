@@ -364,38 +364,50 @@ describe('Tahap 3 AI Agent, Weather, Storage & Draft Work Plan (Integration)', (
     const geminiService = app.get(GeminiService);
 
     const generateSpy = jest
-      .spyOn(geminiService, 'generateChatTurn')
+      .spyOn(geminiService, 'generateChatTurnWithMeta')
       // 1) Guard test: Gemini falsely claims draft saved without calling create_draft_work_plan
       .mockResolvedValueOnce({
-        functionCalls: [],
-        text: 'Rencana perawatan 7 hari telah disimpan sebagai DRAFT.',
-      } as never)
+        model: 'gemini-e2e-stub',
+        response: {
+          functionCalls: [],
+          text: 'Rencana perawatan 7 hari telah disimpan sebagai DRAFT.',
+        } as never,
+      })
       // 2) Proper HITL flow: fetch orchard/block -> create_draft_work_plan -> truthful response
       .mockResolvedValueOnce({
-        functionCalls: [{ id: 'orch-1', name: 'get_orchard_data', args: {} }],
-      } as never)
+        model: 'gemini-e2e-stub',
+        response: {
+          functionCalls: [{ id: 'orch-1', name: 'get_orchard_data', args: {} }],
+        } as never,
+      })
       .mockResolvedValueOnce({
-        functionCalls: [
-          {
-            id: 'draft-e2e-1',
-            name: 'create_draft_work_plan',
-            args: {
-              blockId: blockAId!,
-              inventoryItemId: itemAId!,
-              plannedQuantity: 10,
-              plannedUnit: 'kg',
-              title: 'Hari 1 - Inspeksi & Pemupukan E2E',
-              workType: WorkType.FERTILIZATION,
-              scheduledAt: '2026-12-29T08:00:00Z',
-              recommendationReason: 'Pengujian E2E penyimpanan draft AI Agent ke Firestore Emulator.',
+        model: 'gemini-e2e-stub',
+        response: {
+          functionCalls: [
+            {
+              id: 'draft-e2e-1',
+              name: 'create_draft_work_plan',
+              args: {
+                blockId: blockAId!,
+                inventoryItemId: itemAId!,
+                plannedQuantity: 10,
+                plannedUnit: 'kg',
+                title: 'Hari 1 - Inspeksi & Pemupukan E2E',
+                workType: WorkType.FERTILIZATION,
+                scheduledAt: '2026-12-29T08:00:00Z',
+                recommendationReason: 'Pengujian E2E penyimpanan draft AI Agent ke Firestore Emulator.',
+              },
             },
-          },
-        ],
-      } as never)
+          ],
+        } as never,
+      })
       .mockResolvedValueOnce({
-        functionCalls: [],
-        text: '1 draft "Hari 1 - Inspeksi & Pemupukan E2E" telah disimpan sebagai DRAFT.',
-      } as never);
+        model: 'gemini-e2e-stub',
+        response: {
+          functionCalls: [],
+          text: '1 draft "Hari 1 - Inspeksi & Pemupukan E2E" telah disimpan sebagai DRAFT.',
+        } as never,
+      });
 
     try {
       // A. Hallucinated claim caught by post-response guard

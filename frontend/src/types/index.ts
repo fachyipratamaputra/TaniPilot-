@@ -246,8 +246,29 @@ export interface AiToolExecution {
   toolName: string;
   args: Record<string, unknown>;
   ok: boolean;
-  data?: unknown;
+  status?: 'SUCCESS' | 'ERROR' | 'NOT_INTEGRATED' | 'BLOCKED' | 'CONFIRMATION_REQUIRED';
+  ownerModule?: string;
+  integrationStatus?: string;
+  sourceLabel?: string;
+  durationMs?: number;
+  resultSummary?: string;
   error?: string;
+}
+
+export interface AiAgentPlanSummary {
+  traceId: string;
+  intent: string;
+  complexity: 'SIMPLE' | 'MULTI_STEP';
+  knownContext: string[];
+  informationNeeds: string[];
+  steps: Array<{
+    id: string;
+    label: string;
+    reason: string;
+    suggestedTools: string[];
+    required: boolean;
+  }>;
+  requiresHumanApprovalNotice: boolean;
 }
 
 export interface AiSourceAttribution {
@@ -385,9 +406,14 @@ export interface AiMessage {
   metadata?: {
     traceId?: string;
     model?: string;
+    modelsUsed?: string[];
     iterationsUsed?: number;
+    totalToolCalls?: number;
+    plan?: AiAgentPlanSummary | null;
     toolExecutions?: AiToolExecution[];
     createdDrafts?: WorkSchedule[];
+    updatedDrafts?: WorkSchedule[];
+    submittedDrafts?: Array<{ scheduleId: string; title?: string; status: string }>;
     mutatedRecords?: MutatedDataRecordSummary[];
     referenceImages?: AgriculturalImageReference[];
     pendingConfirmation?: PendingActionConfirmation | null;
@@ -432,10 +458,17 @@ export interface AiChatResponse {
   conversationId: string;
   title: string;
   model: string;
+  modelsUsed?: string[];
+  iterationsUsed?: number;
+  totalToolCalls?: number;
+  traceId?: string;
+  plan?: AiAgentPlanSummary | null;
   userMessage: AiMessage;
   assistantMessage: AiMessage;
   toolExecutions: AiToolExecution[];
   createdDrafts: WorkSchedule[];
+  updatedDrafts?: WorkSchedule[];
+  submittedDrafts?: Array<{ scheduleId: string; title?: string; status: string }>;
   mutatedRecords?: MutatedDataRecordSummary[];
   referenceImages?: AgriculturalImageReference[];
   pendingConfirmation?: PendingActionConfirmation | null;

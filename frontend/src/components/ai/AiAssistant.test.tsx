@@ -417,4 +417,214 @@ describe('TaniPilot AI Unified Page & Helpers', () => {
       );
     });
   });
+
+  it('renders collapsible Agent activity evidence panel and approval link from real metadata', async () => {
+    const convDetail = {
+      id: 'conv-evidence-1',
+      ownerId: 'user-1',
+      title: 'Cek Penyiraman Jeruk',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      context: {
+        lastRecommendations: [],
+        activeDrafts: [],
+        pendingClarifications: [],
+        userCorrections: [],
+        updatedAt: new Date().toISOString(),
+      },
+      messages: [
+        {
+          id: 'me-user',
+          conversationId: 'conv-evidence-1',
+          role: 'USER' as const,
+          content: 'Apakah kebun jeruk saya perlu disiram hari ini?',
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: 'me-ai',
+          conversationId: 'conv-evidence-1',
+          role: 'ASSISTANT' as const,
+          content: 'Saya telah memeriksa data kebun dan cuaca sebelum membuat draft.',
+          metadata: {
+            traceId: 'trace-12345678',
+            model: 'gemini-3.5-flash-lite',
+            iterationsUsed: 2,
+            plan: {
+              traceId: 'trace-12345678',
+              intent: 'WEATHER_CHECK',
+              complexity: 'MULTI_STEP' as const,
+              knownContext: [],
+              informationNeeds: ['Cuaca terkini'],
+              steps: [
+                {
+                  id: 's1',
+                  label: 'Memeriksa kondisi cuaca terkini',
+                  reason: 'Menilai curah hujan sebelum penyiraman.',
+                  suggestedTools: ['get_weather_data'],
+                  required: true,
+                },
+              ],
+              requiresHumanApprovalNotice: true,
+            },
+            toolExecutions: [
+              {
+                toolName: 'get_weather_data',
+                args: {},
+                ok: true,
+                status: 'SUCCESS' as const,
+                sourceLabel: 'Data Cuaca Terkini',
+                durationMs: 142,
+              },
+            ],
+            createdDrafts: [
+              {
+                id: 'draft-ev-1',
+                ownerId: 'user-1',
+                blockId: 'blk-1',
+                inventoryItemId: null,
+                doseRuleId: null,
+                title: 'Penyiraman Pagi Blok A1',
+                workType: 'OTHER_CARE' as const,
+                scheduledAt: '2026-12-30T07:00:00Z',
+                plannedQuantity: null,
+                plannedUnit: null,
+                recommendationReason: 'Kondisi kering dan tidak ada hujan.',
+                limitations: null,
+                generatedByAi: true,
+                status: 'DRAFT' as const,
+                isSimulation: false,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            ],
+          },
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+
+    vi.mocked(apiClient.getAiConversations).mockResolvedValue([
+      {
+        id: 'conv-evidence-1',
+        ownerId: 'user-1',
+        title: 'Cek Penyiraman Jeruk',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        messageCount: 2,
+        lastMessage: null,
+      },
+    ]);
+    vi.mocked(apiClient.getAiConversation).mockResolvedValue(convDetail);
+
+    renderAiPage();
+
+    fireEvent.click(await screen.findByText('Cek Penyiraman Jeruk'));
+
+    expect(await screen.findByText(/Aktivitas TaniPilot AI/i)).toBeTruthy();
+    expect(screen.getByText(/1 langkah/i)).toBeTruthy();
+    expect(screen.getByText(/Mengambil informasi cuaca/i)).toBeTruthy();
+    expect(screen.getByText('Selesai')).toBeTruthy();
+    expect(screen.getByText(/Sumber: Data Cuaca Terkini/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Tinjau di Persetujuan/i })).toBeTruthy();
+
+    const bodyText = document.body.textContent ?? '';
+    expect(bodyText).not.toContain('get_weather_data');
+    expect(bodyText).not.toContain('142 ms');
+    expect(bodyText).not.toContain('gemini-3.5-flash-lite');
+    expect(bodyText).not.toContain('trace-12345678');
+    expect(bodyText).not.toContain('WEATHER_CHECK');
+    expect(bodyText).not.toContain('Iterasi:');
+  });
+
+  it('redacts sensitive args/text and renders resultSummary without leaking secrets in evidence panel', async () => {
+    const convDetail = {
+      id: 'conv-sec-1',
+      ownerId: 'user-1',
+      title: 'Uji Sanitasi Bukti',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      context: {
+        lastRecommendations: [],
+        activeDrafts: [],
+        pendingClarifications: [],
+        userCorrections: [],
+        updatedAt: new Date().toISOString(),
+      },
+      messages: [
+        {
+          id: 'ms-user',
+          conversationId: 'conv-sec-1',
+          role: 'USER' as const,
+          content: 'Cek cuaca kebun jeruk',
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: 'ms-ai',
+          conversationId: 'conv-sec-1',
+          role: 'ASSISTANT' as const,
+          content: 'Cuaca sudah diperiksa.',
+          metadata: {
+            toolExecutions: [
+              {
+                toolName: 'get_weather_data',
+                args: {
+                  orchardId: 'orchard-1',
+                  apiKey: 'AIzaSySecretMustHide123456',
+                  authorization: 'Bearer ultra-secret-jwt',
+                  note: 'token=AIzaSyEmbeddedSecret99999 password=plainPwLeak!',
+                },
+                ok: true,
+                status: 'SUCCESS' as const,
+                sourceLabel: 'Data Cuaca Terkini',
+                durationMs: 95,
+                resultSummary:
+                  'Cuaca open-meteo • Kebun A: 27 °C, hujan 0 mm (Bearer leak-check-token, Basic dXNlcjpwYXNzMTIz).',
+                data: { secretRawPayload: 'RAW_DATA_MUST_NOT_RENDER' },
+                thought: 'CHAIN_OF_THOUGHT_MUST_NOT_RENDER',
+                thoughtSignature: 'THOUGHT_SIG_MUST_NOT_RENDER',
+              } as never,
+            ],
+          },
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+
+    vi.mocked(apiClient.getAiConversations).mockResolvedValue([
+      {
+        id: 'conv-sec-1',
+        ownerId: 'user-1',
+        title: 'Uji Sanitasi Bukti',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        messageCount: 2,
+        lastMessage: null,
+      },
+    ]);
+    vi.mocked(apiClient.getAiConversation).mockResolvedValue(convDetail);
+
+    renderAiPage();
+
+    fireEvent.click(await screen.findByText('Uji Sanitasi Bukti'));
+
+    expect(await screen.findByText(/Aktivitas TaniPilot AI/i)).toBeTruthy();
+    expect(screen.getByText(/Cuaca open-meteo • Kebun A: 27 °C, hujan 0 mm/i)).toBeTruthy();
+
+    const body = document.body.textContent ?? '';
+    expect(body).not.toContain('AIzaSySecretMustHide123456');
+    expect(body).not.toContain('ultra-secret-jwt');
+    expect(body).not.toContain('AIzaSyEmbeddedSecret99999');
+    expect(body).not.toContain('leak-check-token');
+    expect(body).not.toContain('plainPwLeak');
+    expect(body).not.toContain('dXNlcjpwYXNzMTIz');
+    expect(body).not.toContain('RAW_DATA_MUST_NOT_RENDER');
+    expect(body).not.toContain('CHAIN_OF_THOUGHT_MUST_NOT_RENDER');
+    expect(body).not.toContain('THOUGHT_SIG_MUST_NOT_RENDER');
+    expect(body).not.toContain('apiKey');
+    expect(body).not.toContain('authorization');
+    expect(body).not.toContain('get_weather_data');
+    expect(body).not.toContain('95 ms');
+    expect(body).toContain('Bearer [disembunyikan]');
+    expect(body).toContain('Basic [disembunyikan]');
+  });
 });

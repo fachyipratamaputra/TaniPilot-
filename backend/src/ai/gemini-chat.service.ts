@@ -12,6 +12,10 @@ import {
   ConversationMemoryService,
   UserCorrectionInput,
 } from './conversation-memory.service';
+import {
+  sanitizePersistedToolExecution,
+  toPublicToolExecutionEvidence,
+} from './tools/tool-evidence.sanitizer';
 import { ToolRegistryService } from './tools/tool-registry.service';
 
 export interface SendChatMessageInput {
@@ -161,7 +165,25 @@ export class GeminiChatService {
     if (conversation.ownerId !== ownerId) {
       throw new ForbiddenException('Anda tidak memiliki akses ke percakapan ini.');
     }
-    return conversation;
+    return {
+      ...conversation,
+      messages: conversation.messages.map((message) => {
+        const meta = message.metadata as Record<string, unknown> | null | undefined;
+        if (!meta || !Array.isArray(meta.toolExecutions)) {
+          return message;
+        }
+        const safeExecs = meta.toolExecutions
+          .map((exec) => sanitizePersistedToolExecution(exec))
+          .filter((exec): exec is NonNullable<typeof exec> => exec !== null);
+        return {
+          ...message,
+          metadata: {
+            ...meta,
+            toolExecutions: safeExecs,
+          },
+        };
+      }),
+    };
   }
 
   async renameConversation(ownerId: string, id: string, title: string) {
@@ -304,12 +326,13 @@ export class GeminiChatService {
           updatedAt: new Date().toISOString(),
         };
 
+        const safeExecResult = toPublicToolExecutionEvidence(execResult);
         await this.persistence.appendMessage({
           conversationId: existingConversation.id,
           ownerId,
           role: 'TOOL',
           content: `Menjalankan konfirmasi ${existingPending.label}`,
-          metadata: { toolExecutions: [execResult] },
+          metadata: { toolExecutions: [safeExecResult] },
         });
         const assistantMessage = await this.persistence.appendMessage({
           conversationId: existingConversation.id,
@@ -317,7 +340,7 @@ export class GeminiChatService {
           role: 'ASSISTANT',
           content: notice,
           metadata: {
-            toolExecutions: [execResult],
+            toolExecutions: [safeExecResult],
             mutatedRecords,
             pendingConfirmation: null,
             progressSteps: ['Memverifikasi konfirmasi pengguna', existingPending.label],
@@ -337,7 +360,7 @@ export class GeminiChatService {
           model: 'server-hitl',
           userMessage,
           assistantMessage,
-          toolExecutions: [execResult],
+          toolExecutions: [safeExecResult],
           createdDrafts: [],
           mutatedRecords,
           pendingConfirmation: null as PendingActionConfirmation | null,
@@ -421,18 +444,40 @@ export class GeminiChatService {
         ? updatedContext.lastAnalysisResult
         : null;
 
-    if (agentResult.toolExecutions.length > 0) {
+    const publicToolExecutions = agentResult.toolExecutions.map((exec) =>
+      toPublicToolExecutionEvidence(exec),
+    );
+
+    if (publicToolExecutions.length > 0) {
       await this.persistence.appendMessage({
         conversationId: conversation.id,
         ownerId,
         role: 'TOOL',
-        content: `Menjalankan ${agentResult.toolExecutions.length} pemeriksaan data`,
+        content: `Menjalankan ${publicToolExecutions.length} pemeriksaan data`,
         metadata: {
           traceId: agentResult.traceId,
-          toolExecutions: agentResult.toolExecutions,
+          toolExecutions: publicToolExecutions,
         },
       });
     }
+
+    const assistantPlanSummary = agentResult.plan
+      ? {
+          traceId: agentResult.plan.traceId,
+          intent: agentResult.plan.intent,
+          complexity: agentResult.plan.complexity,
+          knownContext: agentResult.plan.knownContext,
+          informationNeeds: agentResult.plan.informationNeeds,
+          steps: agentResult.plan.steps.map((s) => ({
+            id: s.id,
+            label: s.label,
+            reason: s.reason,
+            suggestedTools: s.suggestedTools,
+            required: s.required,
+          })),
+          requiresHumanApprovalNotice: agentResult.plan.requiresHumanApprovalNotice,
+        }
+      : null;
 
     const assistantMessage = await this.persistence.appendMessage({
       conversationId: conversation.id,
@@ -442,17 +487,22 @@ export class GeminiChatService {
       metadata: {
         traceId: agentResult.traceId,
         model: agentResult.model,
+        modelsUsed: agentResult.modelsUsed ?? [agentResult.model],
         iterationsUsed: agentResult.iterationsUsed,
+        totalToolCalls: agentResult.totalToolCalls ?? agentResult.toolExecutions.length,
+        plan: assistantPlanSummary,
         progressSteps: agentResult.progressSteps,
         sourcesUsed: agentResult.sourcesUsed,
         dataGaps: agentResult.dataGaps,
         clarificationQuestions: agentResult.clarificationQuestions,
         humanApprovalRequired: agentResult.humanApprovalRequired,
         createdDrafts: agentResult.createdDrafts,
+        updatedDrafts: agentResult.updatedDrafts ?? [],
+        submittedDrafts: agentResult.submittedDrafts ?? [],
         mutatedRecords: agentResult.mutatedRecords,
         referenceImages: agentResult.referenceImages,
         pendingConfirmation: agentResult.pendingConfirmation ?? null,
-        toolExecutions: agentResult.toolExecutions,
+        toolExecutions: publicToolExecutions,
         activeAnalysis: messageActiveAnalysis,
       },
     });
@@ -463,10 +513,17 @@ export class GeminiChatService {
       conversationId: conversation.id,
       title: conversation.title,
       model: agentResult.model,
+      modelsUsed: agentResult.modelsUsed ?? [agentResult.model],
+      iterationsUsed: agentResult.iterationsUsed,
+      totalToolCalls: agentResult.totalToolCalls ?? publicToolExecutions.length,
+      traceId: agentResult.traceId,
+      plan: assistantPlanSummary,
       userMessage,
       assistantMessage,
-      toolExecutions: agentResult.toolExecutions,
+      toolExecutions: publicToolExecutions,
       createdDrafts: agentResult.createdDrafts,
+      updatedDrafts: agentResult.updatedDrafts ?? [],
+      submittedDrafts: agentResult.submittedDrafts ?? [],
       mutatedRecords: agentResult.mutatedRecords,
       referenceImages: agentResult.referenceImages,
       pendingConfirmation: agentResult.pendingConfirmation ?? null,

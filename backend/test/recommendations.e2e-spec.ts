@@ -225,6 +225,25 @@ describe("Data demo jeruk dan riwayat rekomendasi (Firestore Emulator)", () => {
     expect(assess).toHaveBeenCalledTimes(1);
     expect(await count("recommendation_sessions")).toBe(1);
 
+    const auditSnap = await firestore.db
+      .collection("audit_logs")
+      .where("entityType", "==", "RecommendationSession")
+      .where("entityId", "==", id)
+      .get();
+    const auditEvents = auditSnap.docs.map((doc) => doc.data());
+    expect(auditEvents).toHaveLength(3);
+    expect(
+      auditEvents.map((e) => ({ action: e.action, actorType: e.actorType })).sort((a, b) =>
+        String(a.action).localeCompare(String(b.action)),
+      ),
+    ).toEqual([
+      { action: "CREATE_RECOMMENDATION", actorType: "AI_AGENT" },
+      { action: "FINALIZE_RECOMMENDATION", actorType: "AI_AGENT" },
+      { action: "SUBMIT_RECOMMENDATION_FEEDBACK", actorType: "USER" },
+    ]);
+    // Pastikan teks catatan bebas pengguna tidak disimpan mentah ke audit log
+    expect(JSON.stringify(auditEvents)).not.toContain(body.note);
+
     const res = await request(app.getHttpServer())
       .get(`/api/v1/recommendations?orchardId=${orchardId}`)
       .set("Authorization", "Bearer token-owner")

@@ -1,11 +1,11 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PlantDetection, PlantDetectionUploadResponse } from '../../types';
+import { PlantDetectionMeta } from './PlantDetectionMeta';
 import {
   getDetectionBadgeInfo,
   mergeDetectionUploadResponse,
-  PlantDetectionMeta,
-} from './PlantDetectionMeta';
+} from './plantDetectionMetaHelpers';
 
 const baseDetection: PlantDetection = {
   id: 'det-1',

@@ -1,9 +1,9 @@
 const mockCert = jest.fn((sa: unknown) => ({ kind: 'cert', sa }));
 const mockApplicationDefault = jest.fn(() => ({ kind: 'adc' }));
-const mockInitializeApp = jest.fn((..._args: unknown[]) => ({ name: 'tanipilot' }));
-const mockDeleteApp = jest.fn(async (..._args: unknown[]) => undefined);
+const mockInitializeApp = jest.fn<unknown, unknown[]>(() => ({ name: 'tanipilot' }));
+const mockDeleteApp = jest.fn<Promise<void>, unknown[]>(async () => undefined);
 const mockGetApps = jest.fn(() => [] as Array<{ name: string }>);
-const mockGetFirestore = jest.fn((..._args: unknown[]) => ({ collection: jest.fn() }));
+const mockGetFirestore = jest.fn<unknown, unknown[]>(() => ({ collection: jest.fn() }));
 
 jest.mock('firebase-admin/app', () => ({
   cert: (sa: unknown) => mockCert(sa),

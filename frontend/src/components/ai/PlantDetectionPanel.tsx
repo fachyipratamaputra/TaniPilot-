@@ -30,11 +30,11 @@ import type { AiChatContextRef, Block, PlantDetection } from '../../types';
 import { capturePlantPhoto } from '../../utils/capacitor';
 import { CROP_LABELS } from '../../utils/labels';
 import { dataUrlToBlob, toFriendlyAiError, validatePlantImageFile } from './aiUiHelpers';
+import { PlantDetectionMeta } from './PlantDetectionMeta';
 import {
   getDetectionBadgeInfo,
   mergeDetectionUploadResponse,
-  PlantDetectionMeta,
-} from './PlantDetectionMeta';
+} from './plantDetectionMetaHelpers';
 
 interface PlantDetectionPanelProps {
   onAskInChat?: (contextRef: AiChatContextRef, prompt: string) => void;

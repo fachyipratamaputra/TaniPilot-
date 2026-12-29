@@ -216,6 +216,35 @@ export class ConversationMemoryService {
         if (block.orchard?.name) next.activeOrchardName = block.orchard.name;
       }
 
+      if (
+        (exec.toolName === 'get_weather_data' || exec.toolName === 'get_weather_forecast') &&
+        data.available !== false &&
+        data.current &&
+        typeof data.current === 'object'
+      ) {
+        const current = data.current as {
+          time?: string;
+          temperatureC?: number | null;
+          relativeHumidityPct?: number | null;
+          precipitationMm?: number | null;
+          conditionLabel?: string | null;
+        };
+        next.lastWeatherObservation = {
+          source: typeof data.source === 'string' && data.source.trim() ? data.source.trim() : 'open-meteo',
+          locationName: typeof data.locationName === 'string' ? data.locationName : null,
+          temperatureC: typeof current.temperatureC === 'number' ? current.temperatureC : null,
+          relativeHumidityPct:
+            typeof current.relativeHumidityPct === 'number' ? current.relativeHumidityPct : null,
+          precipitationMm:
+            typeof current.precipitationMm === 'number' ? current.precipitationMm : null,
+          conditionLabel:
+            typeof current.conditionLabel === 'string' ? current.conditionLabel : null,
+          observedAt: typeof current.time === 'string' ? current.time : null,
+          timezone: typeof data.timezone === 'string' ? data.timezone : null,
+          recordedAt: new Date().toISOString(),
+        };
+      }
+
       if (exec.toolName === 'get_recent_detections' && Array.isArray(data.detections)) {
         const latest = data.detections[0] as
           | {
@@ -313,6 +342,50 @@ export class ConversationMemoryService {
           next.activeDrafts = deduped.slice(-10);
         }
       }
+
+      if (
+        exec.toolName === 'update_draft_work_plan' &&
+        data.updatedDraft &&
+        typeof data.updatedDraft === 'object'
+      ) {
+        const draft = data.updatedDraft as {
+          id?: string;
+          title?: string;
+          workType?: string;
+          status?: string;
+          blockId?: string;
+          scheduledAt?: string | Date;
+        };
+        if (draft.id) {
+          const existingDraft = next.activeDrafts.find((d) => d.id === draft.id);
+          const entry: ActiveDraftMemory = {
+            id: draft.id,
+            title: draft.title ?? existingDraft?.title ?? 'Draft rencana kerja',
+            workType: draft.workType ?? existingDraft?.workType ?? 'OTHER_CARE',
+            status: draft.status ?? 'DRAFT',
+            blockId: draft.blockId ?? existingDraft?.blockId,
+            blockName: existingDraft?.blockName,
+            scheduledAt:
+              draft.scheduledAt instanceof Date
+                ? draft.scheduledAt.toISOString()
+                : draft.scheduledAt ?? existingDraft?.scheduledAt,
+            createdAt: existingDraft?.createdAt ?? new Date().toISOString(),
+          };
+          const deduped = next.activeDrafts.filter((d) => d.id !== entry.id);
+          deduped.push(entry);
+          next.activeDrafts = deduped.slice(-10);
+        }
+      }
+
+      if (
+        exec.toolName === 'submit_for_approval' &&
+        typeof data.scheduleId === 'string' &&
+        typeof data.status === 'string'
+      ) {
+        next.activeDrafts = next.activeDrafts.map((d) =>
+          d.id === data.scheduleId ? { ...d, status: data.status as string } : d,
+        );
+      }
     }
 
     const pendingExec = toolExecutions.find(
@@ -386,6 +459,22 @@ export class ConversationMemoryService {
         `- Lokasi pengelola saat ini (${sourceText}): ${safeLabel ? `${safeLabel} — ` : ''}lat=${context.userLocation.latitude.toFixed(5)}, lon=${context.userLocation.longitude.toFixed(5)}, diperbarui=${context.userLocation.capturedAt}`,
       );
     }
+    if (context.lastWeatherObservation) {
+      const w = context.lastWeatherObservation;
+      const parts = [
+        w.conditionLabel ? this.sanitizeUntrustedText(w.conditionLabel, 80) : null,
+        typeof w.temperatureC === 'number' ? `${w.temperatureC} °C` : null,
+        typeof w.relativeHumidityPct === 'number' ? `kelembapan ${w.relativeHumidityPct}%` : null,
+        typeof w.precipitationMm === 'number' ? `hujan ${w.precipitationMm} mm` : null,
+      ].filter(Boolean);
+      const loc = w.locationName ? `${this.sanitizeUntrustedText(w.locationName, 100)} — ` : '';
+      const obs = w.observedAt
+        ? `, pengamatan ${this.sanitizeUntrustedText(w.observedAt, 40)}${w.timezone ? ` (${this.sanitizeUntrustedText(w.timezone, 40)})` : ''}`
+        : '';
+      lines.push(
+        `- Cuaca terakhir dari API (${this.sanitizeUntrustedText(w.source, 40)}): ${loc}${parts.join(', ') || 'data tersedia'}${obs}.`,
+      );
+    }
     if (context.lastPhotoReference) {
       const safeBlock = this.sanitizeUntrustedText(context.lastPhotoReference.blockName, 120);
       const safeNotes = this.sanitizeUntrustedText(context.lastPhotoReference.notes, 300);
@@ -409,7 +498,7 @@ export class ConversationMemoryService {
         .slice(-3)
         .map(
           (d) =>
-            `"${this.sanitizeUntrustedText(d.title, 120)}" [${this.sanitizeUntrustedText(d.status, 40)}]`,
+            `"${this.sanitizeUntrustedText(d.title, 120)}" (id: ${d.id}) [${this.sanitizeUntrustedText(d.status, 40)}]`,
         )
         .join(', ');
       lines.push(`- Draft rencana kerja dalam percakapan ini: ${draftSummary}`);

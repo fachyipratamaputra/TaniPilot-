@@ -244,25 +244,31 @@ describe('Tahap 5 AI Agent CREATE/UPDATE Data & Confirmed Stock (Firestore Emula
     });
 
     const generateSpy = jest
-      .spyOn(geminiService, 'generateChatTurn')
+      .spyOn(geminiService, 'generateChatTurnWithMeta')
       .mockResolvedValueOnce({
-        functionCalls: [
-          {
-            id: 'stk-1',
-            name: 'adjust_inventory_stock',
-            args: {
-              itemId: item.id,
-              movementType: 'IN',
-              quantityChange: 25,
-              referenceNote: 'Pembelian batch Desember',
+        model: 'gemini-e2e-stub',
+        response: {
+          functionCalls: [
+            {
+              id: 'stk-1',
+              name: 'adjust_inventory_stock',
+              args: {
+                itemId: item.id,
+                movementType: 'IN',
+                quantityChange: 25,
+                referenceNote: 'Pembelian batch Desember',
+              },
             },
-          },
-        ],
-      } as never)
+          ],
+        } as never,
+      })
       .mockResolvedValueOnce({
-        functionCalls: [],
-        text: 'Mohon konfirmasi penambahan stok 25 kg Pupuk Urea Konfirmasi terlebih dahulu.',
-      } as never);
+        model: 'gemini-e2e-stub',
+        response: {
+          functionCalls: [],
+          text: 'Mohon konfirmasi penambahan stok 25 kg Pupuk Urea Konfirmasi terlebih dahulu.',
+        } as never,
+      });
 
     try {
       // Turn 1: AI proposes stock adjustment -> server HOLDS with CONFIRMATION_REQUIRED
@@ -296,37 +302,46 @@ describe('Tahap 5 AI Agent CREATE/UPDATE Data & Confirmed Stock (Firestore Emula
 
   it('orchestrates partial failure honestly (orchard saved, block failed -> reports both without false claim)', async () => {
     const generateSpy = jest
-      .spyOn(geminiService, 'generateChatTurn')
+      .spyOn(geminiService, 'generateChatTurnWithMeta')
       .mockResolvedValueOnce({
-        functionCalls: [
-          {
-            id: 'c-o1',
-            name: 'create_orchard',
-            args: {
-              name: 'Kebun Parsial E2E',
-              location: 'Malang',
-              primaryCrop: 'CITRUS',
+        model: 'gemini-e2e-stub',
+        response: {
+          functionCalls: [
+            {
+              id: 'c-o1',
+              name: 'create_orchard',
+              args: {
+                name: 'Kebun Parsial E2E',
+                location: 'Malang',
+                primaryCrop: 'CITRUS',
+              },
             },
-          },
-        ],
-      } as never)
+          ],
+        } as never,
+      })
       .mockResolvedValueOnce({
-        functionCalls: [
-          {
-            id: 'c-b1',
-            name: 'create_block',
-            args: {
-              orchardId: randomUUID(), // non-existent orchard -> fails
-              name: 'Blok Gagal',
-              areaHa: 1,
+        model: 'gemini-e2e-stub',
+        response: {
+          functionCalls: [
+            {
+              id: 'c-b1',
+              name: 'create_block',
+              args: {
+                orchardId: randomUUID(), // non-existent orchard -> fails
+                name: 'Blok Gagal',
+                areaHa: 1,
+              },
             },
-          },
-        ],
-      } as never)
+          ],
+        } as never,
+      })
       .mockResolvedValueOnce({
-        functionCalls: [],
-        text: 'Kebun Parsial E2E berhasil disimpan, namun Blok Gagal belum berhasil dibuat karena kebun induk tidak ditemukan.',
-      } as never);
+        model: 'gemini-e2e-stub',
+        response: {
+          functionCalls: [],
+          text: 'Kebun Parsial E2E berhasil disimpan, namun Blok Gagal belum berhasil dibuat karena kebun induk tidak ditemukan.',
+        } as never,
+      });
 
     try {
       const result = await orchestrator.runChatTurn({
@@ -348,11 +363,14 @@ describe('Tahap 5 AI Agent CREATE/UPDATE Data & Confirmed Stock (Firestore Emula
 
   it('catches hallucinated CREATE save claim when tool fails or is not invoked', async () => {
     const generateSpy = jest
-      .spyOn(geminiService, 'generateChatTurn')
+      .spyOn(geminiService, 'generateChatTurnWithMeta')
       .mockResolvedValueOnce({
-        functionCalls: [],
-        text: 'Kebun Baru Halusinasi telah berhasil disimpan ke database.',
-      } as never);
+        model: 'gemini-e2e-stub',
+        response: {
+          functionCalls: [],
+          text: 'Kebun Baru Halusinasi telah berhasil disimpan ke database.',
+        } as never,
+      });
 
     try {
       const guarded = await orchestrator.runChatTurn({

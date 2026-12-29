@@ -1,4 +1,10 @@
-import { Content, FunctionDeclaration, GenerateContentResponse, Type } from '@google/genai';
+import {
+  Content,
+  FunctionCallingConfigMode,
+  FunctionDeclaration,
+  GenerateContentResponse,
+  Type,
+} from '@google/genai';
 import { Injectable } from '@nestjs/common';
 import { AiConfigService } from './ai.config';
 import { AiErrorHandler } from './ai-error.handler';
@@ -73,18 +79,39 @@ export class GeminiService {
     contents: Content[];
     functionDeclarations: FunctionDeclaration[];
   }): Promise<GenerateContentResponse> {
+    const { response } = await this.generateChatTurnWithMeta(params);
+    return response;
+  }
+
+  async generateChatTurnWithMeta(params: {
+    systemInstruction: string;
+    contents: Content[];
+    functionDeclarations: FunctionDeclaration[];
+  }): Promise<{ response: GenerateContentResponse; model: string }> {
     try {
-      return await this.geminiProvider.generateContent({
+      const hasTools = params.functionDeclarations.length > 0;
+      const requestParams = {
         contents: params.contents,
         config: {
           systemInstruction: params.systemInstruction,
           temperature: 0.25,
-          tools:
-            params.functionDeclarations.length > 0
-              ? [{ functionDeclarations: params.functionDeclarations }]
-              : undefined,
+          tools: hasTools ? [{ functionDeclarations: params.functionDeclarations }] : undefined,
+          toolConfig: hasTools
+            ? {
+                functionCallingConfig: {
+                  mode: FunctionCallingConfigMode.AUTO,
+                },
+              }
+            : undefined,
         },
-      });
+      };
+
+      if (typeof this.geminiProvider.generateContentWithMeta === 'function') {
+        return await this.geminiProvider.generateContentWithMeta(requestParams);
+      }
+
+      const response = await this.geminiProvider.generateContent(requestParams);
+      return { response, model: this.aiConfig.getModel() };
     } catch (error) {
       this.errorHandler.handleGeminiError(error, 'GeminiService.generateChatTurn');
     }

@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { KnowledgeBaseService } from '../../knowledge-base/knowledge-base.service';
+import type { RetrievedKnowledgeHit } from '../../knowledge-base/knowledge-base.types';
 import {
   AgriculturalKnowledgePort,
   KnowledgeChunkItem,
@@ -124,22 +126,76 @@ function isCrossCommoditySafeDoc(doc: AgriculturalKnowledgeDocument): boolean {
   );
 }
 
+function normalizeDedupUrl(url?: string): string {
+  if (!url) return '';
+  return url.trim().toLowerCase().replace(/\/+$/, '');
+}
+
+function mapAryaTopicGroup(topic: RetrievedKnowledgeHit['topic']): KnowledgeTopicGroup {
+  switch (topic) {
+    case 'nutrient_deficiency':
+      return 'FERTILIZATION_AND_NUTRITION';
+    case 'disease':
+    case 'pest':
+    case 'vector':
+    case 'secondary_condition':
+    case 'quarantine':
+      return 'PEST_AND_DISEASE';
+    case 'physiological_disorder':
+    default:
+      return 'CROP_SPECIFIC_CULTIVATION';
+  }
+}
+
+function toKnowledgeChunkFromAryaHit(
+  hit: RetrievedKnowledgeHit,
+  maxAryaScore: number,
+): KnowledgeChunkItem {
+  const details = [
+    hit.summary,
+    hit.symptoms.length > 0 ? `Gejala: ${hit.symptoms.join('; ')}.` : '',
+    hit.managementRecommendations.length > 0
+      ? `Penanganan: ${hit.managementRecommendations.join('; ')}.`
+      : '',
+    hit.limitations ? `Keterbatasan: ${hit.limitations}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return {
+    id: `arya:${hit.id}`,
+    title: hit.title,
+    sourceName: hit.documentId
+      ? `${hit.source} (${hit.documentId}, diakses ${hit.accessedAt})`
+      : `${hit.source} (diakses ${hit.accessedAt})`,
+    sourceUrl: hit.url,
+    excerpt: details,
+    category: hit.topic.toUpperCase(),
+    topicGroup: mapAryaTopicGroup(hit.topic),
+    cropTypes: [...hit.cropTypes],
+    relevanceScore: Number(Math.min(1, hit.score / Math.max(maxAryaScore, 8)).toFixed(2)),
+    verified: true,
+  };
+}
+
 /**
- * Adapter Knowledge Base Pertanian untuk kontrak AGRICULTURAL_KNOWLEDGE_PORT.
+ * Facade Knowledge Base Pertanian untuk kontrak AGRICULTURAL_KNOWLEDGE_PORT.
  *
- * Menggunakan retrieval leksikal berbobot (keyword/frasa + isi dokumen + filter tanaman)
- * terhadap korpus agronomi resmi terkurasi. Mengembalikan daftar kosong bila tidak ada
- * dokumen yang cukup relevan atau bila komoditas belum jelas agar AI tidak mengarang
- * referensi maupun membocorkan referensi komoditas lain.
+ * Menggabungkan secara konsisten (tanpa duplikasi & tanpa menghapus data):
+ * 1. Korpus agronomi resmi terkurasi lokal (8 dokumen, termasuk panduan keselamatan FAO lintas komoditas).
+ * 2. KnowledgeBaseService milik Arya (32 entri citrus-knowledge.json dengan provenance lengkap).
  *
- * Titik integrasi Arya: ketika layanan vector/RAG eksternal Arya siap, cukup ganti
- * binding AGRICULTURAL_KNOWLEDGE_PORT di AiModule tanpa mengubah orchestrator.
+ * Mengembalikan daftar kosong bila tidak ada dokumen relevan atau bila komoditas belum
+ * memiliki korpus terkurasi agar AI tidak mengarang referensi maupun membocorkan
+ * referensi komoditas lain.
  */
 @Injectable()
 export class AgriculturalKnowledgeService implements AgriculturalKnowledgePort {
   private readonly logger = new Logger(AgriculturalKnowledgeService.name);
   private readonly corpus: readonly AgriculturalKnowledgeDocument[] =
     CURATED_AGRICULTURAL_KNOWLEDGE;
+
+  constructor(@Optional() private readonly aryaKnowledgeBase?: KnowledgeBaseService) {}
 
   private scoreDocument(
     doc: AgriculturalKnowledgeDocument,
@@ -301,7 +357,7 @@ export class AgriculturalKnowledgeService implements AgriculturalKnowledgePort {
       .slice(0, topK);
 
     const maxScore = scored[0]?.score ?? 1;
-    const items: KnowledgeChunkItem[] = scored.map(({ doc, score }) => {
+    const curatedItems: KnowledgeChunkItem[] = scored.map(({ doc, score }) => {
       const baseSource = doc.authors
         ? `${doc.authors} — ${doc.institution}`
         : doc.institution;
@@ -321,8 +377,52 @@ export class AgriculturalKnowledgeService implements AgriculturalKnowledgePort {
       };
     });
 
+    // Facade delegasi ke KnowledgeBaseService milik Arya (32 entri citrus-knowledge.json).
+    // Hanya dipanggil bila komoditas didukung dataset Arya agar tidak membocorkan referensi jeruk
+    // ke komoditas lain yang belum memiliki korpus terkurasi.
+    let aryaItems: KnowledgeChunkItem[] = [];
+    if (this.aryaKnowledgeBase && effectiveCropType) {
+      const supportedByArya = this.aryaKnowledgeBase
+        .getDatasetInfo()
+        .supportedCrops.map((c) => c.toUpperCase());
+      if (supportedByArya.includes(effectiveCropType.toUpperCase())) {
+        const aryaResult = this.aryaKnowledgeBase.retrieve_agricultural_knowledge({
+          query: input.query,
+          cropType: effectiveCropType,
+          limit: topK,
+        });
+        if (aryaResult.found && aryaResult.results.length > 0) {
+          const maxAryaScore = aryaResult.results[0]?.score ?? 1;
+          aryaItems = aryaResult.results.map((hit) =>
+            toKnowledgeChunkFromAryaHit(hit, maxAryaScore),
+          );
+        }
+      }
+    }
+
+    // Gabungkan & deduplikasi berdasarkan sourceUrl (normalisasi) dan id dokumen
+    const seenUrls = new Set<string>();
+    const seenIds = new Set<string>();
+    const merged: KnowledgeChunkItem[] = [];
+    const pushUnique = (item: KnowledgeChunkItem) => {
+      const normUrl = normalizeDedupUrl(item.sourceUrl);
+      if (seenIds.has(item.id)) return;
+      if (normUrl && seenUrls.has(normUrl)) return;
+      seenIds.add(item.id);
+      if (normUrl) seenUrls.add(normUrl);
+      merged.push(item);
+    };
+
+    for (const item of [...curatedItems, ...aryaItems].sort(
+      (a, b) => (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0),
+    )) {
+      pushUnique(item);
+    }
+
+    const items = merged.slice(0, topK);
+
     this.logger.log(
-      `[KB-RETRIEVE] query="${queryNorm.slice(0, 80)}" crop=${input.cropType ?? 'ALL'} matched=${items.length}`,
+      `[KB-RETRIEVE] query="${queryNorm.slice(0, 80)}" crop=${input.cropType ?? 'ALL'} curated=${curatedItems.length} arya=${aryaItems.length} returned=${items.length}`,
     );
 
     if (items.length === 0) {
