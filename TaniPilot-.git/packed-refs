@@ -1,0 +1,8 @@
+# pack-refs with: peeled fully-peeled sorted 
+1299cf2df44f40610c0af07a44e71e9216de984a refs/heads/feat/bella-firestore-migration
+6e60523adc17696b6a775e095b092d5b7c2fdd75 refs/heads/feat/bella-riwayat-rekomendasi
+213b3a8445dc786a83db991853d04988a1b989c3 refs/heads/feature/plant-ai-rag
+4d89d447c99238ddf113d49f26923b0bb0586dc2 refs/heads/feature/putra-ai-agent
+891fcc5ba7b650c06c8f1e4720b1b87b2b1f1ec8 refs/heads/feature/yosef-backend-tools-hitl
+6dbb4989bfdfb77ab76b2feeb7bf0888b793daad refs/heads/feature/yosef-disease-tool
+c571c547186f4b1c97fcf9f0496f62fe0397a157 refs/heads/main

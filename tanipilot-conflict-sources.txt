@@ -1,0 +1,1609 @@
+===== ARYA: ai.module.ts =====
+import { Module } from '@nestjs/common';
+import { KnowledgeBaseModule } from '../knowledge-base/knowledge-base.module';
+import { WeatherModule } from '../weather/weather.module';
+import { AiConfigService } from './ai.config';
+import { AiController } from './ai.controller';
+import { AiErrorHandler } from './ai-error.handler';
+import { AgentOrchestratorService } from './agent-orchestrator.service';
+import { FunctionCallingService } from './function-calling.service';
+import { GeminiChatService } from './gemini-chat.service';
+import { GeminiProvider } from './gemini.provider';
+import { GeminiService } from './gemini.service';
+import { ImageAnalysisService } from './image-analysis.service';
+
+@Module({
+  imports: [WeatherModule, KnowledgeBaseModule],
+  controllers: [AiController],
+  providers: [
+    AiConfigService,
+    AiErrorHandler,
+    GeminiProvider,
+    GeminiService,
+    FunctionCallingService,
+    AgentOrchestratorService,
+    GeminiChatService,
+    ImageAnalysisService,
+  ],
+  exports: [ImageAnalysisService, GeminiService],
+})
+export class AiModule {}
+
+===== PUTRA: ai.module.ts =====
+import { Module } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { ApprovalsModule } from '../approvals/approvals.module';
+import { ApprovalsService } from '../approvals/approvals.service';
+import { BlocksModule } from '../blocks/blocks.module';
+import { DoseRulesModule } from '../dose-rules/dose-rules.module';
+import { InventoryModule } from '../inventory/inventory.module';
+import { OrchardsModule } from '../orchards/orchards.module';
+import { WeatherModule } from '../weather/weather.module';
+import { AgentOrchestratorService } from './agent-orchestrator.service';
+import { AiConfigService } from './ai.config';
+import { AiController } from './ai.controller';
+import { AiErrorHandler } from './ai-error.handler';
+import { CONVERSATION_PERSISTENCE_PORT } from './contracts/conversation-persistence.port';
+import {
+  AGRICULTURAL_IMAGE_SEARCH_PORT,
+  AGRICULTURAL_KNOWLEDGE_PORT,
+  PLANT_IMAGE_ANALYSIS_PORT,
+  PlantImageAnalysisPort,
+  YOSEF_TOOLS_PORT,
+  YosefToolsPort,
+} from './contracts/external-modules.contracts';
+import { AgriculturalImageSearchService } from './knowledge/agricultural-image-search.service';
+import { AgriculturalKnowledgeService } from './knowledge/agricultural-knowledge.service';
+import { ConversationMemoryService } from './conversation-memory.service';
+import { FunctionCallingService } from './function-calling.service';
+import { GeminiChatService } from './gemini-chat.service';
+import { GeminiProvider } from './gemini.provider';
+import { GeminiService } from './gemini.service';
+import { ImageAnalysisService } from './image-analysis.service';
+import { FirestoreConversationPersistenceAdapter } from './persistence/firestore-conversation-persistence.adapter';
+import { TaskPlannerService } from './task-planner.service';
+import { AiDataToolsService } from './tools/ai-data-tools.service';
+import { ToolRegistryService } from './tools/tool-registry.service';
+
+@Module({
+  imports: [
+    WeatherModule,
+    ApprovalsModule,
+    OrchardsModule,
+    BlocksModule,
+    InventoryModule,
+    DoseRulesModule,
+  ],
+  controllers: [AiController],
+  providers: [
+    AiConfigService,
+    AiErrorHandler,
+    GeminiProvider,
+    GeminiService,
+    FunctionCallingService,
+    AiDataToolsService,
+    {
+      /**
+       * Integrasi bertahap modul Yosef: hanya get_approval_status (read-only).
+       * Tool lain tetap dijembatani ke FunctionCallingService hingga adapter penuh tersedia.
+       */
+      provide: YOSEF_TOOLS_PORT,
+      useFactory: (approvalsService: ApprovalsService): YosefToolsPort => ({
+        getApprovalStatus: (input) => approvalsService.getApprovalStatusForAi(input),
+      }),
+      inject: [ApprovalsService],
+    },
+    ToolRegistryService,
+    TaskPlannerService,
+    ConversationMemoryService,
+    AgriculturalKnowledgeService,
+    {
+      /**
+       * Adapter Knowledge Base Pertanian sementara untuk kontrak Arya.
+       * Ganti useExisting dengan modul vector/RAG Arya setelah siap.
+       */
+      provide: AGRICULTURAL_KNOWLEDGE_PORT,
+      useExisting: AgriculturalKnowledgeService,
+    },
+    AgriculturalImageSearchService,
+    {
+      provide: AGRICULTURAL_IMAGE_SEARCH_PORT,
+      useExisting: AgriculturalImageSearchService,
+    },
+    FirestoreConversationPersistenceAdapter,
+    {
+      /**
+       * Integrasi Cloud Firestore (Bella):
+       * Menggunakan FirestoreConversationPersistenceAdapter yang mendelegasikan
+       * seluruh operasi ke ConversationsRepository (ai_conversations & ai_messages).
+       */
+      provide: CONVERSATION_PERSISTENCE_PORT,
+      useExisting: FirestoreConversationPersistenceAdapter,
+    },
+    AgentOrchestratorService,
+    GeminiChatService,
+    ImageAnalysisService,
+    {
+      /**
+       * Binding PLANT_IMAGE_ANALYSIS_PORT ke ImageAnalysisService yang sudah ada
+       * (tanpa duplikasi alur upload/analisis foto).
+       */
+      provide: PLANT_IMAGE_ANALYSIS_PORT,
+      useFactory: (moduleRef: ModuleRef): PlantImageAnalysisPort => ({
+        analyzePlantImage: (input) =>
+          moduleRef
+            .get(ImageAnalysisService, { strict: false })
+            .analyzeOwnedPlantImageForTool(input),
+      }),
+      inject: [ModuleRef],
+    },
+  ],
+  exports: [
+    ImageAnalysisService,
+    GeminiService,
+    ToolRegistryService,
+    AiDataToolsService,
+    AgentOrchestratorService,
+    AgriculturalKnowledgeService,
+    AgriculturalImageSearchService,
+    CONVERSATION_PERSISTENCE_PORT,
+    AGRICULTURAL_KNOWLEDGE_PORT,
+    AGRICULTURAL_IMAGE_SEARCH_PORT,
+    PLANT_IMAGE_ANALYSIS_PORT,
+  ],
+})
+export class AiModule {}
+
+===== ARYA: gemini.service.ts =====
+import { Content, FunctionDeclaration, GenerateContentResponse, Type } from '@google/genai';
+import { Injectable } from '@nestjs/common';
+import { AiConfigService } from './ai.config';
+import { AiErrorHandler } from './ai-error.handler';
+import { GeminiProvider } from './gemini.provider';
+
+export type ImageQualityStatus = 'CLEAR' | 'UNCLEAR' | 'NOT_A_PLANT';
+export type ConfidenceLevel = 'LOW' | 'MEDIUM' | 'UNKNOWN';
+
+export interface PlantImageAnalysisOutput {
+  imageQuality: ImageQualityStatus;
+  needsRetake: boolean;
+  retakeGuidance: string | null;
+  detectedCropType: string | null;
+  needsCropInfo: boolean;
+  cropInfoPrompt: string | null;
+  visualCondition: string;
+  suspectedIssue: string;
+  visualSymptoms: string[];
+  possibleCauses: string[];
+  confidenceLevel: ConfidenceLevel;
+  confidenceRationale: string;
+  followUpAdvice: string;
+  limitations: string;
+}
+
+const VALID_IMAGE_QUALITIES = new Set<ImageQualityStatus>(['CLEAR', 'UNCLEAR', 'NOT_A_PLANT']);
+const VALID_CONFIDENCE_LEVELS = new Set<ConfidenceLevel>(['LOW', 'MEDIUM', 'UNKNOWN']);
+
+function normalizeStringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map((s) => s.trim())
+    : [];
+}
+
+function normalizeOptionalString(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+function looksUnclearText(text: string): boolean {
+  const lower = text.toLowerCase();
+  return (
+    lower.includes('buram') ||
+    lower.includes('blur') ||
+    lower.includes('terlalu gelap') ||
+    lower.includes('tidak jelas') ||
+    lower.includes('bukan tanaman') ||
+    lower.includes('not a plant') ||
+    lower.includes('kurang fokus')
+  );
+}
+
+@Injectable()
+export class GeminiService {
+  constructor(
+    private readonly geminiProvider: GeminiProvider,
+    private readonly aiConfig: AiConfigService,
+    private readonly errorHandler: AiErrorHandler,
+  ) {}
+
+  isConfigured(): boolean {
+    return this.geminiProvider.isConfigured();
+  }
+
+  getConfigSummary() {
+    return this.aiConfig.getRuntimeSummary();
+  }
+
+  async generateChatTurn(params: {
+    systemInstruction: string;
+    contents: Content[];
+    functionDeclarations: FunctionDeclaration[];
+  }): Promise<GenerateContentResponse> {
+    try {
+      return await this.geminiProvider.generateContent({
+        contents: params.contents,
+        config: {
+          systemInstruction: params.systemInstruction,
+          temperature: 0.25,
+          tools:
+            params.functionDeclarations.length > 0
+              ? [{ functionDeclarations: params.functionDeclarations }]
+              : undefined,
+        },
+      });
+    } catch (error) {
+      this.errorHandler.handleGeminiError(error, 'GeminiService.generateChatTurn');
+    }
+  }
+
+  async analyzePlantImage(params: {
+    buffer: Buffer;
+    mimeType: string;
+    cropType: string;
+    blockName: string;
+    orchardName: string;
+    notes?: string;
+  }): Promise<{ parsed: PlantImageAnalysisOutput; model: string; rawText: string }> {
+    const cropContextKnown = Boolean(
+      params.cropType && !['OTHER', 'UNKNOWN', 'UNSPECIFIED'].includes(params.cropType.toUpperCase()),
+    );
+
+    const prompt = [
+      'Anda adalah asisten agronomi TaniPilot untuk analisis visual awal foto tanaman kebun.',
+      `Konteks blok: ${params.orchardName} / ${params.blockName} (Jenis tanaman terdaftar: ${params.cropType || 'TIDAK DIKETAHUI'}).`,
+      params.notes ? `Catatan pengelola: ${params.notes}` : '',
+      'ATURAN WAJIB:',
+      '1. Gunakan bahasa Indonesia yang jelas, objektif, dan hati-hati.',
+      '2. Nilai kejelasan foto terlebih dahulu:',
+      '   - Jika foto buram, terlalu gelap, terlalu jauh, silau, atau tertutup sehingga gejala tidak terbaca, set imageQuality="UNCLEAR", needsRetake=true, isi retakeGuidance, dan JANGAN menebak penyakit.',
+      '   - Jika foto bukan bagian tanaman (mis. benda lain/orang/ruangan), set imageQuality="NOT_A_PLANT", needsRetake=true, isi retakeGuidance, dan JANGAN menyebut penyakit.',
+      '   - Jika cukup jelas untuk pengamatan visual awal, set imageQuality="CLEAR" dan needsRetake=false.',
+      '3. Jika jenis tanaman tidak diketahui, terdaftar sebagai OTHER/UNKNOWN, atau tidak dapat dipastikan dari foto, set needsCropInfo=true dan isi cropInfoPrompt untuk meminta informasi tambahan dari pengelola.',
+      '4. JANGAN memberikan diagnosis pasti hanya dari foto; gunakan bahasa kemungkinan/indikasi awal.',
+      '5. JANGAN mengarang angka confidence score atau persentase kepastian. Gunakan confidenceLevel kualitatif saja: "LOW", "MEDIUM", atau "UNKNOWN", disertai confidenceRationale yang jujur.',
+      '6. Berikan saran pemeriksaan lapangan lanjutan yang aman tanpa meresepkan dosis bahan kimia.',
+      cropContextKnown
+        ? `7. Jenis tanaman di blok tercatat sebagai ${params.cropType}; tetap konfirmasi bila foto tidak tampak sesuai.`
+        : '7. Jenis tanaman blok belum spesifik; minta konfirmasi jenis tanaman kepada pengelola.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      const response = await this.geminiProvider.generateContent({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  mimeType: params.mimeType,
+                  data: params.buffer.toString('base64'),
+                },
+              },
+            ],
+          },
+        ],
+        config: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              imageQuality: {
+                type: Type.STRING,
+                enum: ['CLEAR', 'UNCLEAR', 'NOT_A_PLANT'],
+                description: 'Kejelasan foto untuk pengamatan visual awal tanaman.',
+              },
+              needsRetake: {
+                type: Type.BOOLEAN,
+                description: 'True jika pengelola perlu mengambil foto ulang karena buram/gelap/bukan tanaman.',
+              },
+              retakeGuidance: {
+                type: Type.STRING,
+                description: 'Instruksi singkat cara foto ulang jika needsRetake true; kosongkan jika foto jelas.',
+              },
+              detectedCropType: {
+                type: Type.STRING,
+                description: 'Dugaan jenis tanaman dari foto (mis. CITRUS / jeruk) atau UNKNOWN jika tidak jelas.',
+              },
+              needsCropInfo: {
+                type: Type.BOOLEAN,
+                description: 'True jika jenis tanaman belum diketahui atau perlu dikonfirmasi pengelola.',
+              },
+              cropInfoPrompt: {
+                type: Type.STRING,
+                description: 'Pertanyaan klarifikasi jenis/varietas/umur tanaman jika needsCropInfo true.',
+              },
+              visualCondition: {
+                type: Type.STRING,
+                description: 'Ringkasan kondisi visual umum objek pada foto.',
+              },
+              suspectedIssue: {
+                type: Type.STRING,
+                description:
+                  'Kemungkinan hama/penyakit/kondisi visual awal (frasa kemungkinan, bukan diagnosis pasti). Jika foto buram/bukan tanaman, nyatakan tidak dapat diidentifikasi.',
+              },
+              visualSymptoms: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: 'Daftar gejala visual yang tampak pada foto.',
+              },
+              possibleCauses: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: 'Kemungkinan penyebab yang relevan secara agronomi.',
+              },
+              confidenceLevel: {
+                type: Type.STRING,
+                enum: ['LOW', 'MEDIUM', 'UNKNOWN'],
+                description: 'Tingkat keyakinan kualitatif (bukan persentase/angka).',
+              },
+              confidenceRationale: {
+                type: Type.STRING,
+                description: 'Alasan wajar atas tingkat keyakinan tersebut (kualitas foto, sudut pandang, gejala mirip gangguan lain).',
+              },
+              followUpAdvice: {
+                type: Type.STRING,
+                description: 'Saran pemeriksaan lanjutan di lapangan sebelum tindakan kimia.',
+              },
+              limitations: {
+                type: Type.STRING,
+                description: 'Keterbatasan analisis foto dan hal yang perlu dicek langsung.',
+              },
+            },
+            required: [
+              'imageQuality',
+              'needsRetake',
+              'visualCondition',
+              'suspectedIssue',
+              'visualSymptoms',
+              'possibleCauses',
+              'confidenceLevel',
+              'confidenceRationale',
+              'followUpAdvice',
+              'limitations',
+            ],
+          },
+        },
+      });
+
+      const rawText = response.text?.trim() ?? '';
+      const parsed = this.parsePlantAnalysisResponse(rawText, cropContextKnown);
+
+      return {
+        parsed,
+        model: this.aiConfig.getModel(),
+        rawText,
+      };
+    } catch (error) {
+      this.errorHandler.handleGeminiError(error, 'GeminiService.analyzePlantImage');
+    }
+  }
+
+  private parsePlantAnalysisResponse(
+    rawText: string,
+    cropContextKnown: boolean,
+  ): PlantImageAnalysisOutput {
+    try {
+      const rawJson = JSON.parse(rawText) as Partial<PlantImageAnalysisOutput>;
+      const imageQuality: ImageQualityStatus =
+        typeof rawJson.imageQuality === 'string' &&
+        VALID_IMAGE_QUALITIES.has(rawJson.imageQuality as ImageQualityStatus)
+          ? (rawJson.imageQuality as ImageQualityStatus)
+          : 'CLEAR';
+      const needsRetake = rawJson.needsRetake === true || imageQuality !== 'CLEAR';
+      const detectedCropType = normalizeOptionalString(rawJson.detectedCropType);
+      const cropUnknown =
+        !cropContextKnown ||
+        rawJson.needsCropInfo === true ||
+        (detectedCropType !== null && detectedCropType.toUpperCase() === 'UNKNOWN');
+
+      const confidenceLevel: ConfidenceLevel = needsRetake
+        ? 'UNKNOWN'
+        : typeof rawJson.confidenceLevel === 'string' &&
+            VALID_CONFIDENCE_LEVELS.has(rawJson.confidenceLevel as ConfidenceLevel)
+          ? (rawJson.confidenceLevel as ConfidenceLevel)
+          : 'LOW';
+
+      const retakeGuidance = needsRetake
+        ? normalizeOptionalString(rawJson.retakeGuidance) ??
+          (imageQuality === 'NOT_A_PLANT'
+            ? 'Unggah ulang foto bagian tanaman yang jelas (daun, tunas, batang, atau buah).'
+            : 'Foto belum cukup jelas. Ambil foto ulang dari jarak lebih dekat dengan pencahayaan merata dan fokus tajam pada bagian tanaman.')
+        : null;
+
+      const needsCropInfo = !needsRetake && cropUnknown;
+      const cropInfoPrompt = needsCropInfo
+        ? normalizeOptionalString(rawJson.cropInfoPrompt) ??
+          'Mohon konfirmasi jenis tanaman, varietas, dan perkiraan umur pohon agar referensi yang dicari lebih tepat.'
+        : null;
+
+      const defaultSuspectedIssue = needsRetake
+        ? imageQuality === 'NOT_A_PLANT'
+          ? 'Objek pada foto tidak tampak sebagai bagian tanaman'
+          : 'Foto belum cukup jelas untuk mengidentifikasi kemungkinan masalah'
+        : 'Kemungkinan gangguan visual belum dapat dipastikan dari foto ini';
+
+      return {
+        imageQuality,
+        needsRetake,
+        retakeGuidance,
+        detectedCropType,
+        needsCropInfo,
+        cropInfoPrompt,
+        visualCondition:
+          normalizeOptionalString(rawJson.visualCondition) ??
+          (needsRetake
+            ? 'Kondisi visual tanaman belum dapat dinilai secara andal dari foto ini.'
+            : 'Kondisi visual awal tanaman teramati namun memerlukan pemeriksaan langsung.'),
+        suspectedIssue: normalizeOptionalString(rawJson.suspectedIssue) ?? defaultSuspectedIssue,
+        visualSymptoms: needsRetake ? [] : normalizeStringArray(rawJson.visualSymptoms),
+        possibleCauses: needsRetake ? [] : normalizeStringArray(rawJson.possibleCauses),
+        confidenceLevel,
+        confidenceRationale:
+          normalizeOptionalString(rawJson.confidenceRationale) ??
+          (needsRetake
+            ? 'Kualitas gambar atau objek foto belum memenuhi syarat untuk analisis visual awal.'
+            : 'Analisis berbasis satu foto bersifat indikasi visual awal dan beberapa gejala dapat mirip antar-gangguan.'),
+        followUpAdvice:
+          normalizeOptionalString(rawJson.followUpAdvice) ??
+          (needsRetake
+            ? retakeGuidance ?? 'Silakan unggah foto ulang yang lebih jelas dan fokus.'
+            : 'Lakukan pemeriksaan langsung pada daun, ranting, dan pangkal batang di blok terkait.'),
+        limitations:
+          normalizeOptionalString(rawJson.limitations) ??
+          'Hasil analisis foto bersifat indikasi visual awal, bukan diagnosis laboratorium atau keputusan akhir.',
+      };
+    } catch {
+      const unclear = looksUnclearText(rawText);
+      const needsCropInfo = !unclear && !cropContextKnown;
+      return {
+        imageQuality: unclear ? 'UNCLEAR' : 'CLEAR',
+        needsRetake: unclear,
+        retakeGuidance: unclear
+          ? 'Foto belum cukup jelas untuk dinilai. Ambil ulang foto dengan pencahayaan baik, fokus tajam, dan jarak dekat pada bagian tanaman.'
+          : null,
+        detectedCropType: null,
+        needsCropInfo,
+        cropInfoPrompt: needsCropInfo
+          ? 'Mohon konfirmasi jenis tanaman, varietas, dan umur pohon.'
+          : null,
+        visualCondition: unclear
+          ? 'Kondisi visual tanaman belum dapat dinilai dari foto ini.'
+          : 'Hasil analisis awal diterima dalam format teks bebas.',
+        suspectedIssue: unclear
+          ? 'Foto belum cukup jelas untuk analisis awal (format teks bebas)'
+          : 'Indikasi visual awal (format teks bebas)',
+        visualSymptoms: [],
+        possibleCauses: [],
+        confidenceLevel: unclear ? 'UNKNOWN' : 'LOW',
+        confidenceRationale:
+          'Respons model tidak berbentuk JSON terstruktur; tingkat keyakinan diturunkan secara konservatif.',
+        followUpAdvice:
+          rawText || 'Lakukan pemeriksaan langsung di lapangan atau unggah foto yang lebih fokus.',
+        limitations:
+          'Respons tidak berbentuk JSON terstruktur; tetap perlakukan sebagai indikasi awal.',
+      };
+    }
+  }
+}
+
+===== PUTRA: gemini.service.ts =====
+import { Content, FunctionDeclaration, GenerateContentResponse, Type } from '@google/genai';
+import { Injectable } from '@nestjs/common';
+import { AiConfigService } from './ai.config';
+import { AiErrorHandler } from './ai-error.handler';
+import { GeminiProvider } from './gemini.provider';
+
+export interface PlantImageAnalysisOutput {
+  suspectedIssue: string;
+  visualSymptoms: string[];
+  possibleCauses: string[];
+  followUpAdvice: string;
+  limitations: string;
+}
+
+@Injectable()
+export class GeminiService {
+  constructor(
+    private readonly geminiProvider: GeminiProvider,
+    private readonly aiConfig: AiConfigService,
+    private readonly errorHandler: AiErrorHandler,
+  ) {}
+
+  isConfigured(): boolean {
+    return this.geminiProvider.isConfigured();
+  }
+
+  getConfigSummary() {
+    return this.aiConfig.getRuntimeSummary();
+  }
+
+  async generateChatTurn(params: {
+    systemInstruction: string;
+    contents: Content[];
+    functionDeclarations: FunctionDeclaration[];
+  }): Promise<GenerateContentResponse> {
+    try {
+      return await this.geminiProvider.generateContent({
+        contents: params.contents,
+        config: {
+          systemInstruction: params.systemInstruction,
+          temperature: 0.25,
+          tools:
+            params.functionDeclarations.length > 0
+              ? [{ functionDeclarations: params.functionDeclarations }]
+              : undefined,
+        },
+      });
+    } catch (error) {
+      this.errorHandler.handleGeminiError(error, 'GeminiService.generateChatTurn');
+    }
+  }
+
+  async analyzePlantImage(params: {
+    buffer: Buffer;
+    mimeType: string;
+    cropType?: string;
+    blockName?: string;
+    orchardName?: string;
+    notes?: string;
+  }): Promise<{ parsed: PlantImageAnalysisOutput; model: string; rawText: string }> {
+    const contextLine =
+      params.blockName || params.orchardName || params.cropType
+        ? `Konteks kebun/blok: ${[params.orchardName, params.blockName].filter(Boolean).join(' / ') || 'tidak ditentukan'}${params.cropType ? ` (Komoditas perkebunan tercatat: ${params.cropType})` : ''}.`
+        : 'Konteks kebun/blok: tidak dilampirkan (foto tanaman perkebunan multi-komoditas). Identifikasi jenis komoditas perkebunan hanya jika tampak jelas; jika tidak jelas, nyatakan secara jujur dan minta pengelola mengonfirmasi komoditasnya.';
+
+    const prompt = [
+      'Anda adalah asisten agronomi TaniPilot untuk analisis visual awal foto tanaman PERKEBUNAN MULTI-KOMODITAS (dapat mencakup kelapa sawit, karet, kopi, kakao, teh, kelapa, tebu, jeruk, atau komoditas perkebunan lain yang dikenali model).',
+      contextLine,
+      params.notes ? `Catatan pengelola: ${params.notes}` : '',
+      'ATURAN WAJIB:',
+      '1. Gunakan bahasa Indonesia yang jelas, profesional, dan hati-hati tanpa jargon teknis internal.',
+      '2. Jangan berasumsi foto selalu tanaman jeruk; sesuaikan pengamatan dengan komoditas yang tampak atau tercatat. Jika jenis komoditas belum jelas atau belum yakin, minta pengelola menyebutkan komoditasnya pada kolom followUpAdvice dan limitations.',
+      '3. Pisahkan secara tegas temuan visual (apa yang benar-benar tampak pada foto) dari kemungkinan penyebab. JANGAN menyatakan kekurangan unsur hara tertentu, penyakit tertentu, atau diagnosis hama sebagai fakta pasti hanya dari foto.',
+      '4. DILARANG menggunakan istilah "Kesimpulan Sementara", "Kesimpulan Awal", atau "Diagnosis Pasti".',
+      '5. JANGAN mengarang angka confidence score atau persentase kepastian.',
+      '6. Jika gambar buram, gelap, bukan bagian tanaman perkebunan, atau komoditas belum didukung dengan referensi memadai, jelaskan keterbatasan tersebut secara jujur tanpa mengarang diagnosis.',
+      '7. Berikan saran pemeriksaan lapangan lanjutan yang konkret dan aman sesuai komoditas terkait tanpa meresepkan dosis bahan kimia.',
+      '8. JANGAN menawarkan pengecekan stok/inventaris atau pembuatan draft rencana kerja/pemupukan.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      const response = await this.geminiProvider.generateContent({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  mimeType: params.mimeType,
+                  data: params.buffer.toString('base64'),
+                },
+              },
+            ],
+          },
+        ],
+        config: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              suspectedIssue: {
+                type: Type.STRING,
+                description:
+                  'Kemungkinan hama/penyakit/kondisi visual awal (harus berfrasa kemungkinan, bukan diagnosis pasti).',
+              },
+              visualSymptoms: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: 'Daftar gejala visual yang tampak pada foto.',
+              },
+              possibleCauses: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: 'Kemungkinan penyebab yang relevan secara agronomi.',
+              },
+              followUpAdvice: {
+                type: Type.STRING,
+                description: 'Saran pemeriksaan lanjutan di lapangan sebelum tindakan kimia.',
+              },
+              limitations: {
+                type: Type.STRING,
+                description: 'Keterbatasan analisis foto dan hal yang perlu dicek langsung.',
+              },
+            },
+            required: [
+              'suspectedIssue',
+              'visualSymptoms',
+              'possibleCauses',
+              'followUpAdvice',
+              'limitations',
+            ],
+          },
+        },
+      });
+
+      const rawText = response.text?.trim() ?? '';
+      let parsed: PlantImageAnalysisOutput;
+      try {
+        const rawJson = JSON.parse(rawText) as Partial<PlantImageAnalysisOutput>;
+        parsed = {
+          suspectedIssue:
+            typeof rawJson.suspectedIssue === 'string' && rawJson.suspectedIssue.trim()
+              ? rawJson.suspectedIssue.trim()
+              : 'Kemungkinan gangguan visual belum dapat dipastikan dari foto ini',
+          visualSymptoms: Array.isArray(rawJson.visualSymptoms)
+            ? rawJson.visualSymptoms.filter((s): s is string => typeof s === 'string' && Boolean(s.trim()))
+            : [],
+          possibleCauses: Array.isArray(rawJson.possibleCauses)
+            ? rawJson.possibleCauses.filter((s): s is string => typeof s === 'string' && Boolean(s.trim()))
+            : [],
+          followUpAdvice:
+            typeof rawJson.followUpAdvice === 'string' && rawJson.followUpAdvice.trim()
+              ? rawJson.followUpAdvice.trim()
+              : 'Lakukan pemeriksaan langsung pada daun, ranting, dan pangkal batang di blok terkait.',
+          limitations:
+            typeof rawJson.limitations === 'string' && rawJson.limitations.trim()
+              ? rawJson.limitations.trim()
+              : 'Hasil analisis foto bersifat indikasi visual awal, bukan diagnosis laboratorium atau keputusan akhir.',
+        };
+      } catch {
+        parsed = {
+          suspectedIssue: 'Indikasi visual awal (format teks bebas)',
+          visualSymptoms: [],
+          possibleCauses: [],
+          followUpAdvice:
+            rawText || 'Lakukan pemeriksaan langsung di lapangan atau unggah foto yang lebih fokus.',
+          limitations: 'Respons tidak berbentuk JSON terstruktur; tetap perlakukan sebagai indikasi awal.',
+        };
+      }
+
+      return {
+        parsed,
+        model: this.aiConfig.getModel(),
+        rawText,
+      };
+    } catch (error) {
+      this.errorHandler.handleGeminiError(error, 'GeminiService.analyzePlantImage');
+    }
+  }
+}
+
+===== ARYA: image-analysis.service.ts =====
+import { BadRequestException, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { SupabaseService } from '../common/supabase.service';
+import { ActivityRepository } from '../database/repositories/activity.repository';
+import { FarmRepository } from '../database/repositories/farm.repository';
+import { KnowledgeBaseService } from '../knowledge-base/knowledge-base.service';
+import type {
+  GroundedRecommendedAction,
+  RetrievedKnowledgeHit,
+} from '../knowledge-base/knowledge-base.types';
+import { AgentOrchestratorService } from './agent-orchestrator.service';
+import { GeminiService } from './gemini.service';
+
+const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_RECOMMENDED_ACTIONS = 6;
+const HEALTHY_NO_ISSUE_PATTERNS = [
+  /tidak\s+(?:tampak|terlihat|ditemukan|ada)\s+(?:adanya\s+)?(?:indikasi|gejala|gangguan|tanda|masalah|penyakit|hama|serangan)/i,
+  /tanpa\s+(?:indikasi|gejala|gangguan|tanda)\s+(?:penyakit|hama|serangan|yang\s+signifikan)/i,
+  /bebas\s+(?:dari\s+)?(?:hama|penyakit|gejala|serangan)/i,
+  /kondisi\s+(?:tanaman\s+)?(?:normal\s+dan\s+)?sehat/i,
+  /tanaman\s+(?:tampak|terlihat)\s+sehat/i,
+];
+const NEGATED_SYMPTOM_PATTERN = /\b(tanpa|tidak\s+ada|tidak\s+tampak|tidak\s+terlihat|bebas)\b/i;
+
+function isHealthyNoIssueAssessment(parsed: { suspectedIssue: string }): boolean {
+  const text = parsed.suspectedIssue.trim();
+  if (!text) return false;
+  return HEALTHY_NO_ISSUE_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+const BLOCK_ACCESS_MESSAGES = {
+  notFound: 'Blok kebun tidak ditemukan.',
+  forbidden: 'Anda tidak memiliki akses ke blok kebun ini.',
+};
+
+export interface UploadedImageFile {
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+  originalname: string;
+}
+
+export interface DetectionReferenceSummary {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  documentId: string;
+  topic: string;
+  issueName: string;
+  accessedAt: string;
+  score: number;
+  matchedTerms: string[];
+  limitations: string;
+}
+
+export interface RagMetaSummary {
+  found: boolean;
+  queryUsed: string;
+  totalMatched: number;
+  knowledgeBaseVersion: string | null;
+  limitationMessage: string | null;
+}
+
+@Injectable()
+export class ImageAnalysisService {
+  constructor(
+    private readonly farm: FarmRepository,
+    private readonly activity: ActivityRepository,
+    private readonly supabaseService: SupabaseService,
+    private readonly geminiService: GeminiService,
+    private readonly orchestrator: AgentOrchestratorService,
+    @Optional() private readonly knowledgeBase?: KnowledgeBaseService,
+  ) {}
+
+  /**
+   * Kontrak layanan analisis foto untuk orchestrator Putra & integrasi Yosef.
+   * Membungkus `analyzeAndSaveDetection` tanpa duplikasi endpoint.
+   */
+  analyze_plant_image(
+    ownerId: string,
+    params: {
+      blockId: string;
+      file?: UploadedImageFile;
+      notes?: string;
+    },
+  ) {
+    return this.analyzeAndSaveDetection(ownerId, params);
+  }
+
+  async analyzeAndSaveDetection(
+    ownerId: string,
+    params: {
+      blockId: string;
+      file?: UploadedImageFile;
+      notes?: string;
+    },
+  ) {
+    if (!params.file) {
+      throw new BadRequestException('File foto daun atau buah wajib diunggah.');
+    }
+
+    const rawMimeType = params.file.mimetype.toLowerCase();
+    if (!ALLOWED_IMAGE_MIME_TYPES.includes(rawMimeType)) {
+      throw new BadRequestException(
+        'Format gambar tidak didukung. Gunakan JPEG, PNG, atau WEBP.',
+      );
+    }
+    const mimeType = rawMimeType === 'image/jpg' ? 'image/jpeg' : rawMimeType;
+
+    if (params.file.size <= 0 || params.file.size > MAX_IMAGE_SIZE_BYTES) {
+      throw new BadRequestException(
+        'Ukuran file gambar harus antara 1 byte hingga maksimal 5 MB.',
+      );
+    }
+
+    const block = await this.farm.requireBlockWithOrchard(
+      ownerId,
+      params.blockId,
+      BLOCK_ACCESS_MESSAGES,
+    );
+
+    if (!this.geminiService.isConfigured()) {
+      throw new ServiceUnavailableException(
+        'GEMINI_API_KEY belum dikonfigurasi di backend/.env. Tambahkan API key Gemini Free Tier untuk mengaktifkan analisis foto tanaman.',
+      );
+    }
+
+    this.orchestrator.enforceRateLimit(ownerId);
+
+    // Store image safely in private Supabase Storage bucket
+    const uploadResult = await this.supabaseService.uploadPrivateObject({
+      ownerId,
+      blockId: block.id,
+      buffer: params.file.buffer,
+      mimeType,
+    });
+
+    // Analyze with Gemini multimodal (cleanup uploaded object if Gemini fails)
+    let analysisResult: Awaited<ReturnType<GeminiService['analyzePlantImage']>>;
+    try {
+      analysisResult = await this.geminiService.analyzePlantImage({
+        buffer: params.file.buffer,
+        mimeType,
+        cropType: block.cropType,
+        blockName: block.name,
+        orchardName: block.orchard.name,
+        notes: params.notes?.trim() || undefined,
+      });
+    } catch (error) {
+      await this.supabaseService.deletePrivateObject(uploadResult.storagePath, ownerId);
+      throw error;
+    }
+
+    const parsed = analysisResult.parsed;
+    const { references, recommendedActions, ragMeta } = this.enrichWithKnowledgeBase({
+      cropType: block.cropType,
+      notes: params.notes?.trim(),
+      parsed,
+    });
+
+    const compactReferences: DetectionReferenceSummary[] = references.map((hit) => ({
+      id: hit.id,
+      title: hit.title,
+      source: hit.source,
+      url: hit.url,
+      documentId: hit.documentId,
+      topic: hit.topic,
+      issueName: hit.issueName,
+      accessedAt: hit.accessedAt,
+      score: hit.score,
+      matchedTerms: hit.matchedTerms,
+      limitations: hit.limitations,
+    }));
+
+    const confidenceNote = parsed.needsRetake
+      ? 'Foto belum cukup jelas atau bukan objek tanaman ÔÇö silakan ambil foto ulang.'
+      : `Tingkat keyakinan kualitatif: ${parsed.confidenceLevel}. ${parsed.confidenceRationale}`;
+
+    const created = await this.activity.createDetection(ownerId, {
+      blockId: block.id,
+      storagePath: uploadResult.storagePath,
+      mimeType,
+      suspectedIssue: parsed.suspectedIssue,
+      visualSymptoms: parsed.visualSymptoms,
+      followUpAdvice: parsed.followUpAdvice,
+      confidenceScore: null,
+      confidenceNote,
+      rawModelSummary: {
+        model: analysisResult.model,
+        bucket: uploadResult.bucket,
+        imageQuality: parsed.imageQuality,
+        needsRetake: parsed.needsRetake,
+        retakeGuidance: parsed.retakeGuidance,
+        detectedCropType: parsed.detectedCropType,
+        needsCropInfo: parsed.needsCropInfo,
+        cropInfoPrompt: parsed.cropInfoPrompt,
+        visualCondition: parsed.visualCondition,
+        confidenceLevel: parsed.confidenceLevel,
+        confidenceRationale: parsed.confidenceRationale,
+        possibleCauses: parsed.possibleCauses,
+        limitations: parsed.limitations,
+        notes: params.notes?.trim() || null,
+        references: compactReferences,
+        recommendedActions,
+        ragMeta,
+      },
+      isSimulation: false,
+    });
+
+    const detection = {
+      ...created,
+      block: {
+        id: block.id,
+        name: block.name,
+        cropType: block.cropType,
+        orchardId: block.orchardId,
+      },
+    };
+
+    await this.activity.appendAuditLog(ownerId, {
+      actorType: 'AI_AGENT',
+      action: 'PLANT_IMAGE_DETECTION',
+      entityType: 'Detection',
+      entityId: detection.id,
+      details: {
+        blockId: block.id,
+        storagePath: uploadResult.storagePath,
+        model: analysisResult.model,
+        imageQuality: parsed.imageQuality,
+        needsRetake: parsed.needsRetake,
+        referenceCount: compactReferences.length,
+      },
+    });
+
+    const signedImageUrl = await this.supabaseService.createSignedUrl(
+      detection.storagePath,
+      3600,
+      ownerId,
+    );
+
+    return {
+      // Field lama tetap dipertahankan agar kompatibel dengan frontend/klien sebelumnya
+      detection,
+      possibleCauses: parsed.possibleCauses,
+      limitations: parsed.limitations,
+      signedImageUrl,
+      // Field baru untuk integrasi RAG, kualitas foto, dan kontrak Putra/Yosef
+      analysis: {
+        imageQuality: parsed.imageQuality,
+        needsRetake: parsed.needsRetake,
+        retakeGuidance: parsed.retakeGuidance,
+        detectedCropType: parsed.detectedCropType,
+        needsCropInfo: parsed.needsCropInfo,
+        cropInfoPrompt: parsed.cropInfoPrompt,
+        visualCondition: parsed.visualCondition,
+        suspectedIssue: parsed.suspectedIssue,
+        visualSymptoms: parsed.visualSymptoms,
+        possibleCauses: parsed.possibleCauses,
+        confidenceLevel: parsed.confidenceLevel,
+        confidenceRationale: parsed.confidenceRationale,
+        followUpAdvice: parsed.followUpAdvice,
+        limitations: parsed.limitations,
+      },
+      references,
+      recommendedActions,
+      ragMeta,
+    };
+  }
+
+  async listDetections(ownerId: string, blockId?: string) {
+    if (blockId) {
+      await this.farm.getBlock(ownerId, blockId, BLOCK_ACCESS_MESSAGES);
+    }
+
+    const found = await this.activity.listDetections(ownerId, { blockId, limit: 30 });
+    const blocks = await this.farm.getBlocksByIds(ownerId, found.map((d) => d.blockId));
+    const orchards = await this.farm.getOrchardsByIds(
+      ownerId,
+      [...blocks.values()].map((b) => b.orchardId),
+    );
+    const detections = found.map((det) => {
+      const block = blocks.get(det.blockId);
+      const orchard = block ? orchards.get(block.orchardId) : undefined;
+      return {
+        ...det,
+        block: block
+          ? {
+              id: block.id,
+              name: block.name,
+              cropType: block.cropType,
+              orchard: orchard ? { id: orchard.id, name: orchard.name } : null,
+            }
+          : null,
+      };
+    });
+
+    return Promise.all(
+      detections.map(async (det) => {
+        const rawSummary = (det.rawModelSummary as Record<string, unknown> | null) ?? {};
+        const signedImageUrl = await this.supabaseService.createSignedUrl(
+          det.storagePath,
+          3600,
+          ownerId,
+        );
+        return {
+          ...det,
+          possibleCauses: Array.isArray(rawSummary.possibleCauses)
+            ? rawSummary.possibleCauses
+            : [],
+          limitations:
+            typeof rawSummary.limitations === 'string' ? rawSummary.limitations : null,
+          signedImageUrl,
+          imageQuality:
+            typeof rawSummary.imageQuality === 'string' ? rawSummary.imageQuality : 'CLEAR',
+          needsRetake: rawSummary.needsRetake === true,
+          retakeGuidance:
+            typeof rawSummary.retakeGuidance === 'string' ? rawSummary.retakeGuidance : null,
+          visualCondition:
+            typeof rawSummary.visualCondition === 'string' ? rawSummary.visualCondition : null,
+          confidenceLevel:
+            typeof rawSummary.confidenceLevel === 'string' ? rawSummary.confidenceLevel : null,
+          confidenceRationale:
+            typeof rawSummary.confidenceRationale === 'string'
+              ? rawSummary.confidenceRationale
+              : null,
+          needsCropInfo: rawSummary.needsCropInfo === true,
+          cropInfoPrompt:
+            typeof rawSummary.cropInfoPrompt === 'string' ? rawSummary.cropInfoPrompt : null,
+          references: Array.isArray(rawSummary.references) ? rawSummary.references : [],
+          recommendedActions: Array.isArray(rawSummary.recommendedActions)
+            ? rawSummary.recommendedActions
+            : [],
+          ragMeta:
+            rawSummary.ragMeta && typeof rawSummary.ragMeta === 'object'
+              ? rawSummary.ragMeta
+              : null,
+        };
+      }),
+    );
+  }
+
+  private enrichWithKnowledgeBase(params: {
+    cropType: string;
+    notes?: string;
+    parsed: Awaited<ReturnType<GeminiService['analyzePlantImage']>>['parsed'];
+  }): {
+    references: RetrievedKnowledgeHit[];
+    recommendedActions: GroundedRecommendedAction[];
+    ragMeta: RagMetaSummary;
+  } {
+    if (!this.knowledgeBase) {
+      return {
+        references: [],
+        recommendedActions: [],
+        ragMeta: {
+          found: false,
+          queryUsed: '',
+          totalMatched: 0,
+          knowledgeBaseVersion: null,
+          limitationMessage: 'Modul knowledge base lokal belum dihubungkan.',
+        },
+      };
+    }
+
+    if (params.parsed.needsRetake) {
+      return {
+        references: [],
+        recommendedActions: [],
+        ragMeta: {
+          found: false,
+          queryUsed: '',
+          totalMatched: 0,
+          knowledgeBaseVersion: this.knowledgeBase.getDatasetInfo().version,
+          limitationMessage:
+            params.parsed.imageQuality === 'NOT_A_PLANT'
+              ? 'Foto tidak tampak sebagai tanaman sehingga pencarian referensi penyakit tidak dijalankan.'
+              : 'Foto belum cukup jelas sehingga pencarian referensi penyakit ditunda hingga foto ulang diterima.',
+        },
+      };
+    }
+
+    if (isHealthyNoIssueAssessment(params.parsed)) {
+      return {
+        references: [],
+        recommendedActions: [],
+        ragMeta: {
+          found: false,
+          queryUsed: '',
+          totalMatched: 0,
+          knowledgeBaseVersion: this.knowledgeBase.getDatasetInfo().version,
+          limitationMessage:
+            'Tidak tampak gejala penyakit atau hama yang signifikan pada foto ini sehingga referensi penanganan penyakit tidak ditampilkan. Tetap lakukan pemantauan lapangan secara berkala.',
+        },
+      };
+    }
+
+    const filteredSymptoms = params.parsed.visualSymptoms.filter(
+      (symptom) => !NEGATED_SYMPTOM_PATTERN.test(symptom),
+    );
+    const queryResult = this.knowledgeBase.retrieve_agricultural_knowledge({
+      cropType: params.cropType,
+      issue: params.parsed.suspectedIssue,
+      symptoms: filteredSymptoms,
+      query: [params.notes ?? '', ...params.parsed.possibleCauses].filter(Boolean).join(' '),
+      limit: 3,
+    });
+
+    const recommendedActions: GroundedRecommendedAction[] = [];
+    for (const hit of queryResult.results) {
+      for (const action of hit.managementRecommendations) {
+        if (recommendedActions.length >= MAX_RECOMMENDED_ACTIONS) break;
+        recommendedActions.push({
+          action,
+          sourceId: hit.id,
+          sourceTitle: hit.title,
+          sourceName: hit.source,
+          sourceUrl: hit.url,
+        });
+      }
+      if (recommendedActions.length >= MAX_RECOMMENDED_ACTIONS) break;
+    }
+
+    return {
+      references: queryResult.results,
+      recommendedActions,
+      ragMeta: {
+        found: queryResult.found,
+        queryUsed: queryResult.queryUsed,
+        totalMatched: queryResult.totalMatched,
+        knowledgeBaseVersion: queryResult.knowledgeBaseVersion,
+        limitationMessage: queryResult.limitationMessage,
+      },
+    };
+  }
+}
+
+===== PUTRA: image-analysis.service.ts =====
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { SupabaseService } from '../common/supabase.service';
+import { ActivityRepository } from '../database/repositories/activity.repository';
+import { FarmRepository } from '../database/repositories/farm.repository';
+import { AgentOrchestratorService } from './agent-orchestrator.service';
+import type {
+  AnalyzePlantImageToolInput,
+  AnalyzePlantImageToolOutput,
+} from './contracts/external-modules.contracts';
+import { GeminiService } from './gemini.service';
+
+const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const BLOCK_ACCESS_MESSAGES = {
+  notFound: 'Blok kebun tidak ditemukan.',
+  forbidden: 'Anda tidak memiliki akses ke blok kebun ini.',
+};
+const STANDALONE_ENTITY_TYPE = 'StandaloneDetection';
+const STANDALONE_ACTION = 'STANDALONE_PLANT_IMAGE_DETECTION';
+
+export interface UploadedImageFile {
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+  originalname: string;
+}
+
+@Injectable()
+export class ImageAnalysisService {
+  constructor(
+    private readonly farm: FarmRepository,
+    private readonly activity: ActivityRepository,
+    private readonly supabaseService: SupabaseService,
+    private readonly geminiService: GeminiService,
+    private readonly orchestrator: AgentOrchestratorService,
+  ) {}
+
+  async analyzeAndSaveDetection(
+    ownerId: string,
+    params: {
+      blockId?: string;
+      file?: UploadedImageFile;
+      notes?: string;
+    },
+  ) {
+    if (!params.file) {
+      throw new BadRequestException('File foto daun atau buah wajib diunggah.');
+    }
+
+    const rawMimeType = params.file.mimetype.toLowerCase();
+    if (!ALLOWED_IMAGE_MIME_TYPES.includes(rawMimeType)) {
+      throw new BadRequestException(
+        'Format gambar tidak didukung. Gunakan JPEG, PNG, atau WEBP.',
+      );
+    }
+    const mimeType = rawMimeType === 'image/jpg' ? 'image/jpeg' : rawMimeType;
+
+    if (params.file.size <= 0 || params.file.size > MAX_IMAGE_SIZE_BYTES) {
+      throw new BadRequestException(
+        'Ukuran file gambar harus antara 1 byte hingga maksimal 5 MB.',
+      );
+    }
+
+    const normalizedBlockId = params.blockId?.trim() || undefined;
+    const block = normalizedBlockId
+      ? await this.farm.requireBlockWithOrchard(ownerId, normalizedBlockId, BLOCK_ACCESS_MESSAGES)
+      : null;
+
+    if (!this.geminiService.isConfigured()) {
+      throw new ServiceUnavailableException(
+        'Layanan analisis foto tanaman sementara belum siap digunakan. Silakan coba kembali beberapa saat lagi.',
+      );
+    }
+
+    this.orchestrator.enforceRateLimit(ownerId);
+
+    // Store image safely in private Supabase Storage bucket (owner-scoped)
+    const uploadResult = await this.supabaseService.uploadPrivateObject({
+      ownerId,
+      blockId: block?.id,
+      buffer: params.file.buffer,
+      mimeType,
+    });
+
+    // Analyze with Gemini multimodal (cleanup uploaded object if Gemini fails)
+    let analysis: Awaited<ReturnType<GeminiService['analyzePlantImage']>>;
+    try {
+      analysis = await this.geminiService.analyzePlantImage({
+        buffer: params.file.buffer,
+        mimeType,
+        cropType: block?.cropType,
+        blockName: block?.name,
+        orchardName: block?.orchard.name,
+        notes: params.notes?.trim() || undefined,
+      });
+    } catch (error) {
+      await this.supabaseService.deletePrivateObject(uploadResult.storagePath, ownerId);
+      throw error;
+    }
+
+    const confidenceNote =
+      'Indikasi visual awal berbasis AI ÔÇö bukan diagnosis pasti dan belum dikalibrasi.';
+
+    if (block) {
+      const created = await this.activity.createDetection(ownerId, {
+        blockId: block.id,
+        storagePath: uploadResult.storagePath,
+        mimeType,
+        suspectedIssue: analysis.parsed.suspectedIssue,
+        visualSymptoms: analysis.parsed.visualSymptoms,
+        followUpAdvice: analysis.parsed.followUpAdvice,
+        confidenceScore: null,
+        confidenceNote,
+        rawModelSummary: {
+          model: analysis.model,
+          bucket: uploadResult.bucket,
+          possibleCauses: analysis.parsed.possibleCauses,
+          limitations: analysis.parsed.limitations,
+          notes: params.notes?.trim() || null,
+        },
+        isSimulation: false,
+      });
+
+      const detection = {
+        ...created,
+        block: {
+          id: block.id,
+          name: block.name,
+          cropType: block.cropType,
+          orchardId: block.orchardId,
+          orchard: { id: block.orchard.id, name: block.orchard.name },
+        },
+      };
+
+      await this.activity.appendAuditLog(ownerId, {
+        actorType: 'AI_AGENT',
+        action: 'PLANT_IMAGE_DETECTION',
+        entityType: 'Detection',
+        entityId: detection.id,
+        details: {
+          blockId: block.id,
+          storagePath: uploadResult.storagePath,
+          model: analysis.model,
+        },
+      });
+
+      const signedImageUrl = await this.supabaseService.createSignedUrl(
+        detection.storagePath,
+        3600,
+        ownerId,
+      );
+
+      return {
+        detection,
+        possibleCauses: analysis.parsed.possibleCauses,
+        limitations: analysis.parsed.limitations,
+        signedImageUrl,
+      };
+    }
+
+    // Tanpa blok: simpan aman sebagai record standalone milik owner pada audit_logs Firestore
+    const standaloneId = randomUUID();
+    const savedLog = await this.activity.appendAuditLog(ownerId, {
+      actorType: 'AI_AGENT',
+      action: STANDALONE_ACTION,
+      entityType: STANDALONE_ENTITY_TYPE,
+      entityId: standaloneId,
+      details: {
+        storagePath: uploadResult.storagePath,
+        mimeType,
+        bucket: uploadResult.bucket,
+        model: analysis.model,
+        suspectedIssue: analysis.parsed.suspectedIssue,
+        visualSymptoms: analysis.parsed.visualSymptoms,
+        possibleCauses: analysis.parsed.possibleCauses,
+        followUpAdvice: analysis.parsed.followUpAdvice,
+        limitations: analysis.parsed.limitations,
+        confidenceNote,
+        notes: params.notes?.trim() || null,
+      },
+    });
+
+    const standaloneRecord = {
+      id: standaloneId,
+      ownerId,
+      blockId: null,
+      block: null,
+      storagePath: uploadResult.storagePath,
+      mimeType,
+      suspectedIssue: analysis.parsed.suspectedIssue,
+      visualSymptoms: analysis.parsed.visualSymptoms,
+      followUpAdvice: analysis.parsed.followUpAdvice,
+      confidenceScore: null,
+      confidenceNote,
+      isSimulation: false,
+      createdAt: savedLog?.createdAt ?? new Date(),
+    };
+
+    const signedImageUrl = await this.supabaseService.createSignedUrl(
+      uploadResult.storagePath,
+      3600,
+      ownerId,
+    );
+
+    return {
+      detection: standaloneRecord,
+      possibleCauses: analysis.parsed.possibleCauses,
+      limitations: analysis.parsed.limitations,
+      signedImageUrl,
+    };
+  }
+
+  async listDetections(ownerId: string, blockId?: string) {
+    if (blockId) {
+      await this.farm.getBlock(ownerId, blockId, BLOCK_ACCESS_MESSAGES);
+    }
+
+    const [found, standaloneLogs] = await Promise.all([
+      this.activity.listDetections(ownerId, { blockId, limit: 30 }),
+      blockId ? Promise.resolve([]) : this.activity.listStandaloneDetections(ownerId, 30),
+    ]);
+
+    const blocks = await this.farm.getBlocksByIds(ownerId, found.map((d) => d.blockId));
+    const orchards = await this.farm.getOrchardsByIds(
+      ownerId,
+      [...blocks.values()].map((b) => b.orchardId),
+    );
+    const blockDetections = found.map((det) => {
+      const block = blocks.get(det.blockId);
+      const orchard = block ? orchards.get(block.orchardId) : undefined;
+      return {
+        ...det,
+        block: block
+          ? {
+              id: block.id,
+              name: block.name,
+              cropType: block.cropType,
+              orchard: orchard ? { id: orchard.id, name: orchard.name } : null,
+            }
+          : null,
+      };
+    });
+
+    const mappedBlock = await Promise.all(
+      blockDetections.map(async (det) => {
+        const rawSummary = (det.rawModelSummary as Record<string, unknown> | null) ?? {};
+        const signedImageUrl = await this.supabaseService.createSignedUrl(
+          det.storagePath,
+          3600,
+          ownerId,
+        );
+        return {
+          ...det,
+          possibleCauses: Array.isArray(rawSummary.possibleCauses)
+            ? rawSummary.possibleCauses
+            : [],
+          limitations:
+            typeof rawSummary.limitations === 'string' ? rawSummary.limitations : null,
+          signedImageUrl,
+        };
+      }),
+    );
+
+    const mappedStandalone = await Promise.all(
+      standaloneLogs.map(async (log) => {
+        const details = (log.details as Record<string, unknown> | null) ?? {};
+        const storagePath = typeof details.storagePath === 'string' ? details.storagePath : '';
+        const signedImageUrl = storagePath
+          ? await this.supabaseService.createSignedUrl(storagePath, 3600, ownerId)
+          : null;
+        return {
+          id: log.entityId ?? log.id,
+          ownerId: log.ownerId,
+          blockId: null,
+          block: null,
+          storagePath,
+          mimeType: typeof details.mimeType === 'string' ? details.mimeType : 'image/jpeg',
+          suspectedIssue:
+            typeof details.suspectedIssue === 'string' ? details.suspectedIssue : null,
+          visualSymptoms: Array.isArray(details.visualSymptoms)
+            ? details.visualSymptoms.filter((s): s is string => typeof s === 'string')
+            : [],
+          followUpAdvice:
+            typeof details.followUpAdvice === 'string' ? details.followUpAdvice : null,
+          confidenceScore: null,
+          confidenceNote:
+            typeof details.confidenceNote === 'string'
+              ? details.confidenceNote
+              : 'Indikasi visual awal berbasis foto ÔÇö bukan diagnosis pasti.',
+          possibleCauses: Array.isArray(details.possibleCauses)
+            ? details.possibleCauses.filter((s): s is string => typeof s === 'string')
+            : [],
+          limitations:
+            typeof details.limitations === 'string' ? details.limitations : null,
+          signedImageUrl,
+          isSimulation: false,
+          createdAt: log.createdAt,
+        };
+      }),
+    );
+
+    return [...mappedBlock, ...mappedStandalone]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 30);
+  }
+
+  private assertSafeOwnerStoragePath(ownerId: string, rawPath: string): string {
+    const normalized = rawPath.trim();
+    if (
+      !normalized ||
+      normalized.startsWith('/') ||
+      normalized.includes('..') ||
+      normalized.includes('\\') ||
+      /^[a-z]+:\/\//i.test(normalized) ||
+      !normalized.startsWith(`${ownerId}/`)
+    ) {
+      throw new ForbiddenException(
+        'Path foto tanaman tidak valid atau bukan milik akun Anda.',
+      );
+    }
+    return normalized;
+  }
+
+  /**
+   * Adapter PLANT_IMAGE_ANALYSIS_PORT untuk tool AI `analyze_plant_image`.
+   * Memakai ulang service/repository/GeminiService yang sudah ada tanpa duplikasi upload.
+   * ownerId selalu berasal dari autentikasi server dan seluruh path/deteksi divalidasi kepemilikannya.
+   */
+  async analyzeOwnedPlantImageForTool(
+    input: AnalyzePlantImageToolInput,
+  ): Promise<AnalyzePlantImageToolOutput> {
+    const ownerId = input.ownerId?.trim();
+    if (!ownerId) {
+      throw new ForbiddenException('Identitas pengguna tidak valid.');
+    }
+
+    const rawDetectionId = input.detectionId?.trim() || undefined;
+    const rawStoragePath = input.storagePath?.trim() || undefined;
+    const rawBlockId = input.blockId?.trim() || undefined;
+    const notes = input.notes?.trim() || undefined;
+
+    if (!rawDetectionId && !rawStoragePath) {
+      throw new BadRequestException(
+        'Belum ada foto tanaman yang dirujuk. Silakan unggah foto daun/buah terlebih dahulu agar dapat dianalisis.',
+      );
+    }
+
+    const validatedStoragePath = rawStoragePath
+      ? this.assertSafeOwnerStoragePath(ownerId, rawStoragePath)
+      : undefined;
+
+    // 1. Jika detectionId diberikan, validasi kepemilikan dari riwayat milik ownerId
+    if (rawDetectionId) {
+      const [blockDetections, standaloneLogs] = await Promise.all([
+        this.activity.listDetections(ownerId, { limit: 50 }),
+        this.activity.listStandaloneDetections(ownerId, 50),
+      ]);
+
+      const matchedBlock = blockDetections.find((d) => d.id === rawDetectionId);
+      const matchedStandalone = standaloneLogs.find(
+        (log) => (log.entityId ?? log.id) === rawDetectionId,
+      );
+
+      if (!matchedBlock && !matchedStandalone) {
+        throw new ForbiddenException(
+          'Referensi deteksi foto tidak ditemukan atau bukan milik akun Anda.',
+        );
+      }
+
+      if (matchedBlock) {
+        const storedPath = matchedBlock.storagePath;
+        if (storedPath) {
+          this.assertSafeOwnerStoragePath(ownerId, storedPath);
+        }
+        const rawSummary = (matchedBlock.rawModelSummary as Record<string, unknown> | null) ?? {};
+        const limitations =
+          typeof rawSummary.limitations === 'string' && rawSummary.limitations.trim()
+            ? rawSummary.limitations
+            : 'Indikasi visual awal berbasis foto ÔÇö bukan diagnosis pasti dan belum dikalibrasi.';
+
+        return {
+          detectionId: matchedBlock.id,
+          suspectedIssue:
+            matchedBlock.suspectedIssue || 'Kemungkinan gangguan visual belum dapat dipastikan',
+          visualSymptoms: Array.isArray(matchedBlock.visualSymptoms)
+            ? matchedBlock.visualSymptoms
+            : [],
+          possibleCauses: Array.isArray(rawSummary.possibleCauses)
+            ? rawSummary.possibleCauses.filter((s): s is string => typeof s === 'string')
+            : [],
+          followUpAdvice:
+            matchedBlock.followUpAdvice ||
+            'Lakukan pemeriksaan langsung pada tanaman di blok terkait dan konfirmasi jenis komoditas bila belum jelas.',
+          limitations,
+          sourceLabel: 'Analisis Foto Tanaman',
+          analyzedAt:
+            matchedBlock.createdAt instanceof Date
+              ? matchedBlock.createdAt.toISOString()
+              : String(matchedBlock.createdAt),
+        };
+      }
+
+      const details = (matchedStandalone!.details as Record<string, unknown> | null) ?? {};
+      const storedPath = typeof details.storagePath === 'string' ? details.storagePath : '';
+      if (storedPath) {
+        this.assertSafeOwnerStoragePath(ownerId, storedPath);
+      }
+      return {
+        detectionId: matchedStandalone!.entityId ?? matchedStandalone!.id,
+        suspectedIssue:
+          typeof details.suspectedIssue === 'string'
+            ? details.suspectedIssue
+            : 'Kemungkinan gangguan visual belum dapat dipastikan',
+        visualSymptoms: Array.isArray(details.visualSymptoms)
+          ? details.visualSymptoms.filter((s): s is string => typeof s === 'string')
+          : [],
+        possibleCauses: Array.isArray(details.possibleCauses)
+          ? details.possibleCauses.filter((s): s is string => typeof s === 'string')
+          : [],
+        followUpAdvice:
+          typeof details.followUpAdvice === 'string'
+            ? details.followUpAdvice
+            : 'Lakukan pemeriksaan langsung pada tanaman dan konfirmasi jenis komoditas perkebunan jika belum jelas.',
+        limitations:
+          typeof details.limitations === 'string'
+            ? details.limitations
+            : 'Indikasi visual awal berbasis foto ÔÇö bukan diagnosis pasti dan belum dikalibrasi.',
+        sourceLabel: 'Analisis Foto Tanaman',
+        analyzedAt:
+          matchedStandalone!.createdAt instanceof Date
+            ? matchedStandalone!.createdAt.toISOString()
+            : String(matchedStandalone!.createdAt),
+      };
+    }
+
+    // 2. Jika hanya storagePath diberikan, validasi kepemilikan & unduh dari bucket privat lalu analisis via GeminiService
+    const targetPath = validatedStoragePath!;
+    const block = rawBlockId
+      ? await this.farm.requireBlockWithOrchard(ownerId, rawBlockId, BLOCK_ACCESS_MESSAGES)
+      : null;
+
+    if (!this.geminiService.isConfigured()) {
+      throw new ServiceUnavailableException(
+        'Layanan analisis foto tanaman sementara belum siap digunakan. Silakan coba kembali beberapa saat lagi.',
+      );
+    }
+
+    const fileData = await this.supabaseService.downloadPrivateObject(targetPath, ownerId);
+    if (!fileData) {
+      throw new NotFoundException(
+        'File foto tanaman tidak ditemukan pada penyimpanan akun Anda.',
+      );
+    }
+
+    const analysis = await this.geminiService.analyzePlantImage({
+      buffer: fileData.buffer,
+      mimeType: fileData.mimeType,
+      cropType: block?.cropType,
+      blockName: block?.name,
+      orchardName: block?.orchard.name,
+      notes,
+    });
+
+    return {
+      suspectedIssue: analysis.parsed.suspectedIssue,
+      visualSymptoms: analysis.parsed.visualSymptoms,
+      possibleCauses: analysis.parsed.possibleCauses,
+      followUpAdvice: analysis.parsed.followUpAdvice,
+      limitations: analysis.parsed.limitations,
+      sourceLabel: 'Analisis Foto Tanaman',
+      analyzedAt: new Date().toISOString(),
+    };
+  }
+}
