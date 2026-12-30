@@ -15,7 +15,11 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { CropType } from '../../common/domain.enums';
+import {
+  BlockActiveStatus,
+  BlockGrowthStage,
+  CropType,
+} from '../../common/domain.enums';
 
 export class CreateBlockDto {
   @ApiProperty({ format: 'uuid' })
@@ -38,6 +42,30 @@ export class CreateBlockDto {
   @IsOptional()
   @IsEnum(CropType)
   cropType?: CropType;
+
+  @ApiPropertyOptional({ example: 'Arumanis' })
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  variety?: string;
+
+  @ApiPropertyOptional({ enum: BlockGrowthStage })
+  @IsOptional()
+  @IsEnum(BlockGrowthStage)
+  growthStage?: BlockGrowthStage;
+
+  @ApiPropertyOptional({ enum: BlockActiveStatus, default: BlockActiveStatus.ACTIVE })
+  @IsOptional()
+  @IsEnum(BlockActiveStatus)
+  activeStatus?: BlockActiveStatus;
+
+  @ApiPropertyOptional({ example: 'Lempung, drainase baik' })
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  soilCondition?: string;
 
   @ApiPropertyOptional({ example: 450 })
   @IsOptional()

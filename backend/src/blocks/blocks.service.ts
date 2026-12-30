@@ -7,6 +7,7 @@ import {
   PARENT_ORCHARD_MESSAGES,
 } from '../database/repositories/farm.repository';
 import { normalizeAdm4Code } from '../weather/weather.types';
+import { getCommodityDefinition } from '../ai/knowledge/plantation-commodities.registry';
 import { CreateBlockDto, UpdateBlockDto } from './dto/block.dto';
 
 @Injectable()
@@ -20,7 +21,22 @@ export class BlocksService {
     );
     return blocks.map((block) => {
       const orchard = orchards.get(block.orchardId);
-      return { ...block, orchard: orchard ? orchardRef(orchard) : null };
+      const commodity = getCommodityDefinition(block.cropType);
+      return {
+        ...block,
+        commodity: commodity
+          ? {
+              code: commodity.code,
+              name: commodity.labelId,
+              scientificName: commodity.scientificGroup ?? null,
+              knowledgeStatus: commodity.knowledgeStatus,
+              visionStatus: commodity.visionStatus,
+            }
+          : null,
+        growthStage: block.growthStage ?? null,
+        activeStatus: block.activeStatus ?? 'ACTIVE',
+        orchard: orchard ? orchardRef(orchard) : null,
+      };
     });
   }
 
@@ -45,6 +61,10 @@ export class BlocksService {
       name: dto.name.trim(),
       areaHa: dto.areaHa,
       cropType: dto.cropType ?? 'CITRUS',
+      variety: dto.variety?.trim() || null,
+      growthStage: dto.growthStage ?? null,
+      activeStatus: dto.activeStatus ?? 'ACTIVE',
+      soilCondition: dto.soilCondition?.trim() || null,
       plantCount: dto.plantCount ?? null,
       plantAgeMonths: dto.plantAgeMonths ?? null,
       plantedAt: dto.plantedAt ? new Date(dto.plantedAt) : null,
@@ -68,6 +88,11 @@ export class BlocksService {
       name: dto.name?.trim(),
       areaHa: dto.areaHa,
       cropType: dto.cropType,
+      variety: dto.variety === undefined ? undefined : dto.variety.trim() || null,
+      growthStage: dto.growthStage,
+      activeStatus: dto.activeStatus,
+      soilCondition:
+        dto.soilCondition === undefined ? undefined : dto.soilCondition.trim() || null,
       plantCount: dto.plantCount,
       plantAgeMonths: dto.plantAgeMonths,
       plantedAt: dto.plantedAt === undefined ? undefined : new Date(dto.plantedAt),

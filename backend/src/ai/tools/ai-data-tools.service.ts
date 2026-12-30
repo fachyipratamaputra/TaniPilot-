@@ -1,7 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { BlocksService } from '../../blocks/blocks.service';
-import { CropType, InventoryCategory, VerificationStatus } from '../../common/domain.enums';
+import {
+  BlockActiveStatus,
+  BlockGrowthStage,
+  CropType,
+  InventoryCategory,
+  VerificationStatus,
+} from '../../common/domain.enums';
 import { ActivityRepository } from '../../database/repositories/activity.repository';
 import { DoseRulesRepository } from '../../database/repositories/dose-rules.repository';
 import { FarmRepository } from '../../database/repositories/farm.repository';
@@ -218,6 +224,10 @@ export class AiDataToolsService {
       name: string;
       areaHa: number;
       cropType?: CropType;
+      variety?: string;
+      growthStage?: BlockGrowthStage;
+      activeStatus?: BlockActiveStatus;
+      soilCondition?: string;
       plantCount?: number;
       plantAgeMonths?: number;
       plantedAt?: string;
@@ -247,6 +257,10 @@ export class AiDataToolsService {
       name: cleanName,
       areaHa: args.areaHa,
       cropType: args.cropType ?? parentOrchard.primaryCrop ?? CropType.CITRUS,
+      variety: args.variety,
+      growthStage: args.growthStage,
+      activeStatus: args.activeStatus,
+      soilCondition: args.soilCondition,
       plantCount: args.plantCount,
       plantAgeMonths: args.plantAgeMonths,
       plantedAt: args.plantedAt,
@@ -287,6 +301,10 @@ export class AiDataToolsService {
       name?: string;
       areaHa?: number;
       cropType?: CropType;
+      variety?: string;
+      growthStage?: BlockGrowthStage;
+      activeStatus?: BlockActiveStatus;
+      soilCondition?: string;
       plantCount?: number;
       plantAgeMonths?: number;
       plantedAt?: string;
@@ -300,6 +318,10 @@ export class AiDataToolsService {
       args.name !== undefined ||
       args.areaHa !== undefined ||
       args.cropType !== undefined ||
+      args.variety !== undefined ||
+      args.growthStage !== undefined ||
+      args.activeStatus !== undefined ||
+      args.soilCondition !== undefined ||
       args.plantCount !== undefined ||
       args.plantAgeMonths !== undefined ||
       args.plantedAt !== undefined ||
@@ -330,6 +352,10 @@ export class AiDataToolsService {
       name: args.name,
       areaHa: args.areaHa,
       cropType: args.cropType,
+      variety: args.variety,
+      growthStage: args.growthStage,
+      activeStatus: args.activeStatus,
+      soilCondition: args.soilCondition,
       plantCount: args.plantCount,
       plantAgeMonths: args.plantAgeMonths,
       plantedAt: args.plantedAt,

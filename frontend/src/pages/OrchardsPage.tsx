@@ -187,7 +187,7 @@ export const OrchardsPage: React.FC = () => {
           <div>
             <h1 className="text-xl font-bold text-[#102116]">Daftar Kebun</h1>
             <p className="mt-1 text-sm text-slate-600">
-              Kelola kebun jeruk dan lahan buah yang terikat pada akun pengelola Anda.
+              Kelola kebun dan blok dengan komoditas berbeda yang terikat pada akun Anda.
             </p>
           </div>
           <IonButton color="primary" onClick={openCreateModal}>
@@ -333,7 +333,8 @@ export const OrchardsPage: React.FC = () => {
                 >
                   <IonSelectOption value="CITRUS">Jeruk</IonSelectOption>
                   <IonSelectOption value="MANGO">Mangga</IonSelectOption>
-                  <IonSelectOption value="CRYSTAL_GUAVA">Jambu Kristal</IonSelectOption>
+                  <IonSelectOption value="BANANA">Pisang</IonSelectOption>
+                  <IonSelectOption value="GUAVA">Jambu</IonSelectOption>
                   <IonSelectOption value="OTHER">Lainnya</IonSelectOption>
                 </IonSelect>
               </IonItem>

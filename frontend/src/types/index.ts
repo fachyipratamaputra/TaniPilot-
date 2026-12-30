@@ -1,6 +1,21 @@
 export type AccountRole = 'ORCHARD_MANAGER';
 
-export type CropType = 'CITRUS' | 'MANGO' | 'CRYSTAL_GUAVA' | 'OTHER';
+export type CropType =
+  | 'CITRUS'
+  | 'MANGO'
+  | 'BANANA'
+  | 'GUAVA'
+  | 'CRYSTAL_GUAVA'
+  | 'OTHER';
+export type BlockGrowthStage =
+  | 'VEGETATIVE'
+  | 'FLOWERING'
+  | 'FRUIT_DEVELOPMENT'
+  | 'HARVEST'
+  | 'POST_HARVEST'
+  | 'DORMANT'
+  | 'UNKNOWN';
+export type BlockActiveStatus = 'ACTIVE' | 'INACTIVE';
 export type InventoryCategory = 'FERTILIZER' | 'PESTICIDE' | 'PLANT_CARE';
 export type MovementType = 'IN' | 'OUT_REALIZATION' | 'ADJUSTMENT';
 export type VerificationStatus = 'VERIFIED' | 'PENDING_REVIEW' | 'SIMULATION_ONLY';
@@ -48,6 +63,17 @@ export interface Block {
   name: string;
   areaHa: number;
   cropType: CropType;
+  commodity?: {
+    code: string;
+    name: string;
+    scientificName: string | null;
+    knowledgeStatus?: string;
+    visionStatus?: string;
+  };
+  variety?: string | null;
+  growthStage?: BlockGrowthStage | null;
+  activeStatus?: BlockActiveStatus;
+  soilCondition?: string | null;
   plantCount: number | null;
   plantAgeMonths: number | null;
   plantedAt: string | null;

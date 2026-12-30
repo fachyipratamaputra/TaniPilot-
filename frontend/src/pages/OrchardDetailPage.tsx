@@ -36,8 +36,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
 import { apiClient } from '../services/api';
-import type { Block, CropType, Orchard } from '../types';
-import { CROP_LABELS } from '../utils/labels';
+import type { Block, BlockActiveStatus, BlockGrowthStage, CropType, Orchard } from '../types';
+import { CROP_LABELS, GROWTH_STAGE_LABELS } from '../utils/labels';
 
 export const OrchardDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -63,6 +63,10 @@ export const OrchardDetailPage: React.FC = () => {
   const [plantCount, setPlantCount] = useState('');
   const [plantAgeMonths, setPlantAgeMonths] = useState('');
   const [plantedAt, setPlantedAt] = useState('');
+  const [variety, setVariety] = useState('');
+  const [growthStage, setGrowthStage] = useState<BlockGrowthStage>('UNKNOWN');
+  const [activeStatus, setActiveStatus] = useState<BlockActiveStatus>('ACTIVE');
+  const [soilCondition, setSoilCondition] = useState('');
   const [conditionNotes, setConditionNotes] = useState('');
 
   const showToast = (message: string, color = 'success') => {
@@ -97,6 +101,10 @@ export const OrchardDetailPage: React.FC = () => {
     setPlantCount('');
     setPlantAgeMonths('');
     setPlantedAt('');
+    setVariety('');
+    setGrowthStage('UNKNOWN');
+    setActiveStatus('ACTIVE');
+    setSoilCondition('');
     setConditionNotes('');
     setModalOpen(true);
   };
@@ -109,6 +117,10 @@ export const OrchardDetailPage: React.FC = () => {
     setPlantCount(block.plantCount !== null ? String(block.plantCount) : '');
     setPlantAgeMonths(block.plantAgeMonths !== null ? String(block.plantAgeMonths) : '');
     setPlantedAt(block.plantedAt ? block.plantedAt.slice(0, 10) : '');
+    setVariety(block.variety ?? '');
+    setGrowthStage(block.growthStage ?? 'UNKNOWN');
+    setActiveStatus(block.activeStatus ?? 'ACTIVE');
+    setSoilCondition(block.soilCondition ?? '');
     setConditionNotes(block.conditionNotes ?? '');
     setModalOpen(true);
   };
@@ -144,6 +156,10 @@ export const OrchardDetailPage: React.FC = () => {
           plantCount: parsedCount,
           plantAgeMonths: parsedAge,
           plantedAt: plantedAt || undefined,
+          variety: variety.trim() || undefined,
+          growthStage,
+          activeStatus,
+          soilCondition: soilCondition.trim() || undefined,
           conditionNotes: conditionNotes.trim(),
         });
         showToast('Data blok berhasil diperbarui.');
@@ -156,6 +172,10 @@ export const OrchardDetailPage: React.FC = () => {
           plantCount: parsedCount,
           plantAgeMonths: parsedAge,
           plantedAt: plantedAt || undefined,
+          variety: variety.trim() || undefined,
+          growthStage,
+          activeStatus,
+          soilCondition: soilCondition.trim() || undefined,
           conditionNotes: conditionNotes.trim() || undefined,
         });
         showToast('Blok baru berhasil ditambahkan.');
@@ -275,7 +295,7 @@ export const OrchardDetailPage: React.FC = () => {
                         </div>
                       </IonCardHeader>
                       <IonCardContent className="space-y-3 text-sm">
-                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+                        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs sm:grid-cols-4">
                           <div>
                             <p className="text-slate-500">Luas</p>
                             <p className="font-bold text-slate-800">{block.areaHa} ha</p>
@@ -292,7 +312,22 @@ export const OrchardDetailPage: React.FC = () => {
                               {block.plantAgeMonths !== null ? `${block.plantAgeMonths} bln` : '-'}
                             </p>
                           </div>
+                          <div>
+                            <p className="text-slate-500">Fase</p>
+                            <p className="font-bold text-slate-800">
+                              {GROWTH_STAGE_LABELS[block.growthStage ?? 'UNKNOWN']}
+                            </p>
+                          </div>
                         </div>
+                        <p className="text-xs text-slate-600">
+                          {block.commodity?.scientificName ?? 'Nama ilmiah belum dipetakan'}
+                          {block.variety ? ` • Varietas ${block.variety}` : ''}
+                          {' • '}
+                          {block.activeStatus === 'INACTIVE' ? 'Tidak aktif' : 'Aktif'}
+                        </p>
+                        {block.soilCondition && (
+                          <p className="text-xs text-slate-600">Tanah: {block.soilCondition}</p>
+                        )}
                         {block.conditionNotes && (
                           <p className="text-xs text-slate-600">{block.conditionNotes}</p>
                         )}
@@ -374,8 +409,40 @@ export const OrchardDetailPage: React.FC = () => {
                 >
                   <IonSelectOption value="CITRUS">Jeruk</IonSelectOption>
                   <IonSelectOption value="MANGO">Mangga</IonSelectOption>
-                  <IonSelectOption value="CRYSTAL_GUAVA">Jambu Kristal</IonSelectOption>
+                  <IonSelectOption value="BANANA">Pisang</IonSelectOption>
+                  <IonSelectOption value="GUAVA">Jambu</IonSelectOption>
                   <IonSelectOption value="OTHER">Lainnya</IonSelectOption>
+                </IonSelect>
+              </IonItem>
+              <IonItem>
+                <IonInput
+                  label="Varietas (opsional)"
+                  labelPlacement="stacked"
+                  value={variety}
+                  onIonInput={(e) => setVariety(String(e.detail.value ?? ''))}
+                />
+              </IonItem>
+              <IonItem>
+                <IonSelect
+                  label="Fase Pertumbuhan"
+                  labelPlacement="stacked"
+                  value={growthStage}
+                  onIonChange={(e) => setGrowthStage(e.detail.value as BlockGrowthStage)}
+                >
+                  {Object.entries(GROWTH_STAGE_LABELS).map(([stage, label]) => (
+                    <IonSelectOption key={stage} value={stage}>{label}</IonSelectOption>
+                  ))}
+                </IonSelect>
+              </IonItem>
+              <IonItem>
+                <IonSelect
+                  label="Status Blok"
+                  labelPlacement="stacked"
+                  value={activeStatus}
+                  onIonChange={(e) => setActiveStatus(e.detail.value as BlockActiveStatus)}
+                >
+                  <IonSelectOption value="ACTIVE">Aktif</IonSelectOption>
+                  <IonSelectOption value="INACTIVE">Tidak aktif</IonSelectOption>
                 </IonSelect>
               </IonItem>
               <IonItem>
@@ -386,6 +453,14 @@ export const OrchardDetailPage: React.FC = () => {
                   value={plantCount}
                   placeholder="Contoh: 450"
                   onIonInput={(e) => setPlantCount(String(e.detail.value ?? ''))}
+                />
+              </IonItem>
+              <IonItem>
+                <IonInput
+                  label="Kondisi Tanah / Drainase (opsional)"
+                  labelPlacement="stacked"
+                  value={soilCondition}
+                  onIonInput={(e) => setSoilCondition(String(e.detail.value ?? ''))}
                 />
               </IonItem>
               <IonItem>

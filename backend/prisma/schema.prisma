@@ -15,8 +15,25 @@ enum AccountRole {
 enum CropType {
   CITRUS
   MANGO
+  BANANA
+  GUAVA
   CRYSTAL_GUAVA
   OTHER
+}
+
+enum BlockGrowthStage {
+  VEGETATIVE
+  FLOWERING
+  FRUIT_DEVELOPMENT
+  HARVEST
+  POST_HARVEST
+  DORMANT
+  UNKNOWN
+}
+
+enum BlockActiveStatus {
+  ACTIVE
+  INACTIVE
 }
 
 enum InventoryCategory {
@@ -120,6 +137,10 @@ model Block {
   name           String
   areaHa         Float
   cropType       CropType  @default(CITRUS)
+  variety        String?
+  growthStage    BlockGrowthStage?
+  activeStatus   BlockActiveStatus @default(ACTIVE)
+  soilCondition  String?
   plantCount     Int?
   plantAgeMonths Int?
   plantedAt      DateTime?

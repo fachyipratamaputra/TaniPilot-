@@ -10,9 +10,21 @@ import type {
 export const CROP_LABELS: Record<CropType, string> = {
   CITRUS: 'Jeruk',
   MANGO: 'Mangga',
+  BANANA: 'Pisang',
+  GUAVA: 'Jambu',
   CRYSTAL_GUAVA: 'Jambu Kristal',
   OTHER: 'Lainnya',
 };
+
+export const GROWTH_STAGE_LABELS = {
+  VEGETATIVE: 'Vegetatif',
+  FLOWERING: 'Berbunga',
+  FRUIT_DEVELOPMENT: 'Perkembangan buah',
+  HARVEST: 'Panen',
+  POST_HARVEST: 'Pascapanen',
+  DORMANT: 'Dormansi',
+  UNKNOWN: 'Belum diketahui',
+} as const;
 
 export const INVENTORY_CATEGORY_LABELS: Record<InventoryCategory, string> = {
   FERTILIZER: 'Pupuk',

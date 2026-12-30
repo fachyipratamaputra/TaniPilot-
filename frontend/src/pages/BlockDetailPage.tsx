@@ -28,8 +28,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
 import { apiClient } from '../services/api';
-import type { Block, CropType } from '../types';
-import { CROP_LABELS } from '../utils/labels';
+import type { Block, BlockActiveStatus, BlockGrowthStage, CropType } from '../types';
+import { CROP_LABELS, GROWTH_STAGE_LABELS } from '../utils/labels';
 
 export const BlockDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -53,6 +53,10 @@ export const BlockDetailPage: React.FC = () => {
   const [plantCount, setPlantCount] = useState('');
   const [plantAgeMonths, setPlantAgeMonths] = useState('');
   const [plantedAt, setPlantedAt] = useState('');
+  const [variety, setVariety] = useState('');
+  const [growthStage, setGrowthStage] = useState<BlockGrowthStage>('UNKNOWN');
+  const [activeStatus, setActiveStatus] = useState<BlockActiveStatus>('ACTIVE');
+  const [soilCondition, setSoilCondition] = useState('');
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [conditionNotes, setConditionNotes] = useState('');
@@ -74,6 +78,10 @@ export const BlockDetailPage: React.FC = () => {
       setPlantCount(data.plantCount !== null ? String(data.plantCount) : '');
       setPlantAgeMonths(data.plantAgeMonths !== null ? String(data.plantAgeMonths) : '');
       setPlantedAt(data.plantedAt ? data.plantedAt.slice(0, 10) : '');
+      setVariety(data.variety ?? '');
+      setGrowthStage(data.growthStage ?? 'UNKNOWN');
+      setActiveStatus(data.activeStatus ?? 'ACTIVE');
+      setSoilCondition(data.soilCondition ?? '');
       setLatitude(data.latitude !== null ? String(data.latitude) : '');
       setLongitude(data.longitude !== null ? String(data.longitude) : '');
       setConditionNotes(data.conditionNotes ?? '');
@@ -133,6 +141,10 @@ export const BlockDetailPage: React.FC = () => {
         plantCount: parsedCount,
         plantAgeMonths: parsedAge,
         plantedAt: plantedAt || undefined,
+        variety: variety.trim() || undefined,
+        growthStage,
+        activeStatus,
+        soilCondition: soilCondition.trim() || undefined,
         latitude: parsedLat,
         longitude: parsedLng,
         conditionNotes: conditionNotes.trim(),
@@ -208,6 +220,10 @@ export const BlockDetailPage: React.FC = () => {
                 </div>
                 <IonBadge color="primary">{CROP_LABELS[block.cropType]}</IonBadge>
               </div>
+              <p className="mt-1 text-xs text-slate-500">
+                {block.commodity?.scientificName ?? 'Nama ilmiah belum dipetakan'}
+                {block.variety ? ` • Varietas ${block.variety}` : ''}
+              </p>
             </IonCardHeader>
             <IonCardContent>
               <form onSubmit={handleSave} className="space-y-4">
@@ -241,8 +257,40 @@ export const BlockDetailPage: React.FC = () => {
                     >
                       <IonSelectOption value="CITRUS">Jeruk</IonSelectOption>
                       <IonSelectOption value="MANGO">Mangga</IonSelectOption>
-                      <IonSelectOption value="CRYSTAL_GUAVA">Jambu Kristal</IonSelectOption>
+                      <IonSelectOption value="BANANA">Pisang</IonSelectOption>
+                      <IonSelectOption value="GUAVA">Jambu</IonSelectOption>
                       <IonSelectOption value="OTHER">Lainnya</IonSelectOption>
+                    </IonSelect>
+                  </IonItem>
+                  <IonItem>
+                    <IonInput
+                      label="Varietas (opsional)"
+                      labelPlacement="stacked"
+                      value={variety}
+                      onIonInput={(e) => setVariety(String(e.detail.value ?? ''))}
+                    />
+                  </IonItem>
+                  <IonItem>
+                    <IonSelect
+                      label="Fase Pertumbuhan"
+                      labelPlacement="stacked"
+                      value={growthStage}
+                      onIonChange={(e) => setGrowthStage(e.detail.value as BlockGrowthStage)}
+                    >
+                      {Object.entries(GROWTH_STAGE_LABELS).map(([stage, label]) => (
+                        <IonSelectOption key={stage} value={stage}>{label}</IonSelectOption>
+                      ))}
+                    </IonSelect>
+                  </IonItem>
+                  <IonItem>
+                    <IonSelect
+                      label="Status Blok"
+                      labelPlacement="stacked"
+                      value={activeStatus}
+                      onIonChange={(e) => setActiveStatus(e.detail.value as BlockActiveStatus)}
+                    >
+                      <IonSelectOption value="ACTIVE">Aktif</IonSelectOption>
+                      <IonSelectOption value="INACTIVE">Tidak aktif</IonSelectOption>
                     </IonSelect>
                   </IonItem>
                   <IonItem>
@@ -290,6 +338,14 @@ export const BlockDetailPage: React.FC = () => {
                       step="0.000001"
                       value={longitude}
                       onIonInput={(e) => setLongitude(String(e.detail.value ?? ''))}
+                    />
+                  </IonItem>
+                  <IonItem>
+                    <IonInput
+                      label="Kondisi Tanah / Drainase (opsional)"
+                      labelPlacement="stacked"
+                      value={soilCondition}
+                      onIonInput={(e) => setSoilCondition(String(e.detail.value ?? ''))}
                     />
                   </IonItem>
                   <IonItem lines="none">

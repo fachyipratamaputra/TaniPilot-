@@ -10,6 +10,8 @@ import type {
   ApprovalStatusResponse,
   BackendHealthResponse,
   Block,
+  BlockActiveStatus,
+  BlockGrowthStage,
   CitrusSimulationPreview,
   ConfirmRealizationPayload,
   ConfirmRealizationResponse,
@@ -149,6 +151,10 @@ export const apiClient = {
       name: string;
       areaHa: number;
       cropType?: CropType;
+      variety?: string;
+      growthStage?: BlockGrowthStage;
+      activeStatus?: BlockActiveStatus;
+      soilCondition?: string;
       plantCount?: number;
       plantAgeMonths?: number;
       plantedAt?: string;
@@ -165,6 +171,10 @@ export const apiClient = {
       name: string;
       areaHa: number;
       cropType: CropType;
+      variety: string;
+      growthStage: BlockGrowthStage;
+      activeStatus: BlockActiveStatus;
+      soilCondition: string;
       plantCount: number;
       plantAgeMonths: number;
       plantedAt: string;

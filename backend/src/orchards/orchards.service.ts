@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Orchard } from '../database/firestore/entities';
 import { compareText, FarmRepository } from '../database/repositories/farm.repository';
+import { getCommodityDefinition } from '../ai/knowledge/plantation-commodities.registry';
 import { normalizeAdm4Code } from '../weather/weather.types';
 import { CreateOrchardDto, UpdateOrchardDto } from './dto/orchard.dto';
 
@@ -40,7 +41,23 @@ export class OrchardsService {
     const blocks = await this.farm.listBlocks(ownerId, orchard.id);
     return {
       ...(await this.withCount(ownerId, orchard)),
-      blocks: blocks.sort((a, b) => compareText(a.name, b.name)),
+      blocks: blocks.sort((a, b) => compareText(a.name, b.name)).map((block) => {
+        const commodity = getCommodityDefinition(block.cropType);
+        return {
+          ...block,
+          commodity: commodity
+            ? {
+                code: commodity.code,
+                name: commodity.labelId,
+                scientificName: commodity.scientificGroup ?? null,
+                knowledgeStatus: commodity.knowledgeStatus,
+                visionStatus: commodity.visionStatus,
+              }
+            : null,
+          growthStage: block.growthStage ?? null,
+          activeStatus: block.activeStatus ?? 'ACTIVE',
+        };
+      }),
     };
   }
 

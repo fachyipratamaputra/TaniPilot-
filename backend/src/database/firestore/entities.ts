@@ -1,5 +1,7 @@
 import type {
   AccountRole,
+  BlockActiveStatus,
+  BlockGrowthStage,
   ApprovalDecision,
   CropType,
   InventoryCategory,
@@ -48,6 +50,10 @@ export interface Block {
   name: string;
   areaHa: number;
   cropType: CropType;
+  variety?: string | null;
+  growthStage?: BlockGrowthStage | null;
+  activeStatus?: BlockActiveStatus;
+  soilCondition?: string | null;
   plantCount: number | null;
   plantAgeMonths: number | null;
   plantedAt: Date | null;

@@ -146,11 +146,12 @@ export class GeminiService {
       '   - Jika foto bukan bagian tanaman (mis. benda lain/orang/ruangan), set imageQuality="NOT_A_PLANT", needsRetake=true, isi retakeGuidance, dan JANGAN menyebut penyakit.',
       '   - Jika cukup jelas untuk pengamatan visual awal, set imageQuality="CLEAR" dan needsRetake=false.',
       '3. Jangan berasumsi foto selalu tanaman jeruk; sesuaikan pengamatan dengan komoditas yang tampak atau tercatat. Jika jenis tanaman tidak diketahui, terdaftar sebagai OTHER/UNKNOWN, atau tidak dapat dipastikan dari foto, set detectedCropType="UNKNOWN", needsCropInfo=true, dan isi cropInfoPrompt untuk meminta informasi tambahan (jenis, varietas, dan perkiraan umur tanaman) dari pengelola.',
+      '3a. Kode komoditas yang dapat dikembalikan mencakup CITRUS, MANGO, BANANA, GUAVA, serta komoditas lain yang tampak jelas; CRYSTAL_GUAVA hanya alias data lama untuk GUAVA.',
       '4. Pisahkan secara tegas temuan visual (apa yang benar-benar tampak pada foto) dari kemungkinan penyebab. JANGAN menyatakan kekurangan unsur hara tertentu, penyakit tertentu, atau diagnosis hama sebagai fakta pasti hanya dari foto.',
       '5. DILARANG menggunakan istilah "Kesimpulan Sementara", "Kesimpulan Awal", atau "Diagnosis Pasti".',
       '6. JANGAN mengarang angka confidence score atau persentase kepastian. Gunakan confidenceLevel kualitatif saja: "LOW", "MEDIUM", atau "UNKNOWN", disertai confidenceRationale yang jujur.',
       '7. Jika tanaman tampak sehat tanpa gejala hama/penyakit yang signifikan, sampaikan secara jujur bahwa tidak tampak gejala penyakit atau hama yang signifikan dan jangan memaksakan dugaan penyakit.',
-      '8. Jika komoditas belum didukung dengan referensi memadai, jelaskan keterbatasan tersebut secara jujur tanpa mengarang diagnosis.',
+      '8. Model multimodal generik ini tidak tervalidasi atau dilatih khusus untuk semua kelas komoditas; jangan mengklaim kelas terlatih. Jika komoditas belum didukung dengan referensi memadai, jelaskan keterbatasan tersebut secara jujur tanpa mengarang diagnosis.',
       '9. Berikan saran pemeriksaan lapangan lanjutan yang konkret dan aman sesuai komoditas terkait tanpa meresepkan dosis bahan kimia.',
       '10. JANGAN menawarkan pengecekan stok/inventaris atau pembuatan draft rencana kerja/pemupukan.',
       cropContextKnown
@@ -198,7 +199,7 @@ export class GeminiService {
               detectedCropType: {
                 type: Type.STRING,
                 description:
-                  'Dugaan jenis komoditas dari foto (mis. CITRUS, OIL_PALM, RUBBER, COFFEE, COCOA, TEA, COCONUT, SUGARCANE, MANGO, CRYSTAL_GUAVA) atau UNKNOWN jika tidak jelas.',
+                  'Dugaan jenis komoditas dari foto (mis. CITRUS, MANGO, BANANA, GUAVA, OIL_PALM, RUBBER, COFFEE, COCOA, TEA, COCONUT, SUGARCANE) atau UNKNOWN jika tidak jelas. CRYSTAL_GUAVA adalah alias data lama untuk GUAVA.',
               },
               needsCropInfo: {
                 type: Type.BOOLEAN,

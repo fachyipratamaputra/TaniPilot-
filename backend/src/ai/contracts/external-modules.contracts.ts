@@ -68,7 +68,7 @@ export interface RetrieveAgriculturalKnowledgeInput {
   ownerId: string;
   /** Pertanyaan atau kata kunci gejala/hama/penyakit/perawatan */
   query: string;
-  /** Filter komoditas (misal: CITRUS, MANGO, CRYSTAL_GUAVA) */
+  /** Filter komoditas (CITRUS, MANGO, BANANA, GUAVA; CRYSTAL_GUAVA tetap diterima sebagai alias lama). */
   cropType?: string;
   /** Jumlah maksimal dokumen referensi (1-10) */
   topK?: number;
@@ -208,7 +208,7 @@ export interface GetWeatherDataInput {
 
 export interface GetDoseRulesInput {
   ownerId: string;
-  targetCrop?: 'CITRUS' | 'MANGO' | 'CRYSTAL_GUAVA' | 'OTHER';
+  targetCrop?: 'CITRUS' | 'MANGO' | 'BANANA' | 'GUAVA' | 'CRYSTAL_GUAVA' | 'OTHER';
   search?: string;
 }
 

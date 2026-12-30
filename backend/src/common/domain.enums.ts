@@ -9,10 +9,30 @@ export type AccountRole = (typeof AccountRole)[keyof typeof AccountRole];
 export const CropType = {
   CITRUS: 'CITRUS',
   MANGO: 'MANGO',
+  BANANA: 'BANANA',
+  GUAVA: 'GUAVA',
+  /** Legacy Firestore/PostgreSQL value; new records should use GUAVA. */
   CRYSTAL_GUAVA: 'CRYSTAL_GUAVA',
   OTHER: 'OTHER',
 } as const;
 export type CropType = (typeof CropType)[keyof typeof CropType];
+
+export const BlockGrowthStage = {
+  VEGETATIVE: 'VEGETATIVE',
+  FLOWERING: 'FLOWERING',
+  FRUIT_DEVELOPMENT: 'FRUIT_DEVELOPMENT',
+  HARVEST: 'HARVEST',
+  POST_HARVEST: 'POST_HARVEST',
+  DORMANT: 'DORMANT',
+  UNKNOWN: 'UNKNOWN',
+} as const;
+export type BlockGrowthStage = (typeof BlockGrowthStage)[keyof typeof BlockGrowthStage];
+
+export const BlockActiveStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+export type BlockActiveStatus = (typeof BlockActiveStatus)[keyof typeof BlockActiveStatus];
 
 export const InventoryCategory = {
   FERTILIZER: 'FERTILIZER',

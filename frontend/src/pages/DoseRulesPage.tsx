@@ -347,7 +347,8 @@ export const DoseRulesPage: React.FC = () => {
                 >
                   <IonSelectOption value="CITRUS">Jeruk</IonSelectOption>
                   <IonSelectOption value="MANGO">Mangga</IonSelectOption>
-                  <IonSelectOption value="CRYSTAL_GUAVA">Jambu Kristal</IonSelectOption>
+                  <IonSelectOption value="BANANA">Pisang</IonSelectOption>
+                  <IonSelectOption value="GUAVA">Jambu</IonSelectOption>
                   <IonSelectOption value="OTHER">Lainnya</IonSelectOption>
                 </IonSelect>
               </IonItem>

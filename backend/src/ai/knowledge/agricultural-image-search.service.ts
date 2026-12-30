@@ -132,7 +132,7 @@ const INDONESIAN_TO_SCIENTIFIC_TERMS: readonly ScientificTermRule[] = [
     english: 'Bactrocera dorsalis',
     kind: 'PEST_OR_DISEASE',
     taxon: 'Bactrocera dorsalis',
-    hostCrops: ['CITRUS', 'MANGO', 'CRYSTAL_GUAVA'],
+    hostCrops: ['CITRUS', 'MANGO', 'GUAVA'],
     matchTokens: ['bactrocera', 'fruit fly', 'lalat buah'],
   },
   {

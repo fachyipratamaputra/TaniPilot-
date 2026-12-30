@@ -15,6 +15,7 @@ import type { WorkSchedule } from '../database/firestore/entities';
 import { parseWeatherProviderMode } from '../weather/weather.types';
 import { WeatherService } from '../weather/weather.service';
 import { ApprovalWorkflowRepository } from '../approvals/approval-workflow.repository';
+import { getCommodityDefinition } from './knowledge/plantation-commodities.registry';
 
 export const ALLOWED_AI_TOOLS = [
   'get_orchard_data',
@@ -118,7 +119,7 @@ export class FunctionCallingService {
       {
         name: 'get_block_details',
         description:
-          'Mengambil detail blok tanaman (luas, jenis tanaman, populasi pohon, usia tanaman, catatan kondisi).',
+          'Mengambil detail blok tanaman lintas komoditas (kode/nama komoditas, varietas, fase, status, kondisi tanah, luas, umur, populasi, lokasi, dan catatan).',
         parameters: {
           type: Type.OBJECT,
           properties: {
@@ -208,7 +209,7 @@ export class FunctionCallingService {
           properties: {
             targetCrop: {
               type: Type.STRING,
-              description: 'Opsional jenis tanaman: CITRUS, MANGO, CRYSTAL_GUAVA, atau OTHER.',
+              description: 'Opsional jenis tanaman: CITRUS, MANGO, BANANA, GUAVA, CRYSTAL_GUAVA (legacy), atau OTHER.',
             },
             search: {
               type: Type.STRING,
@@ -411,7 +412,17 @@ export class FunctionCallingService {
         forbidden: 'Anda tidak memiliki akses ke kebun ini.',
       });
       const blocks = await this.farm.listBlocks(ownerId, orchard.id);
-      return { orchard: { ...orchard, blocks: blocks.sort((a, b) => compareText(a.name, b.name)) } };
+      return {
+        orchard: {
+          ...orchard,
+          blocks: blocks.sort((a, b) => compareText(a.name, b.name)).map((block) => ({
+            ...block,
+            commodity: this.commoditySummary(block.cropType),
+            growthStage: block.growthStage ?? null,
+            activeStatus: block.activeStatus ?? 'ACTIVE',
+          })),
+        },
+      };
     }
 
     const [ownedOrchards, allBlocks] = await Promise.all([
@@ -427,6 +438,11 @@ export class FunctionCallingService {
           name: b.name,
           areaHa: b.areaHa,
           cropType: b.cropType,
+          commodity: this.commoditySummary(b.cropType),
+          variety: b.variety ?? null,
+          growthStage: b.growthStage ?? null,
+          activeStatus: b.activeStatus ?? 'ACTIVE',
+          soilCondition: b.soilCondition ?? null,
           plantCount: b.plantCount,
           plantAgeMonths: b.plantAgeMonths,
         })),
@@ -447,6 +463,9 @@ export class FunctionCallingService {
       return {
         block: {
           ...block,
+          commodity: this.commoditySummary(block.cropType),
+          growthStage: block.growthStage ?? null,
+          activeStatus: block.activeStatus ?? 'ACTIVE',
           orchard: {
             id,
             name,
@@ -475,6 +494,9 @@ export class FunctionCallingService {
         const o = orchards.get(block.orchardId);
         return {
           ...block,
+          commodity: this.commoditySummary(block.cropType),
+          growthStage: block.growthStage ?? null,
+          activeStatus: block.activeStatus ?? 'ACTIVE',
           orchard: o
             ? {
                 id: o.id,
@@ -488,6 +510,17 @@ export class FunctionCallingService {
         };
       });
     return { count: blocks.length, blocks };
+  }
+
+  private commoditySummary(cropType: string) {
+    const commodity = getCommodityDefinition(cropType);
+    return {
+      code: commodity?.code ?? cropType,
+      name: commodity?.labelId ?? cropType,
+      scientificName: commodity?.scientificGroup ?? null,
+      knowledgeStatus: commodity?.knowledgeStatus ?? 'PLANNED_EXPANSION',
+      visionStatus: commodity?.visionStatus ?? 'NOT_SUPPORTED',
+    };
   }
 
   private async handleGetRecentDetections(ownerId: string, args: Record<string, unknown>) {

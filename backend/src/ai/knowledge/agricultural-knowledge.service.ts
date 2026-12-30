@@ -182,7 +182,7 @@ function toKnowledgeChunkFromAryaHit(
  * Facade Knowledge Base Pertanian untuk kontrak AGRICULTURAL_KNOWLEDGE_PORT.
  *
  * Menggabungkan secara konsisten (tanpa duplikasi & tanpa menghapus data):
- * 1. Korpus agronomi resmi terkurasi lokal (8 dokumen, termasuk panduan keselamatan FAO lintas komoditas).
+ * 1. Korpus agronomi resmi terkurasi lokal (citrus, panduan buah umum, dan panduan budidaya terpisah per komoditas).
  * 2. KnowledgeBaseService milik Arya (32 entri citrus-knowledge.json dengan provenance lengkap).
  *
  * Mengembalikan daftar kosong bila tidak ada dokumen relevan atau bila komoditas belum

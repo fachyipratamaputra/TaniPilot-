@@ -1,12 +1,12 @@
 # Analisis Foto Tanaman & Agricultural Knowledge Base (RAG)
 
-Dokumentasi modul milik **Arya** (`feature/plant-ai-rag`) pada proyek **TaniPilot**.
-Fokus tahap ini adalah tanaman **jeruk (`CITRUS`)**, dengan struktur metadata yang siap diperluas ke `MANGO` dan `CRYSTAL_GUAVA`.
+Dokumentasi modul analisis foto dan Agricultural Knowledge Base pada proyek **TaniPilot**.
+`CITRUS` tetap memiliki korpus RAG khusus yang lebih luas. `MANGO`, `BANANA`, dan `GUAVA`
+memiliki panduan budidaya umum terpisah; `CRYSTAL_GUAVA` dipertahankan sebagai kode data lama
+yang dinormalisasi menjadi `GUAVA`.
 
-Modul ini **tidak** mengubah:
-- `backend/src/database/` (kontrak Firestore milik Bella)
-- `backend/src/weather/` dan `backend/src/approvals/` (milik Yosef)
-- `backend/src/ai/agent-orchestrator.service.ts`, `function-calling.service.ts`, dan `gemini-chat.service.ts` (milik Putra)
+Model Vision yang dipakai tetap Gemini multimodal generik, bukan classifier komoditas yang telah
+divalidasi dengan dataset khusus. Status Vision dipisahkan dari status ketersediaan Knowledge Base.
 
 ---
 
@@ -102,7 +102,9 @@ Implementasi: [`backend/src/knowledge-base/knowledge-base.service.ts`](../backen
    - `summary`: bobot `1.5`
    - Bonus `+5` bila frasa kata kunci multi-kata cocok persis (mis. `"embun jelaga"`, `"kutu loncat"`, `"daun menggulung"`), `+6` bila nama masalah cocok persis, serta bonus tambahan bila nama penyakit/hama/ilmiah yang spesifik muncul langsung di `input.issue` (`+22` frasa multi-kata, `+18` nama masalah, `+22` token spesifik yang bukan kata umum seperti `bercak`/`cokelat`/`kulit` lewat filter `GENERIC_ISSUE_TOKENS`).
 4. **Ambang relevansi minimum (`1.5`):** query yang tidak relevan tidak dipaksa mengembalikan hasil; sistem mengembalikan `found: false`, `results: []`, dan `limitationMessage` agar AI tidak mengarang referensi, kutipan, atau dosis.
-5. **Tidak memakai fine-tuning / vector DB eksternal / koneksi Firebase baru:** seluruh pencarian berjalan lokal, deterministik, dan dapat diuji tanpa kredensial tambahan.
+5. **Tidak memakai fine-tuning / vector DB eksternal / koneksi Firebase baru:** pencarian korpus pertanian berjalan lokal dan deterministik.
+6. Korpus ini memuat panduan satu komoditas per dokumen; retrieval dengan filter komoditas tidak boleh mengembalikan dokumen spesifik tanaman lain.
+7. Dataset `citrus-knowledge.json` tetap hanya mendukung `CITRUS`; panduan generik mangga, pisang, dan jambu disimpan pada korpus facade yang berbeda.
 
 ---
 
@@ -170,8 +172,9 @@ const result = await this.imageAnalysis.analyze_plant_image(ownerId, {
 
 ## 4. Batasan yang Masih Ada
 
-1. Cakupan KB lokal saat ini **baru `CITRUS`** (44 entri). `MANGO` dan `CRYSTAL_GUAVA` belum diisi sampai sumber resminya dibuka dan diverifikasi.
+1. Dataset RAG rinci `citrus-knowledge.json` tetap mencakup `CITRUS` (44 entri). Korpus facade menambahkan panduan budidaya umum terpisah untuk `MANGO`, `BANANA`, dan `GUAVA` dari TNAU: [Mangga](https://agritech.tnau.ac.in/horticulture/horti_fruits_mango.html), [Pisang](https://agritech.tnau.ac.in/horticulture/horti_fruits_banana.html), dan [Jambu biji](https://agritech.tnau.ac.in/horticulture/horti_fruits_guava.html) (diakses 2026-12-30). Sumber tersebut berasal dari Tamil Nadu; isinya bukan rekomendasi dosis atau kalender yang otomatis berlaku di Indonesia.
 2. Konteks UC IPM berasal dari California (AS), sehingga regulasi karantina, jadwal musim hujan, dan nama spesies lokal di Indonesia perlu disesuaikan oleh pengelola/ahli lapangan.
 3. Tidak ada resep dosis bahan kimia di KB maupun output analisis foto — dosis resmi tetap harus berasal dari `dose_rules` berstatus `VERIFIED` milik pengelola.
 4. Retrieval bersifat leksikal (bukan *semantic embedding*), sehingga sinonim di luar daftar `keywords` bisa menghasilkan `found: false` (aman terhadap halusinasi, namun recall bisa ditingkatkan nanti).
-5. Integrasi ke dalam `FunctionCallingService` / `AgentOrchestratorService` (Putra) belum diubah agar tetap menghormati pembagian tugas — Putra cukup mendaftarkan tool yang memanggil `imageAnalysis.analyze_plant_image(...)` dan `knowledgeBase.retrieve_agricultural_knowledge(...)`.
+5. Model Vision belum memiliki dataset/validasi kelas khusus untuk empat komoditas. Gemini dapat memberi pengamatan multimodal awal, tetapi hasilnya bukan diagnosis dan komoditas yang tidak jelas harus diklarifikasi.
+6. Informasi `growthStage`, varietas, kondisi tanah, dan status blok bersifat opsional agar dokumen Firestore lama tetap dapat dibaca; AI harus menyatakan data yang belum tersedia, bukan menebaknya.

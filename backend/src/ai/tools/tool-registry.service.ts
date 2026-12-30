@@ -837,7 +837,7 @@ export class ToolRegistryService {
           properties: {
             targetCrop: {
               type: Type.STRING,
-              description: 'Opsional jenis tanaman: CITRUS, MANGO, CRYSTAL_GUAVA, atau OTHER.',
+              description: 'Opsional jenis tanaman: CITRUS, MANGO, BANANA, GUAVA, CRYSTAL_GUAVA (legacy), atau OTHER.',
             },
             search: {
               type: Type.STRING,
@@ -850,6 +850,8 @@ export class ToolRegistryService {
         targetCrop: validateEnumField(args, 'targetCrop', [
           'CITRUS',
           'MANGO',
+          'BANANA',
+          'GUAVA',
           'CRYSTAL_GUAVA',
           'OTHER',
         ]),
@@ -1411,7 +1413,17 @@ export class ToolRegistryService {
     });
 
     // 13-20. Master Data CREATE/UPDATE & Confirmed Stock Adjustment (official services/repositories)
-    const cropTypes = ['CITRUS', 'MANGO', 'CRYSTAL_GUAVA', 'OTHER'] as const;
+    const cropTypes = ['CITRUS', 'MANGO', 'BANANA', 'GUAVA', 'CRYSTAL_GUAVA', 'OTHER'] as const;
+    const blockGrowthStages = [
+      'VEGETATIVE',
+      'FLOWERING',
+      'FRUIT_DEVELOPMENT',
+      'HARVEST',
+      'POST_HARVEST',
+      'DORMANT',
+      'UNKNOWN',
+    ] as const;
+    const blockActiveStatuses = ['ACTIVE', 'INACTIVE'] as const;
     const invCategories = ['FERTILIZER', 'PESTICIDE', 'PLANT_CARE'] as const;
 
     this.registerTool({
@@ -1434,7 +1446,7 @@ export class ToolRegistryService {
             },
             primaryCrop: {
               type: Type.STRING,
-              description: 'Komoditas utama: CITRUS, MANGO, CRYSTAL_GUAVA, atau OTHER (default CITRUS).',
+              description: 'Komoditas utama: CITRUS, MANGO, BANANA, GUAVA, CRYSTAL_GUAVA (legacy), atau OTHER (default CITRUS).',
             },
             totalAreaHa: { type: Type.NUMBER, description: 'Opsional luas total kebun (hektare, > 0).' },
             latitude: { type: Type.NUMBER, description: 'Opsional latitude (-90..90).' },
@@ -1480,7 +1492,7 @@ export class ToolRegistryService {
             location: { type: Type.STRING, description: 'Opsional lokasi baru kebun.' },
             primaryCrop: {
               type: Type.STRING,
-              description: 'Opsional komoditas utama: CITRUS, MANGO, CRYSTAL_GUAVA, OTHER.',
+              description: 'Opsional komoditas utama: CITRUS, MANGO, BANANA, GUAVA, CRYSTAL_GUAVA (legacy), OTHER.',
             },
             totalAreaHa: { type: Type.NUMBER, description: 'Opsional luas total kebun (ha, > 0).' },
             latitude: { type: Type.NUMBER, description: 'Opsional latitude (-90..90).' },
@@ -1524,8 +1536,12 @@ export class ToolRegistryService {
             areaHa: { type: Type.NUMBER, description: 'Luas blok dalam hektare (> 0).' },
             cropType: {
               type: Type.STRING,
-              description: 'Jenis tanaman: CITRUS, MANGO, CRYSTAL_GUAVA, atau OTHER.',
+              description: 'Jenis tanaman: CITRUS, MANGO, BANANA, GUAVA, CRYSTAL_GUAVA (legacy), atau OTHER.',
             },
+            variety: { type: Type.STRING, description: 'Opsional varietas tanaman.' },
+            growthStage: { type: Type.STRING, description: 'VEGETATIVE, FLOWERING, FRUIT_DEVELOPMENT, HARVEST, POST_HARVEST, DORMANT, atau UNKNOWN.' },
+            activeStatus: { type: Type.STRING, description: 'Status blok ACTIVE atau INACTIVE.' },
+            soilCondition: { type: Type.STRING, description: 'Opsional kondisi tanah dan drainase.' },
             plantCount: { type: Type.INTEGER, description: 'Opsional jumlah pohon (>= 0).' },
             plantAgeMonths: { type: Type.INTEGER, description: 'Opsional usia tanaman dalam bulan (>= 0).' },
             plantedAt: { type: Type.STRING, description: 'Opsional tanggal tanam (YYYY-MM-DD / ISO).' },
@@ -1546,6 +1562,10 @@ export class ToolRegistryService {
           name: validateStringField(args, 'name', { required: true, minLength: 1, maxLength: 150 }),
           areaHa: validateNumberField(args, 'areaHa', { required: true, positive: true }),
           cropType: validateEnumField(args, 'cropType', cropTypes),
+          variety: validateStringField(args, 'variety', { maxLength: 100 }),
+          growthStage: validateEnumField(args, 'growthStage', blockGrowthStages),
+          activeStatus: validateEnumField(args, 'activeStatus', blockActiveStatuses),
+          soilCondition: validateStringField(args, 'soilCondition', { maxLength: 300 }),
           plantCount: validateIntegerRange(args, 'plantCount', 0, 1_000_000),
           plantAgeMonths: validateIntegerRange(args, 'plantAgeMonths', 0, 1200),
           plantedAt,
@@ -1578,6 +1598,10 @@ export class ToolRegistryService {
             name: { type: Type.STRING, description: 'Opsional nama baru blok.' },
             areaHa: { type: Type.NUMBER, description: 'Opsional luas baru blok dalam hektare (> 0).' },
             cropType: { type: Type.STRING, description: 'Opsional jenis tanaman.' },
+            variety: { type: Type.STRING, description: 'Opsional varietas tanaman.' },
+            growthStage: { type: Type.STRING, description: 'VEGETATIVE, FLOWERING, FRUIT_DEVELOPMENT, HARVEST, POST_HARVEST, DORMANT, atau UNKNOWN.' },
+            activeStatus: { type: Type.STRING, description: 'Status blok ACTIVE atau INACTIVE.' },
+            soilCondition: { type: Type.STRING, description: 'Opsional kondisi tanah dan drainase.' },
             plantCount: { type: Type.INTEGER, description: 'Opsional jumlah pohon (>= 0).' },
             plantAgeMonths: { type: Type.INTEGER, description: 'Opsional usia tanaman dalam bulan (>= 0).' },
             plantedAt: { type: Type.STRING, description: 'Opsional tanggal tanam valid.' },
@@ -1599,6 +1623,10 @@ export class ToolRegistryService {
           name: validateStringField(args, 'name', { minLength: 1, maxLength: 150 }),
           areaHa: validateNumberField(args, 'areaHa', { positive: true }),
           cropType: validateEnumField(args, 'cropType', cropTypes),
+          variety: validateStringField(args, 'variety', { maxLength: 100 }),
+          growthStage: validateEnumField(args, 'growthStage', blockGrowthStages),
+          activeStatus: validateEnumField(args, 'activeStatus', blockActiveStatuses),
+          soilCondition: validateStringField(args, 'soilCondition', { maxLength: 300 }),
           plantCount: validateIntegerRange(args, 'plantCount', 0, 1_000_000),
           plantAgeMonths: validateIntegerRange(args, 'plantAgeMonths', 0, 1200),
           plantedAt,
@@ -1778,7 +1806,7 @@ export class ToolRegistryService {
         parameters: {
           type: Type.OBJECT,
           properties: {
-            targetCrop: { type: Type.STRING, description: 'CITRUS, MANGO, CRYSTAL_GUAVA, atau OTHER.' },
+            targetCrop: { type: Type.STRING, description: 'CITRUS, MANGO, BANANA, GUAVA, CRYSTAL_GUAVA (legacy), atau OTHER.' },
             targetPestOrDisease: { type: Type.STRING, description: 'Sasaran hama/penyakit/kebutuhan hara.' },
             productName: { type: Type.STRING, description: 'Nama produk.' },
             activeIngredient: { type: Type.STRING, description: 'Opsional bahan aktif.' },
