@@ -20,6 +20,7 @@ function mapSessionToUser(session: Session | null): ManagerUser | null {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
+  const [isDemo, setIsDemo] = useState(false);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [initError, setInitError] = useState<string | null>(null);
   const [initAttempt, setInitAttempt] = useState(0);
@@ -75,19 +76,86 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    if (!session?.access_token) {
+    const token = session?.access_token;
+    if (!token) {
+      setIsDemo(false);
       return;
     }
-    apiClient.getAuthSession(session.access_token).catch(() => undefined);
-  }, [session?.access_token]);
+    let active = true;
+    apiClient
+      .getAuthSession(token)
+      .then((res) => {
+        if (!active) return;
+        setIsDemo(Boolean(res.isDemo));
+      })
+      .catch(() => {
+        // Jangan mengubah state isDemo ke true jika verifikasi backend gagal.
+      });
+    return () => {
+      active = false;
+    };
+  }, [session?.access_token, session?.user?.id]);
+
+  // Pastikan flag isDemo langsung direset saat identitas pengguna berganti atau keluar.
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setIsDemo(false);
+    }
+  }, [session?.user?.id]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!supabaseClient) {
       return { error: 'Supabase belum dikonfigurasi pada environment frontend.' };
     }
     const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (!error) {
+      setIsDemo(false);
+    }
     return { error: error ? error.message : null };
   }, []);
+
+  const signInDemo = useCallback(async () => {
+    if (!supabaseClient) {
+      return { error: 'Supabase belum dikonfigurasi pada environment frontend.' };
+    }
+    try {
+      const demo = await apiClient.startDemoSession();
+      const { error } = await supabaseClient.auth.setSession({
+        access_token: demo.session.access_token,
+        refresh_token: demo.session.refresh_token,
+      });
+      if (error) {
+        return { error: error.message };
+      }
+      setIsDemo(true);
+      return { error: null };
+    } catch (err) {
+      return {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Mode demo belum dapat digunakan saat ini. Silakan coba lagi.',
+      };
+    }
+  }, []);
+
+  const resetDemoData = useCallback(async () => {
+    const token = session?.access_token;
+    if (!token || !isDemo) {
+      return { error: 'Reset data demo hanya tersedia pada sesi Mode Demo.' };
+    }
+    try {
+      await apiClient.resetDemoData(token);
+      return { error: null };
+    } catch (err) {
+      return {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Gagal memulai ulang data demo. Silakan coba lagi.',
+      };
+    }
+  }, [isDemo, session?.access_token]);
 
   const signUp = useCallback(async (fullName: string, email: string, password: string) => {
     if (!supabaseClient) {
@@ -129,6 +197,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signOut = useCallback(async () => {
+    setIsDemo(false);
     if (!supabaseClient) return;
     await supabaseClient.auth.signOut();
   }, []);
@@ -141,13 +210,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       loading,
       initError,
       retryInit,
+      isDemo,
       supabaseConfigured: isSupabaseConfigured,
       signIn,
+      signInDemo,
+      resetDemoData,
       signUp,
       resetPassword,
       signOut,
     }),
-    [initError, loading, resetPassword, retryInit, session, signIn, signOut, signUp],
+    [
+      initError,
+      isDemo,
+      loading,
+      resetDemoData,
+      resetPassword,
+      retryInit,
+      session,
+      signIn,
+      signInDemo,
+      signOut,
+      signUp,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

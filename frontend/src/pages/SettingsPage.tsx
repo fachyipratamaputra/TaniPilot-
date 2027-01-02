@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AppIcon } from '../components/common/AppIcon';
 import { IonBadge, IonButton, IonSpinner } from '@ionic/react';
 
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AgrowanaLogo } from '../components/common/AgrowanaLogo';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
@@ -97,6 +97,26 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
         </section>
+
+        <Link
+          to="/settings/about"
+          className="tp-surface-card flex items-center justify-between gap-3 p-5 transition hover:border-[#B8CBB0]"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EAF4E4] text-[#245B35]">
+              <AppIcon name="information-circle-outline" className="text-xl" />
+            </span>
+            <span>
+              <span className="block text-sm font-extrabold text-[#1F2D24]">
+                Tentang Agrowana
+              </span>
+              <span className="mt-1 block text-xs text-[#7C887D]">
+                Informasi aplikasi dan tim pengembang
+              </span>
+            </span>
+          </div>
+          <AppIcon name="arrow-forward-outline" className="text-lg text-[#245B35]" />
+        </Link>
       </div>
     </MainLayout>
   );

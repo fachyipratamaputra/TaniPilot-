@@ -38,7 +38,7 @@ const ORCHARD_MANAGER_BOTTOM_NAV: BottomNavItem[] = [
     path: '/ai-assistant',
     icon: 'sparkles',
     activeIcon: 'sparkles',
-    matchPrefixes: ['/ai-assistant', '/ai', '/detections'],
+    matchPrefixes: ['/ai-assistant', '/ai', '/detections', '/recommendations'],
     featured: true,
   },
   {

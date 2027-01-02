@@ -15,9 +15,11 @@ import type {
   CitrusSimulationPreview,
   ConfirmRealizationPayload,
   ConfirmRealizationResponse,
+  CursorPage,
   CreateApprovalPayload,
   CropType,
   DashboardOverviewResponse,
+  DemoSessionResponse,
   DoseRule,
   InventoryCategory,
   InventoryItem,
@@ -28,11 +30,14 @@ import type {
   UserProfile,
   VerificationStatus,
   ReverseGeocodeResult,
+  RecommendationSession,
+  ReportRealizationItem,
   WeatherForecast,
   WorkRealizationRecord,
   WorkSchedule,
   WorkScheduleStatus,
 } from '../types';
+import type { AuditLog } from './operationsApi';
 
 import { API_BASE_URL, fetchApi, parseJsonSafely } from './apiBase';
 
@@ -82,9 +87,18 @@ export const apiClient = {
   baseUrl: API_BASE_URL,
   getHealth: () => requestJson<BackendHealthResponse>('/health'),
   getAuthSession: (accessToken: string) =>
-    requestJson<{ authenticated: boolean; role: string; profile: UserProfile | null }>(
-      '/auth/session',
-      { accessToken },
+    requestJson<{
+      authenticated: boolean;
+      role: string;
+      isDemo?: boolean;
+      profile: UserProfile | null;
+    }>('/auth/session', { accessToken }),
+  startDemoSession: () =>
+    requestJson<DemoSessionResponse>('/auth/demo', { method: 'POST' }),
+  resetDemoData: (accessToken: string) =>
+    requestJson<{ reset: boolean; isDemo: boolean; deletedDocuments: number }>(
+      '/auth/demo/reset',
+      { method: 'POST', accessToken },
     ),
   getCitrusSimulation: () => requestJson<CitrusSimulationPreview>('/demo/citrus-simulation'),
   getDashboardOverview: (accessToken: string) =>
@@ -229,6 +243,34 @@ export const apiClient = {
       itemId ? `/inventory/movements?itemId=${encodeURIComponent(itemId)}` : '/inventory/movements',
       { accessToken },
     ),
+  getReportSchedulesPage: (
+    accessToken: string,
+    params: { fromDate?: string; toDate?: string; cursor?: string },
+  ) => requestJson<CursorPage<WorkSchedule>>(
+    `/work-schedules/report-page?${reportPageQuery(params)}`,
+    { accessToken },
+  ),
+  getReportRealizationsPage: (
+    accessToken: string,
+    params: { fromDate?: string; toDate?: string; cursor?: string },
+  ) => requestJson<CursorPage<ReportRealizationItem>>(
+    `/realizations/report-page?${reportPageQuery(params)}`,
+    { accessToken },
+  ),
+  getReportStockMovementsPage: (
+    accessToken: string,
+    params: { fromDate?: string; toDate?: string; cursor?: string },
+  ) => requestJson<CursorPage<StockMovement>>(
+    `/inventory/movements/report-page?${reportPageQuery(params)}`,
+    { accessToken },
+  ),
+  getReportAuditLogsPage: (
+    accessToken: string,
+    params: { fromDate?: string; toDate?: string; cursor?: string },
+  ) => requestJson<CursorPage<AuditLog>>(
+    `/reports/audit-logs/page?${reportPageQuery(params)}`,
+    { accessToken },
+  ),
   recordStockMovement: (
     accessToken: string,
     payload: {
@@ -341,6 +383,27 @@ export const apiClient = {
     requestJson<AiRuntimeStatus>('/ai/status', { accessToken }),
   getAiConversations: (accessToken: string) =>
     requestJson<AiConversationSummary[]>('/ai/conversations', { accessToken }),
+  getRecommendations: (accessToken: string, orchardId?: string) => {
+    const query = orchardId ? `?orchardId=${encodeURIComponent(orchardId)}` : '';
+    return requestJson<RecommendationSession[]>(`/recommendations${query}`, { accessToken });
+  },
+  getRecommendation: (accessToken: string, id: string) =>
+    requestJson<RecommendationSession>(`/recommendations/${encodeURIComponent(id)}`, {
+      accessToken,
+    }),
+  submitRecommendationFeedback: (
+    accessToken: string,
+    id: string,
+    payload: { feedbackId: string; type: 'CONFIRM' | 'CORRECTION'; note?: string },
+  ) =>
+    requestJson<{ session: RecommendationSession; replayed: boolean }>(
+      `/recommendations/${encodeURIComponent(id)}/feedback`,
+      {
+        method: 'POST',
+        accessToken,
+        body: payload,
+      },
+    ),
   createAiConversation: (accessToken: string, title?: string) =>
     requestJson<AiConversationSummary>('/ai/conversations', {
       method: 'POST',
@@ -476,3 +539,12 @@ export const apiClient = {
       accessToken,
     }),
 };
+
+function reportPageQuery(params: { fromDate?: string; toDate?: string; cursor?: string }) {
+  const query = new URLSearchParams();
+  if (params.fromDate) query.set('fromDate', params.fromDate);
+  if (params.toDate) query.set('toDate', params.toDate);
+  if (params.cursor) query.set('cursor', params.cursor);
+  query.set('limit', '100');
+  return query.toString();
+}

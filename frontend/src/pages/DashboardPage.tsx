@@ -56,7 +56,7 @@ const MOBILE_SHORTCUTS = [
 ];
 
 export const DashboardPage: React.FC = () => {
-  const { accessToken, user } = useAuth();
+  const { accessToken, user, isDemo } = useAuth();
   const { weather, userLocation, locationStatus, locationError, requestUserLocation } = useAiChat();
   const navigate = useNavigate();
 
@@ -219,6 +219,27 @@ export const DashboardPage: React.FC = () => {
           <div className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-[#8BCB65]/15" />
           <div className="pointer-events-none absolute -bottom-16 right-16 h-36 w-36 rounded-full bg-white/8" />
         </section>
+
+        {isDemo && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950"
+          >
+            <div className="flex items-start gap-2">
+              <AppIcon name="sparkles-outline" className="mt-0.5 shrink-0 text-base text-amber-700" />
+              <p className="leading-relaxed">
+                <strong>MODE DEMO · DATA DEMO:</strong> Seluruh kebun, stok, jadwal, dan rekomendasi di bawah ini adalah data contoh terpisah dari akun asli. Akun Demo dapat dipakai bersama; perubahan sementara dapat terlihat oleh sesi Demo aktif lainnya.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/profile')}
+              className="shrink-0 cursor-pointer rounded-xl border border-amber-400 bg-white px-3 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+            >
+              Kelola Demo
+            </button>
+          </div>
+        )}
 
         {/* Peringatan Ramah Jika Data Belum Dapat Dimuat */}
         {loadWarning && (

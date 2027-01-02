@@ -1,4 +1,5 @@
-import React, { useContext, useRef } from 'react';
+import React, { useContext, useRef } from 'react';
+
 import { AppIcon } from '../components/common/AppIcon';
 import { menuController } from '@ionic/core/components';
 import { IonBadge, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonItem, IonLabel, IonList, IonListHeader, IonMenu, IonPage, IonSplitPane, IonTitle, IonToolbar } from '@ionic/react';
@@ -30,6 +31,7 @@ const PRIMARY_NAV: NavItem[] = [
   { label: 'Persetujuan', path: '/approvals', icon: 'checkmark-done-circle-outline' },
   { label: 'Realisasi', path: '/realizations', icon: 'clipboard-outline' },
   { label: 'Laporan', path: '/reports', icon: 'analytics-outline' },
+  { label: 'Rekomendasi AI', path: '/recommendations', icon: 'sparkles-outline' },
 ];
 
 const ACCOUNT_NAV: NavItem[] = [
@@ -58,7 +60,7 @@ interface AppSidebarMenuProps {
 export const AppSidebarMenu: React.FC<AppSidebarMenuProps> = ({ previewMode = false }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user, isDemo, signOut } = useAuth();
   const navigatingRef = useRef(false);
 
   const closeMenuIfOverlay = async () => {
@@ -110,7 +112,7 @@ export const AppSidebarMenu: React.FC<AppSidebarMenuProps> = ({ previewMode = fa
                 Agrowana
               </p>
               <p className="truncate text-[11px] font-medium text-[#DCEAD5]">
-                Manajemen Perkebunan AI
+                Asisten Perkebunan AI
               </p>
             </div>
           </div>
@@ -180,7 +182,9 @@ export const AppSidebarMenu: React.FC<AppSidebarMenuProps> = ({ previewMode = fa
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-bold text-[#1F2D24]">{user.fullName}</p>
-                <p className="truncate text-[10px] text-[#7C887D]">{user.email}</p>
+                <p className="truncate text-[10px] text-[#7C887D]">
+                  {isDemo ? 'Mode Demo · DATA DEMO' : user.email}
+                </p>
               </div>
             </div>
             <IonButton
@@ -191,7 +195,7 @@ export const AppSidebarMenu: React.FC<AppSidebarMenuProps> = ({ previewMode = fa
               onClick={handleLogout}
             >
               <AppIcon slot="start" name="log-out-outline" />
-              Keluar
+              {isDemo ? 'Keluar dari Mode Demo' : 'Keluar'}
             </IonButton>
           </div>
         ) : (
@@ -225,7 +229,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
 }) => {
   const isInsideShell = useContext(AppShellContext);
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isDemo } = useAuth();
 
   const pageNode = (
     <IonPage id={isInsideShell ? undefined : APP_MAIN_CONTENT_ID}>
@@ -250,12 +254,23 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
             {title}
           </IonTitle>
           <IonButtons slot="end" className="pr-2">
-            <IonBadge
-              color="light"
-              className="hidden border border-[#245B35]/15 bg-[#EAF4E4] px-3 py-1 text-[11px] font-bold text-[#245B35] sm:inline-flex"
-            >
-              Pengelola Kebun
-            </IonBadge>
+            {isDemo ? (
+              <button
+                type="button"
+                onClick={() => navigate('/profile')}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900"
+              >
+                <AppIcon name="sparkles-outline" className="text-xs" />
+                <span>Mode Demo</span>
+              </button>
+            ) : (
+              <IonBadge
+                color="light"
+                className="hidden border border-[#245B35]/15 bg-[#EAF4E4] px-3 py-1 text-[11px] font-bold text-[#245B35] sm:inline-flex"
+              >
+                Pengelola Kebun
+              </IonBadge>
+            )}
             {user && (
               <button
                 type="button"

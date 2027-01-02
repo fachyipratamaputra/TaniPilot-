@@ -13,6 +13,13 @@ export const CROP_LABELS: Record<CropType, string> = {
   BANANA: 'Pisang',
   GUAVA: 'Jambu',
   CRYSTAL_GUAVA: 'Jambu Kristal',
+  OIL_PALM: 'Kelapa Sawit',
+  RUBBER: 'Karet',
+  COFFEE: 'Kopi',
+  COCOA: 'Kakao',
+  TEA: 'Teh',
+  COCONUT: 'Kelapa',
+  SUGARCANE: 'Tebu',
   OTHER: 'Lainnya',
 };
 

@@ -10,7 +10,7 @@ import { apiClient } from '../services/api';
 import type { UserProfile } from '../types';
 
 export const ProfilePage: React.FC = () => {
-  const { accessToken, user, signOut } = useAuth();
+  const { accessToken, user, isDemo, resetDemoData, signOut } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [fullName, setFullName] = useState('');
@@ -19,6 +19,8 @@ export const ProfilePage: React.FC = () => {
   const [weatherLat, setWeatherLat] = useState('');
   const [weatherLon, setWeatherLon] = useState('');
   const [gettingGps, setGettingGps] = useState(false);
+  const [confirmResetDemo, setConfirmResetDemo] = useState(false);
+  const [resettingDemo, setResettingDemo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ open: boolean; message: string; color: string }>({
@@ -161,6 +163,23 @@ export const ProfilePage: React.FC = () => {
     navigate('/login', { replace: true });
   };
 
+  const handleResetDemo = async () => {
+    if (!resetDemoData || resettingDemo) return;
+    setResettingDemo(true);
+    const { error } = await resetDemoData();
+    setResettingDemo(false);
+    setConfirmResetDemo(false);
+    if (error) {
+      setToast({ open: true, message: error, color: 'danger' });
+      return;
+    }
+    setToast({
+      open: true,
+      message: 'Data demo berhasil dimulai ulang. Perubahan hanya memengaruhi akun demo.',
+      color: 'success',
+    });
+  };
+
   const displayName = profile?.fullName ?? user?.fullName ?? 'Pengelola Kebun';
   const displayEmail = profile?.email ?? user?.email ?? '';
 
@@ -183,13 +202,90 @@ export const ProfilePage: React.FC = () => {
                 <div className="min-w-0">
                   <h1 className="truncate text-xl font-extrabold text-white">{displayName}</h1>
                   <p className="truncate text-xs text-[#DCEAD5]">{displayEmail}</p>
-                  <IonBadge color="tertiary" className="mt-2">
-                    PENGELOLA KEBUN
+                  <IonBadge color={isDemo ? 'warning' : 'tertiary'} className="mt-2">
+                    {isDemo ? 'MODE DEMO' : 'PENGELOLA KEBUN'}
                   </IonBadge>
                 </div>
               </div>
               <AgrowanaLogo size="sm" surface="dark" className="hidden sm:inline-flex" />
             </section>
+
+            {isDemo && (
+              <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
+                <div className="space-y-1">
+                  <h2 className="flex items-center gap-2 font-extrabold">
+                    <AppIcon name="sparkles-outline" className="text-lg text-amber-700" />
+                    <span>Mode Demo Aktif</span>
+                  </h2>
+                  <p className="text-xs leading-relaxed text-amber-900">
+                    Seluruh kebun, stok, jadwal, rekomendasi, dan laporan pada sesi ini merupakan <strong>DATA DEMO</strong> terpisah dari akun pengguna asli. Tindakan persetujuan, penolakan, dan realisasi tetap mengikuti mekanisme Human-in-the-Loop.
+                  </p>
+                  <p className="text-xs leading-relaxed text-amber-900">
+                    Catatan bersama: akun Demo dapat digunakan beberapa panitia secara bersamaan. Perubahan stok atau reset data akan memengaruhi sesi Demo aktif lainnya.
+                  </p>
+                </div>
+                {confirmResetDemo ? (
+                  <div
+                    role="alertdialog"
+                    aria-label="Konfirmasi mulai ulang data demo"
+                    className="mt-4 rounded-xl border border-amber-400 bg-white p-3 text-xs text-amber-950"
+                  >
+                    <p className="font-bold">Konfirmasi Mulai Ulang Data Demo</p>
+                    <p className="mt-1 leading-relaxed">
+                      Tindakan ini mengembalikan seluruh data contoh milik akun Demo ke kondisi awal dan akan memengaruhi panitia lain yang sedang menggunakan akun Demo bersamaan. Lanjutkan?
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <IonButton
+                        type="button"
+                        size="small"
+                        color="warning"
+                        disabled={resettingDemo}
+                        onClick={() => void handleResetDemo()}
+                      >
+                        {resettingDemo ? (
+                          <IonSpinner name="crescent" className="mr-1.5 h-3.5 w-3.5" />
+                        ) : null}
+                        Ya, mulai ulang
+                      </IonButton>
+                      <IonButton
+                        type="button"
+                        size="small"
+                        color="medium"
+                        fill="outline"
+                        disabled={resettingDemo}
+                        onClick={() => setConfirmResetDemo(false)}
+                      >
+                        Batal
+                      </IonButton>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <IonButton
+                      type="button"
+                      size="small"
+                      color="warning"
+                      fill="outline"
+                      disabled={resettingDemo || !resetDemoData}
+                      onClick={() => setConfirmResetDemo(true)}
+                    >
+                      <AppIcon slot="start" name="refresh-outline" />
+                      Mulai ulang data demo
+                    </IonButton>
+                    <IonButton
+                      type="button"
+                      size="small"
+                      color="danger"
+                      fill="outline"
+                      onClick={() => void handleLogout()}
+                    >
+                      <AppIcon slot="start" name="log-out-outline" />
+                      Keluar dari Mode Demo
+                    </IonButton>
+                  </div>
+                )}
+              </section>
+            )}
 
             {/* Profile Form Card */}
             <section className="tp-surface-card p-5 sm:p-6">

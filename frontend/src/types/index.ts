@@ -1,12 +1,41 @@
 export type AccountRole = 'ORCHARD_MANAGER';
 
+export interface CursorPage<T> {
+  items: T[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
 export type CropType =
   | 'CITRUS'
   | 'MANGO'
   | 'BANANA'
   | 'GUAVA'
   | 'CRYSTAL_GUAVA'
+  | 'OIL_PALM'
+  | 'RUBBER'
+  | 'COFFEE'
+  | 'COCOA'
+  | 'TEA'
+  | 'COCONUT'
+  | 'SUGARCANE'
   | 'OTHER';
+
+export interface DemoSessionResponse {
+  isDemo: true;
+  session: {
+    access_token: string;
+    refresh_token: string;
+    expires_in: number;
+    expires_at?: number;
+    token_type: string;
+  };
+  user: {
+    id: string;
+    email: string;
+    fullName: string;
+  };
+}
 export type BlockGrowthStage =
   | 'VEGETATIVE'
   | 'FLOWERING'
@@ -566,6 +595,52 @@ export interface WorkSchedule {
     doseUnit: string;
     verificationStatus: VerificationStatus;
   } | null;
+}
+
+export interface ReportRealizationItem {
+  id: string;
+  realization: WorkRealizationRecord;
+  schedule: WorkSchedule | null;
+}
+
+export type RecommendationSessionStatus =
+  | 'WAITING_FEEDBACK'
+  | 'FEEDBACK_RECEIVED'
+  | 'COMPLETED';
+
+export interface RecommendationContent {
+  summary: string;
+  irrigation: string | null;
+  fertilization: string | null;
+  disease: string | null;
+}
+
+export interface RecommendationSession {
+  id: string;
+  orchardId: string;
+  blockId: string | null;
+  status: RecommendationSessionStatus;
+  context: {
+    weatherSource: string | null;
+    weatherFetchedAt: string | null;
+    symptoms: string[];
+    referenceIds: string[];
+    careRuleIds: string[];
+    diseasePrediction: unknown;
+  };
+  initialRecommendation: RecommendationContent;
+  initialAt: string;
+  feedback: {
+    type: 'CONFIRM' | 'CORRECTION';
+    note: string | null;
+  } | null;
+  feedbackAt: string | null;
+  finalRecommendation: RecommendationContent | null;
+  finalizedAt: string | null;
+  lastReassessFailedAt?: string | null;
+  isSimulation: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export type ApprovalDecision = 'APPROVED' | 'MODIFIED' | 'REJECTED';

@@ -4,9 +4,14 @@ import { AppIcon } from './AppIcon';
 import { APP_ICON_REGISTRY } from './appIconRegistry';
 
 describe('AppIcon', () => {
-  it('keeps all 62 registered names mapped to the same vector icon family', () => {
-    expect(Object.keys(APP_ICON_REGISTRY)).toHaveLength(62);
+  it('keeps all 64 registered names mapped to the same vector icon family', () => {
+    expect(Object.keys(APP_ICON_REGISTRY)).toHaveLength(64);
     expect(Object.values(APP_ICON_REGISTRY).every((icon) => typeof icon === 'string')).toBe(true);
+  });
+
+  it('registers the print and team icons used by reports and About', () => {
+    expect(APP_ICON_REGISTRY['print-outline']).toBeTruthy();
+    expect(APP_ICON_REGISTRY['people-outline']).toBeTruthy();
   });
 
   it('renders a vector icon with accessible label, class, size, and color', () => {

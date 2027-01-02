@@ -583,6 +583,14 @@ export const AiAssistantPage: React.FC = () => {
               Baru
             </IonButton>
           </div>
+          <IonButton
+            fill="outline"
+            size="small"
+            onClick={() => navigate('/recommendations')}
+          >
+            <AppIcon slot="start" name="document-text-outline" />
+            Rekomendasi tersimpan
+          </IonButton>
         </div>
 
         {inlineError && (

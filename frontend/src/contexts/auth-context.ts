@@ -9,8 +9,11 @@ export interface AuthContextValue {
   loading: boolean;
   initError?: string | null;
   retryInit?: () => void;
+  isDemo?: boolean;
   supabaseConfigured: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signInDemo?: () => Promise<{ error: string | null }>;
+  resetDemoData?: () => Promise<{ error: string | null }>;
   signUp: (
     fullName: string,
     email: string,

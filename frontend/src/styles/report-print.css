@@ -1,0 +1,81 @@
+@page {
+  size: A4 portrait;
+  margin: 14mm 12mm 18mm;
+
+  @bottom-right {
+    color: #647066;
+    content: "Halaman " counter(page);
+    font-family: Arial, sans-serif;
+    font-size: 9pt;
+  }
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  ion-app,
+  ion-router-outlet,
+  ion-page,
+  ion-content,
+  .ion-page,
+  .inner-scroll {
+    height: auto !important;
+    overflow: visible !important;
+    position: static !important;
+    transform: none !important;
+  }
+
+  #agrowana-report-print,
+  #agrowana-report-print * {
+    visibility: visible !important;
+  }
+
+  #agrowana-report-print {
+    background: #fff !important;
+    color: #1f2d24 !important;
+    margin: 0 auto !important;
+    max-width: none !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+  }
+
+  #agrowana-report-print .tp-surface-card,
+  #agrowana-report-print .tp-hero-card {
+    background: #fff !important;
+    border: 1px solid #d6ddd2 !important;
+    box-shadow: none !important;
+    color: #1f2d24 !important;
+  }
+
+  #agrowana-report-print h1,
+  #agrowana-report-print h2,
+  #agrowana-report-print h3,
+  #agrowana-report-print p,
+  #agrowana-report-print dt,
+  #agrowana-report-print dd,
+  #agrowana-report-print span {
+    color: #1f2d24 !important;
+  }
+
+  #agrowana-report-print .report-print-hide {
+    display: none !important;
+  }
+
+  #agrowana-report-print .report-print-section,
+  #agrowana-report-print .report-print-entry {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

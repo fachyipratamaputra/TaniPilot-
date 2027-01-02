@@ -59,13 +59,21 @@ const RealizationsPage = lazy(() =>
   import('./pages/OperationsPages').then((m) => ({ default: m.RealizationsPage })),
 );
 const ReportsPage = lazy(() =>
-  import('./pages/OperationsPages').then((m) => ({ default: m.ReportsPage })),
+  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
+const RecommendationsHistoryPage = lazy(() =>
+  import('./pages/RecommendationsHistoryPage').then((m) => ({
+    default: m.RecommendationsHistoryPage,
+  })),
 );
 const ProfilePage = lazy(() =>
   import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 );
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })),
 );
 const AiAssistantPage = lazy(() =>
   import('./pages/AiAssistantPage').then((m) => ({ default: m.AiAssistantPage })),
@@ -191,6 +199,12 @@ const AppShell: React.FC = () => {
                 <ProtectedRoute>{withSuspense(<SettingsPage />)}</ProtectedRoute>
               }
             />
+            <Route
+              path="/settings/about"
+              element={
+                <ProtectedRoute>{withSuspense(<AboutPage />)}</ProtectedRoute>
+              }
+            />
 
             <Route
               path="/detections"
@@ -222,6 +236,18 @@ const AppShell: React.FC = () => {
               path="/reports"
               element={
                 <ProtectedRoute>{withSuspense(<ReportsPage />)}</ProtectedRoute>
+              }
+            />
+            <Route
+              path="/recommendations"
+              element={
+                <ProtectedRoute>{withSuspense(<RecommendationsHistoryPage />)}</ProtectedRoute>
+              }
+            />
+            <Route
+              path="/recommendations/:id"
+              element={
+                <ProtectedRoute>{withSuspense(<RecommendationsHistoryPage />)}</ProtectedRoute>
               }
             />
             <Route

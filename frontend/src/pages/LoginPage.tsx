@@ -11,30 +11,77 @@ function mapAuthErrorToIndonesian(rawError: string): string {
   if (lower.includes('invalid login credentials') || lower.includes('invalid credentials')) {
     return 'Email atau kata sandi tidak sesuai. Periksa kembali kredensial Anda.';
   }
+  if (lower.includes('user not found') || lower.includes('tidak ditemukan')) {
+    return 'Akun tidak ditemukan. Hubungi pengelola aplikasi bila ini adalah akun Demo.';
+  }
   if (lower.includes('email not confirmed')) {
     return 'Email belum diverifikasi. Silakan periksa kotak masuk email Anda terlebih dahulu.';
   }
-  if (lower.includes('network') || lower.includes('fetch')) {
-    return 'Koneksi bermasalah. Periksa jaringan internet Anda lalu coba lagi.';
-  }
-  if (lower.includes('too many requests') || lower.includes('rate limit')) {
+  if (
+    lower.includes('too many requests') ||
+    lower.includes('rate limit') ||
+    lower.includes('terlalu banyak') ||
+    lower.includes('batas permintaan')
+  ) {
     return 'Terlalu banyak percobaan masuk. Tunggu beberapa saat lalu coba lagi.';
+  }
+  if (lower.includes('expired') || lower.includes('kedaluwarsa') || lower.includes('jwt')) {
+    return 'Sesi autentikasi telah kedaluwarsa. Silakan masuk kembali.';
+  }
+  if (lower.includes('belum diaktifkan') || lower.includes('konfigurasi akun demo')) {
+    return rawError;
+  }
+  if (lower.includes('supabase') && (lower.includes('tidak dapat dijangkau') || lower.includes('gangguan'))) {
+    return rawError;
+  }
+  if (lower.includes('service unavailable') || lower.includes('(503)')) {
+    return 'Layanan autentikasi atau mode demo sedang tidak tersedia. Coba beberapa saat lagi.';
+  }
+  if (
+    lower.includes('tidak dapat terhubung ke server kebun') ||
+    lower.includes('batas waktu') ||
+    lower.includes('timeout') ||
+    lower.includes('network') ||
+    lower.includes('fetch')
+  ) {
+    return 'Tidak dapat terhubung ke server kebun. Periksa koneksi internet dan ketersediaan layanan backend lalu coba lagi.';
+  }
+  if (lower.includes('(404)')) {
+    return 'Endpoint Mode Demo belum tersedia pada backend yang sedang dipakai.';
   }
   return rawError;
 }
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { user, signIn, supabaseConfigured } = useAuth();
+  const { user, signIn, signInDemo, supabaseConfigured } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [demoSubmitting, setDemoSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (user) {
     return <Navigate to="/dashboard" replace />;
   }
+
+  const handleDemoLogin = async () => {
+    if (!signInDemo || submitting || demoSubmitting) {
+      return;
+    }
+    setErrorMessage(null);
+    setDemoSubmitting(true);
+    const { error } = await signInDemo();
+    setDemoSubmitting(false);
+
+    if (error) {
+      setErrorMessage(mapAuthErrorToIndonesian(error));
+      return;
+    }
+
+    navigate('/dashboard', { replace: true });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,7 +268,7 @@ export const LoginPage: React.FC = () => {
 
                 <button
                   type="submit"
-                  disabled={submitting || !supabaseConfigured}
+                  disabled={submitting || demoSubmitting || !supabaseConfigured}
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-0 bg-[#245B35] px-5 py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(36,91,53,0.22)] transition hover:bg-[#153D29] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55"
                 >
                   {submitting ? (
@@ -238,7 +285,35 @@ export const LoginPage: React.FC = () => {
                 </button>
               </form>
 
-              <div className="mt-6 border-t border-[#E5EBE2] pt-4 text-center text-xs text-[#7C887D]">
+              <div className="my-4 flex items-center gap-3 text-[11px] font-semibold text-[#7C887D]">
+                <span className="h-px flex-1 bg-[#E5EBE2]" />
+                <span>atau coba langsung</span>
+                <span className="h-px flex-1 bg-[#E5EBE2]" />
+              </div>
+
+              <button
+                type="button"
+                disabled={submitting || demoSubmitting || !supabaseConfigured || !signInDemo}
+                onClick={() => void handleDemoLogin()}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-[#245B35]/30 bg-[#EAF4E4] px-5 py-3 text-sm font-bold text-[#245B35] transition hover:border-[#245B35] hover:bg-[#DDEBD6] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                {demoSubmitting ? (
+                  <>
+                    <IonSpinner name="crescent" className="h-4 w-4 text-[#245B35]" />
+                    <span>Menyiapkan Mode Demo...</span>
+                  </>
+                ) : (
+                  <>
+                    <AppIcon name="sparkles-outline" className="text-lg" />
+                    <span>Masuk sebagai Demo</span>
+                  </>
+                )}
+              </button>
+              <p className="mt-2 text-center text-[11px] leading-relaxed text-[#7C887D]">
+                Akses demo panitia tanpa email/password dengan <strong>DATA DEMO</strong> terpisah dari akun asli.
+              </p>
+
+              <div className="mt-5 border-t border-[#E5EBE2] pt-4 text-center text-xs text-[#7C887D]">
                 Belum punya akun pengelola?{' '}
                 <Link
                   to="/register"
