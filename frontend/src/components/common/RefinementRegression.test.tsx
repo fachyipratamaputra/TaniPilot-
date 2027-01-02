@@ -313,7 +313,7 @@ describe('API Error Handling & Automatic GPS Weather Fallback', () => {
     Object.defineProperty(navigator, 'geolocation', { value: prevGeo, configurable: true });
   });
 
-  it('displays locationError, fallback notice, null rainfall honestly as dash, and uses weather cache', async () => {
+  it('displays direct Open-Meteo status, null rainfall honestly as dash, and uses provider-aware cache', async () => {
     window.localStorage.clear();
 
     const { rerender } = render(
@@ -345,7 +345,8 @@ describe('API Error Handling & Automatic GPS Weather Fallback', () => {
       needsLocation: false,
       provider: 'OPEN_METEO' as const,
       source: 'open-meteo' as const,
-      fallbackUsed: true,
+      requestedProvider: 'open-meteo' as const,
+      fallbackUsed: false,
       locationName: 'Kota Uji, Jawa Tengah',
       locationSource: 'device_gps' as const,
       orchardId: null,
@@ -390,7 +391,7 @@ describe('API Error Handling & Automatic GPS Weather Fallback', () => {
       </AuthContext.Provider>,
     );
 
-    expect(screen.getByText(/Menggunakan provider fallback otomatis \(Open-Meteo\)/i)).toBeTruthy();
+    expect(screen.getByText('Open-Meteo dipilih langsung oleh pengguna.')).toBeTruthy();
     expect(screen.getByText('–')).toBeTruthy();
     expect(screen.queryByText('0 mm')).toBeNull();
 
@@ -399,5 +400,229 @@ describe('API Error Handling & Automatic GPS Weather Fallback', () => {
     await waitFor(() => {
       expect(apiClient.getWeatherForecast).not.toHaveBeenCalled();
     });
+  });
+
+  it('keeps the selected farm identity and ADM4 when GPS is active', async () => {
+    window.localStorage.clear();
+    const farmForecast = {
+      available: true,
+      needsLocation: false,
+      provider: 'BMKG' as const,
+      source: 'bmkg' as const,
+      requestedProvider: 'bmkg' as const,
+      fallbackUsed: false,
+      locationName: 'Kebun Uji — Jakarta',
+      locationSource: 'orchard_block' as const,
+      orchardId: 'orchard-1',
+      blockId: 'block-1',
+      adm4Code: '31.71.01.1001',
+      coordinates: { latitude: -6.1764, longitude: 106.8267 },
+      timezone: 'Asia/Jakarta',
+      fetchedAt: new Date().toISOString(),
+      current: {
+        time: new Date().toISOString(),
+        temperatureC: 26,
+        relativeHumidityPct: 92,
+        precipitationMm: null,
+        rainMm: null,
+        windSpeedKmh: 7,
+        conditionLabel: 'Berawan',
+      },
+      daily: [],
+      hourlyPreview: [],
+      providerAttempts: [{ provider: 'bmkg' as const, status: 'SUCCESS' as const }],
+    };
+    vi.mocked(apiClient.getWeatherForecast).mockResolvedValue(farmForecast);
+
+    render(
+      <AuthContext.Provider value={mockAuth}>
+        <WeatherCard
+          accessToken="token-gps"
+          initialWeather={farmForecast}
+          userLocation={{
+            latitude: -7.91,
+            longitude: 112.57,
+            label: 'Lokasi GPS perangkat',
+            source: 'device_gps',
+          }}
+          locationStatus="granted"
+        />
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.getByText('BMKG berhasil digunakan.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'BMKG' }));
+    await waitFor(() => {
+      expect(apiClient.getWeatherForecast).toHaveBeenCalledWith('token-gps', {
+        provider: 'bmkg',
+        fallback: true,
+        compare: false,
+        orchardId: 'orchard-1',
+        blockId: 'block-1',
+        adm4Code: '31.71.01.1001',
+      });
+    });
+  });
+
+  it('states that an HTTP BMKG failure caused the Open-Meteo fallback', () => {
+    const fallbackForecast = {
+      available: true,
+      needsLocation: false,
+      provider: 'OPEN_METEO' as const,
+      source: 'open-meteo' as const,
+      requestedProvider: 'bmkg' as const,
+      fallbackUsed: true,
+      locationName: 'Kebun Uji',
+      locationSource: 'orchard_block' as const,
+      orchardId: 'orchard-1',
+      blockId: 'block-1',
+      adm4Code: '31.71.01.1001',
+      coordinates: { latitude: -6.1764, longitude: 106.8267 },
+      timezone: 'Asia/Jakarta',
+      fetchedAt: new Date().toISOString(),
+      current: {
+        time: new Date().toISOString(),
+        temperatureC: 27,
+        relativeHumidityPct: 88,
+        precipitationMm: 0,
+        rainMm: 0,
+        windSpeedKmh: 8,
+        conditionLabel: 'Mendung',
+      },
+      daily: [],
+      hourlyPreview: [],
+      providerAttempts: [
+        { provider: 'bmkg' as const, status: 'FAILED' as const, httpStatus: 503 },
+        { provider: 'open-meteo' as const, status: 'SUCCESS' as const },
+      ],
+    };
+
+    render(
+      <AuthContext.Provider value={mockAuth}>
+        <WeatherCard accessToken="token-gps" initialWeather={fallbackForecast} />
+      </AuthContext.Provider>,
+    );
+
+    expect(
+      screen.getByText(
+        'BMKG gagal mengambil data (HTTP 503); Open-Meteo digunakan sebagai fallback.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('does not infer ADM4 for a GPS-only location', async () => {
+    window.localStorage.clear();
+    const gpsForecast = {
+      available: true,
+      needsLocation: false,
+      provider: 'OPEN_METEO' as const,
+      source: 'open-meteo' as const,
+      requestedProvider: 'auto' as const,
+      fallbackUsed: false,
+      locationName: 'Lokasi GPS',
+      locationSource: 'device_gps' as const,
+      orchardId: null,
+      blockId: null,
+      adm4Code: null,
+      coordinates: { latitude: -6.1764, longitude: 106.8267 },
+      timezone: 'Asia/Jakarta',
+      fetchedAt: new Date().toISOString(),
+      current: {
+        time: new Date().toISOString(),
+        temperatureC: 27,
+        relativeHumidityPct: 88,
+        precipitationMm: 0,
+        rainMm: 0,
+        windSpeedKmh: 8,
+        conditionLabel: 'Mendung',
+      },
+      daily: [],
+      hourlyPreview: [],
+    };
+    vi.mocked(apiClient.getWeatherForecast).mockResolvedValue(gpsForecast);
+
+    render(
+      <AuthContext.Provider value={mockAuth}>
+        <WeatherCard
+          accessToken="token-gps"
+          initialWeather={gpsForecast}
+          userLocation={{
+            latitude: -6.1764,
+            longitude: 106.8267,
+            label: 'Lokasi GPS',
+            source: 'device_gps',
+          }}
+          locationStatus="granted"
+        />
+      </AuthContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'BMKG' }));
+    await waitFor(() => {
+      expect(apiClient.getWeatherForecast).toHaveBeenCalledWith('token-gps', {
+        provider: 'bmkg',
+        fallback: true,
+        compare: false,
+        latitude: -6.1764,
+        longitude: 106.8267,
+        locationLabel: 'Lokasi GPS',
+        locationSource: 'device_gps',
+      });
+    });
+  });
+
+  it('keeps fallback cache entries separate by requested provider, actual provider, farm, and ADM4', () => {
+    const bmkgRequestKey = buildWeatherCacheKey('user-gps-1', {
+      provider: 'bmkg',
+      orchardId: 'orchard-1',
+      blockId: 'block-1',
+      adm4Code: '3171011001',
+    });
+    const otherFarmKey = buildWeatherCacheKey('user-gps-1', {
+      provider: 'bmkg',
+      orchardId: 'orchard-2',
+      blockId: 'block-1',
+      adm4Code: '31.71.01.1001',
+    });
+    const directOpenMeteoKey = buildWeatherCacheKey('user-gps-1', {
+      provider: 'open-meteo',
+      orchardId: 'orchard-1',
+      blockId: 'block-1',
+      adm4Code: '31.71.01.1001',
+    });
+    expect(bmkgRequestKey).not.toBe(otherFarmKey);
+    expect(bmkgRequestKey).not.toBe(directOpenMeteoKey);
+
+    const fallbackForecast = {
+      available: true,
+      needsLocation: false,
+      provider: 'OPEN_METEO' as const,
+      source: 'open-meteo' as const,
+      requestedProvider: 'bmkg' as const,
+      fallbackUsed: true,
+      locationName: 'Kebun Uji — Jakarta',
+      locationSource: 'orchard_block' as const,
+      orchardId: 'orchard-1',
+      blockId: 'block-1',
+      adm4Code: '31.71.01.1001',
+      coordinates: { latitude: -6.1764, longitude: 106.8267 },
+      timezone: 'Asia/Jakarta',
+      fetchedAt: new Date().toISOString(),
+      current: {
+        time: new Date().toISOString(),
+        temperatureC: 27,
+        relativeHumidityPct: 88,
+        precipitationMm: 0,
+        rainMm: 0,
+        windSpeedKmh: 8,
+        conditionLabel: 'Mendung',
+      },
+      daily: [],
+      hourlyPreview: [],
+    };
+    writeCachedWeather(bmkgRequestKey, fallbackForecast);
+    expect(readCachedWeather(bmkgRequestKey)?.source).toBe('open-meteo');
+    expect(readCachedWeather(directOpenMeteoKey)).toBeNull();
+    expect(readCachedWeather(otherFarmKey)).toBeNull();
   });
 });

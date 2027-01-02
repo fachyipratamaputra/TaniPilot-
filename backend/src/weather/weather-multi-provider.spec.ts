@@ -1,4 +1,5 @@
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import type { GetWeatherDataInput } from '../ai/contracts/external-modules.contracts';
 import { buildToolResultSummary } from '../ai/tools/tool-evidence.sanitizer';
 import { ToolRegistryService } from '../ai/tools/tool-registry.service';
 import type { FunctionCallingService } from '../ai/function-calling.service';
@@ -314,10 +315,11 @@ describe('Multi-Provider Weather API (Open-Meteo + BMKG)', () => {
 
   describe('C. WeatherService Multi-Provider & Fallback', () => {
     it('selects BMKG explicitly and preserves BMKG metadata', async () => {
-      global.fetch = jest.fn().mockResolvedValue({
+      const fetchMock = jest.fn().mockResolvedValue({
         ok: true,
         text: async () => JSON.stringify(makeBmkgJson({ includeTp: true, tp: 1.5 })),
-      }) as unknown as typeof fetch;
+      });
+      global.fetch = fetchMock as unknown as typeof fetch;
 
       const service = new WeatherService(makeMockFarm());
       const res = await service.getForecastForOwner(OWNER_ID, {
@@ -332,6 +334,91 @@ describe('Multi-Provider Weather API (Open-Meteo + BMKG)', () => {
       expect(res.fallbackUsed).toBe(false);
       expect(res.providerAttempts).toHaveLength(1);
       expect(res.providerAttempts[0]).toMatchObject({ provider: 'bmkg', status: 'SUCCESS' });
+      expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('adm4')).toBe(
+        '31.71.01.1001',
+      );
+    });
+
+    it('resolves the selected block ADM4 even when the request also contains GPS coordinates', async () => {
+      const farm = makeMockFarm({ latitude: -6.1764, longitude: 106.8267 });
+      const fetchMock = jest.fn().mockResolvedValue({
+        ok: true,
+        text: async () => JSON.stringify(makeBmkgJson({ includeTp: true, tp: 0.4 })),
+      });
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const service = new WeatherService(farm);
+      const result = await service.getForecastForOwner(OWNER_ID, {
+        orchardId: ORCHARD_ID,
+        blockId: BLOCK_ID,
+        latitude: -7.91,
+        longitude: 112.57,
+        adm4Code: '31.71.01.1001',
+        provider: 'bmkg',
+        fallback: true,
+      });
+
+      expect(farm.requireBlockWithOrchard).toHaveBeenCalledWith(
+        OWNER_ID,
+        BLOCK_ID,
+        expect.any(Object),
+      );
+      expect(result.source).toBe('bmkg');
+      expect(result.orchardId).toBe(ORCHARD_ID);
+      expect(result.blockId).toBe(BLOCK_ID);
+      expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('adm4')).toBe(
+        '31.71.01.1001',
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('resolves the selected orchard ADM4 when GPS coordinates are also present', async () => {
+      const farm = makeMockFarm({ latitude: -6.1764, longitude: 106.8267 });
+      const fetchMock = jest.fn().mockResolvedValue({
+        ok: true,
+        text: async () => JSON.stringify(makeBmkgJson({ includeTp: true, tp: 0.4 })),
+      });
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const service = new WeatherService(farm);
+      const result = await service.getForecastForOwner(OWNER_ID, {
+        orchardId: ORCHARD_ID,
+        latitude: -7.91,
+        longitude: 112.57,
+        provider: 'bmkg',
+      });
+
+      expect(farm.getOrchard).toHaveBeenCalledWith(OWNER_ID, ORCHARD_ID);
+      expect(result.source).toBe('bmkg');
+      expect(result.orchardId).toBe(ORCHARD_ID);
+      expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('adm4')).toBe(
+        '31.71.01.1001',
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not call Open-Meteo when BMKG is skipped for a farm without ADM4', async () => {
+      const fetchMock = jest.fn();
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const service = new WeatherService(makeMockFarm({ adm4Code: null }));
+      const result = await service.getForecastForOwner(OWNER_ID, {
+        blockId: BLOCK_ID,
+        latitude: -7.91,
+        longitude: 112.57,
+        provider: 'bmkg',
+        fallback: true,
+      });
+
+      expect(result.available).toBe(false);
+      expect(result.needsLocation).toBe(true);
+      expect(result.dataQuality).toBe('MISSING_ADM4');
+      expect(result.fallbackUsed).toBe(false);
+      expect(result.message).toMatch(/BMKG dilewati.*ADM4/i);
+      expect(result.providerAttempts).toEqual([
+        expect.objectContaining({ provider: 'bmkg', status: 'SKIPPED' }),
+      ]);
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('falls back from BMKG to Open-Meteo when BMKG fails', async () => {
@@ -359,7 +446,28 @@ describe('Multi-Provider Weather API (Open-Meteo + BMKG)', () => {
         ['bmkg', 'FAILED'],
         ['open-meteo', 'SUCCESS'],
       ]);
+      expect(res.providerAttempts[0].httpStatus).toBe(502);
       expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not call BMKG when Open-Meteo is selected directly', async () => {
+      const fetchMock = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => makeOpenMeteoJson(),
+      });
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const service = new WeatherService(makeMockFarm());
+      const result = await service.getForecastForOwner(OWNER_ID, {
+        blockId: BLOCK_ID,
+        provider: 'open-meteo',
+        fallback: true,
+      });
+
+      expect(result.source).toBe('open-meteo');
+      expect(result.fallbackUsed).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0][0])).toContain('api.open-meteo.com');
     });
 
     it('falls back from Open-Meteo to BMKG when Open-Meteo fails and ADM4 exists', async () => {
@@ -599,6 +707,43 @@ describe('Multi-Provider Weather API (Open-Meteo + BMKG)', () => {
         },
       });
       expect(fallbackSummary).toContain('open-meteo [fallback]');
+    });
+
+    it('passes resolved BMKG provider data through the AI weather tool', async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        text: async () => JSON.stringify(makeBmkgJson({ includeTp: true, tp: 0.6 })),
+      }) as unknown as typeof fetch;
+      const service = new WeatherService(makeMockFarm());
+      const getWeatherData = jest.fn((input: GetWeatherDataInput) =>
+        service.getForecastForOwner(OWNER_ID, {
+          orchardId: input.orchardId,
+          blockId: input.blockId,
+          latitude: input.latitude,
+          longitude: input.longitude,
+          adm4Code: input.adm4Code,
+          provider: input.provider,
+          compareProviders: input.compareProviders,
+        }),
+      );
+      const registry = new ToolRegistryService(
+        {} as FunctionCallingService,
+        { getWeatherData },
+      );
+
+      const result = await registry.executeTool(OWNER_ID, 'get_weather_data', {
+        blockId: BLOCK_ID,
+        provider: 'bmkg',
+      });
+
+      expect(result.ok).toBe(true);
+      expect(getWeatherData).toHaveBeenCalledWith(
+        expect.objectContaining({ ownerId: OWNER_ID, blockId: BLOCK_ID, provider: 'bmkg' }),
+      );
+      const summary = buildToolResultSummary(result);
+      expect(summary).toContain('Cuaca bmkg');
+      expect(summary).toContain('26 °C');
+      expect(summary).toContain('kelembapan 92%');
     });
   });
 });

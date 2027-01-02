@@ -143,59 +143,76 @@ export class WeatherService {
     let resolvedBlockId: string | null = null;
     let locationSource: WeatherLocationSource = 'none';
 
+    let explicitAdm4Code: string | null = null;
     if (params.adm4Code !== undefined && params.adm4Code !== null && params.adm4Code.trim() !== '') {
-      const normalized = normalizeAdm4Code(params.adm4Code);
-      if (!normalized) {
+      explicitAdm4Code = normalizeAdm4Code(params.adm4Code);
+      if (!explicitAdm4Code) {
         throw new BadRequestException(
           'Kode wilayah ADM4 tidak valid. Gunakan format Kemendagri XX.XX.XX.XXXX (contoh: 31.71.01.1001) atau 10 digit angka.',
         );
       }
-      adm4Code = normalized;
     }
 
-    const hasExplicitLat = params.latitude !== undefined && params.latitude !== null;
-    const hasExplicitLon = params.longitude !== undefined && params.longitude !== null;
-
+    const explicitLatitude = params.latitude;
+    const explicitLongitude = params.longitude;
+    const hasExplicitLat = explicitLatitude !== undefined && explicitLatitude !== null;
+    const hasExplicitLon = explicitLongitude !== undefined && explicitLongitude !== null;
+    let explicitCoordinates: { latitude: number; longitude: number } | null = null;
     if (hasExplicitLat || hasExplicitLon) {
-      if (!isValidLatLon(params.latitude, params.longitude)) {
+      if (
+        typeof explicitLatitude !== 'number' ||
+        typeof explicitLongitude !== 'number' ||
+        !isValidLatLon(explicitLatitude, explicitLongitude)
+      ) {
         throw new BadRequestException(
           'Koordinat lokasi tidak valid. Latitude harus antara -90 dan 90, serta longitude antara -180 dan 180.',
         );
       }
-      latitude = params.latitude;
-      longitude = params.longitude as number;
-      locationSource = params.locationSource ?? 'device_gps';
-      locationName =
-        params.locationLabel?.trim() || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-    } else if (params.blockId) {
+      explicitCoordinates = { latitude: explicitLatitude, longitude: explicitLongitude };
+    }
+
+    const hasFarmReference = Boolean(params.blockId || params.orchardId);
+    if (params.blockId) {
       const block = await this.farm.requireBlockWithOrchard(ownerId, params.blockId, {
         notFound: 'Blok kebun tidak ditemukan.',
         forbidden: 'Anda tidak memiliki akses ke blok kebun ini.',
       });
+      if (params.orchardId && params.orchardId !== block.orchardId) {
+        throw new BadRequestException('Blok yang dipilih tidak termasuk dalam kebun yang dikirim.');
+      }
       resolvedBlockId = block.id;
       resolvedOrchardId = block.orchardId;
       locationName = `${block.orchard.name} (${block.name}) — ${block.orchard.location}`;
       latitude = block.latitude ?? block.orchard.latitude ?? null;
       longitude = block.longitude ?? block.orchard.longitude ?? null;
-      if (!adm4Code) {
-        adm4Code = normalizeAdm4Code(block.adm4Code ?? block.orchard.adm4Code ?? null);
-      }
-      if ((latitude !== null && longitude !== null) || adm4Code !== null) {
-        locationSource = 'orchard_block';
-      }
+      adm4Code =
+        normalizeAdm4Code(block.adm4Code) ?? normalizeAdm4Code(block.orchard.adm4Code);
+      locationSource = 'orchard_block';
     } else if (params.orchardId) {
       const orchard = await this.farm.getOrchard(ownerId, params.orchardId);
       resolvedOrchardId = orchard.id;
       locationName = `${orchard.name} — ${orchard.location}`;
       latitude = orchard.latitude ?? null;
       longitude = orchard.longitude ?? null;
-      if (!adm4Code) {
-        adm4Code = normalizeAdm4Code(orchard.adm4Code ?? null);
+      adm4Code = normalizeAdm4Code(orchard.adm4Code);
+      locationSource = 'orchard_block';
+    }
+
+    if (hasFarmReference) {
+      if (explicitAdm4Code && adm4Code && explicitAdm4Code !== adm4Code) {
+        throw new BadRequestException(
+          'Kode ADM4 yang dikirim tidak cocok dengan kode pada kebun atau blok terpilih.',
+        );
       }
-      if ((latitude !== null && longitude !== null) || adm4Code !== null) {
-        locationSource = 'orchard_block';
-      }
-    } else if (adm4Code) {
+    } else if (explicitCoordinates) {
+      latitude = explicitCoordinates.latitude;
+      longitude = explicitCoordinates.longitude;
+      locationSource = params.locationSource ?? 'device_gps';
+      locationName =
+        params.locationLabel?.trim() || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+      adm4Code = explicitAdm4Code;
+    } else if (explicitAdm4Code) {
+      adm4Code = explicitAdm4Code;
       locationSource = params.locationSource ?? 'manual';
       locationName = params.locationLabel?.trim() || `ADM4 ${adm4Code}`;
     } else {
@@ -255,6 +272,9 @@ export class WeatherService {
   ): Promise<{ output?: WeatherProviderOutput; attempt: WeatherProviderAttempt }> {
     const capability = provider.canHandle(query);
     if (!capability.ok) {
+      this.logger.warn(
+        `Provider cuaca "${provider.id}" dilewati (${capability.missingConfig?.join(', ') ?? 'lokasi tidak didukung'}).`,
+      );
       return {
         attempt: {
           provider: provider.id,
@@ -302,21 +322,15 @@ export class WeatherService {
     attempts: WeatherProviderAttempt[],
     missingConfig: string[],
   ): WeatherForecastResult {
-    const missingAdm4Only =
-      missingConfig.includes('adm4Code') &&
-      !missingConfig.includes('latitude') &&
-      query.latitude === null;
     const isBmkgMissingAdm4 =
       requestedMode === 'bmkg' &&
+      missingConfig.includes('adm4Code') &&
       !query.adm4Code &&
-      query.latitude !== null &&
-      query.longitude !== null;
+      attempts.some((attempt) => attempt.provider === 'bmkg' && attempt.status === 'SKIPPED');
 
     const message = isBmkgMissingAdm4
-      ? 'Konfigurasi lokasi BMKG belum lengkap: kode wilayah desa/kelurahan (ADM4) belum tersedia untuk lokasi ini, dan fallback ke provider alternatif tidak digunakan.'
-      : missingAdm4Only
-        ? 'Kode wilayah desa/kelurahan (ADM4) belum dikonfigurasi untuk mengambil prakiraan cuaca BMKG.'
-        : 'Lokasi Anda belum tersedia. Aktifkan izin lokasi perangkat (GPS), simpan lokasi/ADM4 pada profil, atau lengkapi koordinat/ADM4 kebun agar cuaca dapat diambil secara akurat.';
+      ? 'BMKG dilewati karena kode wilayah desa/kelurahan (ADM4) belum tersedia pada kebun, blok, atau profil yang dipilih. Lengkapi ADM4 resmi; sistem tidak menebaknya dari GPS.'
+      : 'Lokasi Anda belum tersedia. Aktifkan izin lokasi perangkat (GPS), simpan lokasi/ADM4 pada profil, atau lengkapi koordinat/ADM4 kebun agar cuaca dapat diambil secara akurat.';
 
     return {
       available: false,
@@ -326,7 +340,7 @@ export class WeatherService {
       source: 'none',
       requestedProvider: requestedMode,
       fallbackUsed: false,
-      dataQuality: isBmkgMissingAdm4 || missingAdm4Only ? 'MISSING_ADM4' : 'MISSING_LOCATION',
+      dataQuality: isBmkgMissingAdm4 ? 'MISSING_ADM4' : 'MISSING_LOCATION',
       locationSource: 'none',
       locationName: query.locationName,
       orchardId: query.orchardId,
@@ -495,6 +509,9 @@ export class WeatherService {
           fallbackUsed,
           missingConfig,
         );
+      }
+      if (requestedMode === 'bmkg' && providerId === 'bmkg' && attempt.status === 'SKIPPED') {
+        break;
       }
     }
 

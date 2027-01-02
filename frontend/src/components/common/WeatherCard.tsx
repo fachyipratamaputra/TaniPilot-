@@ -39,6 +39,34 @@ function formatShortDay(dateStr: string): string {
   return parsed.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric' });
 }
 
+function getProviderStatusMessage(weather: WeatherForecast | null): string | null {
+  if (!weather) return null;
+
+  const bmkgAttempt = weather.providerAttempts?.find((attempt) => attempt.provider === 'bmkg');
+  if (weather.source === 'bmkg') {
+    return 'BMKG berhasil digunakan.';
+  }
+  if (bmkgAttempt?.status === 'FAILED' && weather.fallbackUsed) {
+    const detail = bmkgAttempt.httpStatus
+      ? ` (HTTP ${bmkgAttempt.httpStatus})`
+      : /timeout|abort/i.test(bmkgAttempt.reason ?? '')
+        ? ' (waktu tunggu habis)'
+        : '';
+    return `BMKG gagal mengambil data${detail}; Open-Meteo digunakan sebagai fallback.`;
+  }
+  if (bmkgAttempt?.status === 'SKIPPED') {
+    return 'BMKG dilewati karena ADM4 belum tersedia; data Open-Meteo ditampilkan sebagai alternatif.';
+  }
+  if (
+    weather.requestedProvider === 'open-meteo' &&
+    weather.source === 'open-meteo' &&
+    !weather.fallbackUsed
+  ) {
+    return 'Open-Meteo dipilih langsung oleh pengguna.';
+  }
+  return null;
+}
+
 export const WeatherCard: React.FC<WeatherCardProps> = ({
   accessToken,
   initialWeather = null,
@@ -71,14 +99,53 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
     ) => {
       if (!accessToken) return;
       const activeLoc = options?.loc !== undefined ? options.loc : userLocation;
+      const hasSelectedFarm = Boolean(weather?.blockId || weather?.orchardId);
+      const profileAdm4Code =
+        !hasSelectedFarm &&
+        activeLoc?.source === 'profile_location' &&
+        weather?.locationSource === 'profile_location'
+          ? weather.adm4Code ?? undefined
+          : undefined;
+
+      const locationQuery: NonNullable<Parameters<typeof apiClient.getWeatherForecast>[1]> =
+        hasSelectedFarm
+          ? {
+              ...(weather?.orchardId ? { orchardId: weather.orchardId } : {}),
+              ...(weather?.blockId ? { blockId: weather.blockId } : {}),
+              ...(weather?.adm4Code ? { adm4Code: weather.adm4Code } : {}),
+            }
+          : activeLoc
+            ? {
+                latitude: activeLoc.latitude,
+                longitude: activeLoc.longitude,
+                locationLabel: activeLoc.label,
+                locationSource: activeLoc.source,
+                ...(profileAdm4Code ? { adm4Code: profileAdm4Code } : {}),
+              }
+            : weather?.coordinates
+              ? {
+                  latitude: weather.coordinates.latitude,
+                  longitude: weather.coordinates.longitude,
+                  ...(weather.locationName ? { locationLabel: weather.locationName } : {}),
+                  ...(weather.locationSource &&
+                  weather.locationSource !== 'none' &&
+                  weather.locationSource !== 'orchard_block'
+                    ? { locationSource: weather.locationSource }
+                    : {}),
+                  ...(weather.adm4Code ? { adm4Code: weather.adm4Code } : {}),
+                }
+              : weather?.adm4Code
+                ? { adm4Code: weather.adm4Code }
+                : {};
 
       const cacheKey = !nextCompare
         ? buildWeatherCacheKey(userId, {
             provider: nextProvider,
-            latitude: activeLoc?.latitude ?? null,
-            longitude: activeLoc?.longitude ?? null,
-            orchardId: !activeLoc ? weather?.orchardId ?? null : null,
-            blockId: !activeLoc ? weather?.blockId ?? null : null,
+            latitude: locationQuery.latitude ?? null,
+            longitude: locationQuery.longitude ?? null,
+            orchardId: locationQuery.orchardId ?? null,
+            blockId: locationQuery.blockId ?? null,
+            adm4Code: locationQuery.adm4Code ?? null,
           })
         : null;
 
@@ -98,27 +165,6 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
       setLoading(true);
       setFetchError(null);
       try {
-        const locationQuery = activeLoc
-          ? {
-              latitude: activeLoc.latitude,
-              longitude: activeLoc.longitude,
-              locationLabel: activeLoc.label,
-              locationSource: activeLoc.source,
-            }
-          : weather?.blockId
-            ? {
-                blockId: weather.blockId,
-                ...(weather.adm4Code ? { adm4Code: weather.adm4Code } : {}),
-              }
-            : weather?.orchardId
-              ? {
-                  orchardId: weather.orchardId,
-                  ...(weather.adm4Code ? { adm4Code: weather.adm4Code } : {}),
-                }
-              : weather?.adm4Code
-                ? { adm4Code: weather.adm4Code }
-                : {};
-
         const data = await apiClient.getWeatherForecast(accessToken, {
           provider: nextProvider,
           fallback: true,
@@ -135,7 +181,17 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
         setLoading(false);
       }
     },
-    [accessToken, userId, userLocation, weather?.adm4Code, weather?.blockId, weather?.orchardId],
+    [
+      accessToken,
+      userId,
+      userLocation,
+      weather?.adm4Code,
+      weather?.blockId,
+      weather?.coordinates,
+      weather?.locationName,
+      weather?.locationSource,
+      weather?.orchardId,
+    ],
   );
 
   const handleProviderChange = (next: WeatherProviderMode) => {
@@ -180,6 +236,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
             : null;
 
   const dailyPreview = weather?.daily?.slice(0, 3) ?? [];
+  const providerStatusMessage = getProviderStatusMessage(weather);
 
   return (
     <section
@@ -222,6 +279,18 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
 
       {/* Body */}
       <div className="mt-4">
+        {providerStatusMessage && (
+          <p
+            role="status"
+            className={`mb-3 rounded-xl border px-3 py-2 text-[11px] font-medium ${
+              weather?.fallbackUsed
+                ? 'border-amber-200 bg-amber-50 text-amber-900'
+                : 'border-[#CFE2C5] bg-[#F6F8F3] text-[#245B35]'
+            }`}
+          >
+            {providerStatusMessage}
+          </p>
+        )}
         {loading || (locationStatus === 'requesting' && !weather?.current) ? (
           <div className="flex items-center justify-center gap-2 py-6 text-xs text-[#7C887D]">
             <IonSpinner name="crescent" color="primary" className="h-5 w-5" />
@@ -314,12 +383,6 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
                 </div>
               </div>
             </div>
-
-            {weather.fallbackUsed && (
-              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
-                Menggunakan provider fallback otomatis ({providerBadgeLabel}).
-              </p>
-            )}
 
             {/* Metrics Row */}
             <div className="grid grid-cols-3 gap-2">

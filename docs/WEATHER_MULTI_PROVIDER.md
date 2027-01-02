@@ -41,8 +41,8 @@ Tidak ada API key tambahan yang diperlukan untuk API terbuka BMKG maupun Open-Me
 ## 3. Pemetaan Lokasi Kebun & Kode ADM4
 
 - Entity Firestore `Orchard` dan `Block`, DTO `CreateOrchardDto`/`UpdateOrchardDto`/`CreateBlockDto`/`UpdateBlockDto`, serta `OrchardsService`/`BlocksService` kini mendukung field opsional `adm4Code` (format `XX.XX.XX.XXXX` atau 10 digit angka Kemendagri).
-- Urutan resolusi `adm4Code`: parameter eksplisit `adm4Code` → `block.adm4Code` → `orchard.adm4Code` → `user.preferences.weatherLocation.adm4Code`.
-- Sistem **tidak pernah menebak** kode ADM4 dari koordinat `latitude`/`longitude`. Bila `adm4Code` belum tersedia saat meminta BMKG tanpa fallback, respons mengembalikan `available: false`, `needsLocation: true`, `dataQuality: 'MISSING_ADM4'`, dan `missingConfig: ['adm4Code']`.
+- Saat `orchardId` atau `blockId` dikirim, backend mengambil ADM4 dari data kebun/blok yang dimiliki pengguna; koordinat eksplisit tidak menggantikan identitas kebun. ADM4 eksplisit hanya digunakan untuk permintaan tanpa identitas kebun dan harus lolos validasi.
+- Sistem **tidak pernah menebak** kode ADM4 dari koordinat `latitude`/`longitude`. Jika BMKG diminta tetapi ADM4 kebun/profil tidak tersedia, BMKG berstatus `SKIPPED` dan respons menyatakan `MISSING_ADM4`; Open-Meteo tidak dipanggil sebagai fallback untuk provider yang dilewati sebelum request.
 
 ---
 
@@ -50,7 +50,7 @@ Tidak ada API key tambahan yang diperlukan untuk API terbuka BMKG maupun Open-Me
 
 | Mode | Urutan Utama | Fallback (jika `WEATHER_FALLBACK_ENABLED=true`) |
 | --- | --- | --- |
-| `bmkg` | `bmkg` | `open-meteo` (bila koordinat tersedia) |
+| `bmkg` | `bmkg` | `open-meteo` hanya setelah request BMKG benar-benar dilakukan lalu gagal, dan koordinat kebun tersedia |
 | `open-meteo` | `open-meteo` | `bmkg` (bila `adm4Code` tersedia) |
 | `auto` | `bmkg` jika `adm4Code` tersedia, selain itu `open-meteo` | Provider lainnya jika tersedia |
 
@@ -58,6 +58,7 @@ Ketentuan keselamatan:
 - Tidak ada retry tak terbatas (maksimal 1 percobaan per provider).
 - Kegagalan provider dicatat pada `providerAttempts` (`SUCCESS | FAILED | SKIPPED`).
 - Saat fallback terjadi, `fallbackUsed: true` dan sumber aktual tetap dicantumkan pada `provider`/`source` serta `limitations`.
+- `SKIPPED` karena ADM4 tidak tersedia dibedakan dari `FAILED` akibat HTTP, timeout, atau respons provider yang tidak valid.
 - Jika seluruh provider yang dicoba gagal, backend mengembalikan error `503 ServiceUnavailableException` sehingga AI Agent tidak mengarang rekomendasi berbasis data yang tidak ada.
 - Saat `compareProviders: true`, hasil BMKG dan Open-Meteo disimpan terpisah di array `comparison[]` dengan identitas sumber masing-masing (tidak digabung).
 
@@ -113,7 +114,7 @@ npm test
 
 ## 8. Keterbatasan yang Perlu Diketahui
 
-1. **Pemetaan ADM4 kebun existing:** Data kebun lama maupun `seed-demo.ts` belum memiliki `adm4Code` secara default; pengguna perlu mengisi `adm4Code` resmi Kemendagri pada kebun/blok/profil agar BMKG dapat dipanggil langsung (jika belum ada, sistem fallback ke Open-Meteo saat koordinat tersedia atau melaporkan `MISSING_ADM4`).
+1. **Pemetaan ADM4 kebun existing:** Data kebun lama maupun `seed-demo.ts` belum memiliki `adm4Code` secara default; pengguna perlu mengisi `adm4Code` resmi Kemendagri pada kebun/blok/profil agar BMKG dapat dipanggil langsung. Tanpa ADM4, BMKG dilewati dan sistem melaporkan `MISSING_ADM4`; Open-Meteo tetap dapat dipilih langsung atau digunakan dalam mode otomatis.
 2. **Curah hujan BMKG (`tp`):** Tidak selalu tersedia pada seluruh slot prakiraan BMKG; bila tidak dikirim, Agrowana menyimpannya sebagai `null` dan menandai `dataQuality: 'PARTIAL'`.
 3. **Batas akses BMKG:** API terbuka BMKG menerapkan batas akses (~60 permintaan/menit/IP) dan pembaruan berkala (~2x sehari). Tidak ada cache jangka panjang yang menyamarkan data lama sebagai data baru.
 4. **Cakupan horizon:** BMKG mengembalikan prakiraan ~3 hari interval 3 jam, sedangkan Open-Meteo mengembalikan 7 hari per jam.

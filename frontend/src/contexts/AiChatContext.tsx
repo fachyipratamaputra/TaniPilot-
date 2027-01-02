@@ -139,7 +139,12 @@ export const AiChatProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         );
         if (orchardWithLocation) {
           const cacheKey = user?.id
-            ? buildWeatherCacheKey(user.id, { orchardId: orchardWithLocation.id })
+            ? buildWeatherCacheKey(user.id, {
+                orchardId: orchardWithLocation.id,
+                latitude: orchardWithLocation.latitude,
+                longitude: orchardWithLocation.longitude,
+                adm4Code: orchardWithLocation.adm4Code,
+              })
             : null;
           const cached = cacheKey ? readCachedWeather(cacheKey) : null;
           if (cached) {
@@ -172,7 +177,13 @@ export const AiChatProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       );
       if (blockWithLocation) {
         const cacheKey = user?.id
-          ? buildWeatherCacheKey(user.id, { blockId: blockWithLocation.id })
+          ? buildWeatherCacheKey(user.id, {
+              orchardId: blockWithLocation.orchardId,
+              blockId: blockWithLocation.id,
+              latitude: blockWithLocation.latitude,
+              longitude: blockWithLocation.longitude,
+              adm4Code: blockWithLocation.adm4Code,
+            })
           : null;
         const cached = cacheKey ? readCachedWeather(cacheKey) : null;
         if (cached) {
