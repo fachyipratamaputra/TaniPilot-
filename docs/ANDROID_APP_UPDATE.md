@@ -42,7 +42,7 @@ Gunakan versi stabil `MAJOR.MINOR.PATCH`, misalnya `1.0.1`, `1.1.0`, atau
 Nilai `minor` dan `patch` masing-masing harus 0–999 dan hasil harus berada
 dalam rentang Android. Skema ini memastikan setiap versi patch, minor, atau
 major yang lebih tinggi memiliki `versionCode` yang meningkat. Versi package
-yang berlaku saat dokumentasi ini ditulis adalah `0.1.0` (code `1000`).
+terbaru saat ini adalah `0.1.2` (code `1002`).
 
 Setelah mengganti versi, sinkronkan proyek native:
 
