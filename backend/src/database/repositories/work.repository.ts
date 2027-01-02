@@ -4,6 +4,11 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { ApprovalDecision, WorkScheduleStatus } from '../../common/domain.enums';
+import {
+  reportPageScope,
+  type CursorPage,
+  type ReportPageQuery,
+} from '../../common/report-pagination';
 import { COLLECTIONS } from '../firestore/collections';
 import { encodeJson, newId, normalizeId, now, uniqueKeys } from '../firestore/codec';
 import type {
@@ -123,6 +128,52 @@ export class WorkRepository extends BaseRepository {
       );
     }
     return this.list<WorkSchedule>(query.orderBy(field, direction).limit(filter.limit));
+  }
+
+  listSchedulesPage(
+    ownerId: string,
+    options: ReportPageQuery,
+  ): Promise<CursorPage<WorkSchedule>> {
+    let query = this.ownedBy(COLLECTIONS.workSchedules, ownerId).where('isSimulation', '==', false);
+    if (options.fromDate) query = query.where('scheduledAt', '>=', options.fromDate);
+    if (options.toDate) query = query.where('scheduledAt', '<=', options.toDate);
+    return this.listCursorPage(
+      COLLECTIONS.workSchedules,
+      query.orderBy('scheduledAt', 'asc'),
+      ownerId,
+      {
+        ...options,
+        cursorScope: reportPageScope(ownerId, COLLECTIONS.workSchedules, 'scheduledAt:asc', options),
+        isValidCursor: (snapshot) => snapshot.get('isSimulation') === false,
+      },
+    );
+  }
+
+  listRealizationsPage(
+    ownerId: string,
+    options: ReportPageQuery,
+  ): Promise<CursorPage<WorkRealization>> {
+    let query = this.ownedBy(COLLECTIONS.workRealizations, ownerId);
+    if (options.fromDate) query = query.where('actualDate', '>=', options.fromDate);
+    if (options.toDate) query = query.where('actualDate', '<=', options.toDate);
+    return this.listCursorPage(
+      COLLECTIONS.workRealizations,
+      query.orderBy('actualDate', 'asc'),
+      ownerId,
+      {
+        ...options,
+        cursorScope: reportPageScope(
+          ownerId,
+          COLLECTIONS.workRealizations,
+          'actualDate:asc',
+          options,
+        ),
+      },
+    );
+  }
+
+  getSchedulesByIds(ownerId: string, ids: string[]): Promise<Map<string, WorkSchedule>> {
+    return this.getManyOwned<WorkSchedule>(COLLECTIONS.workSchedules, ownerId, ids);
   }
 
   countSchedules(ownerId: string, statuses: WorkScheduleStatus[]): Promise<number> {

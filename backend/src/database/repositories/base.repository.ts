@@ -1,7 +1,24 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import type { DocumentReference, Query, Transaction } from 'firebase-admin/firestore';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import type {
+  DocumentReference,
+  DocumentSnapshot,
+  Query,
+  Transaction,
+} from 'firebase-admin/firestore';
 import { decodeDoc, normalizeId } from '../firestore/codec';
 import { FirestoreService } from '../firestore/firestore.service';
+import {
+  decodeReportCursor,
+  encodeReportCursor,
+  type CursorPage,
+} from '../../common/report-pagination';
 
 export interface OwnedMessages {
   notFound: string;
@@ -60,6 +77,69 @@ export abstract class BaseRepository {
   protected async list<T>(query: Query, tx?: Transaction): Promise<T[]> {
     const snapshot = tx ? await tx.get(query) : await query.get();
     return snapshot.docs.map((doc) => decodeDoc<T>(doc.data()));
+  }
+
+  private readonly pageLogger = new Logger('ReportPagination');
+
+  protected async listCursorPage<T extends { ownerId: string }>(
+    collection: string,
+    query: Query,
+    ownerId: string,
+    options: {
+      cursor?: string;
+      limit: number;
+      cursorScope: string;
+      isValidCursor?: (snapshot: DocumentSnapshot) => boolean;
+    },
+  ): Promise<CursorPage<T>> {
+    this.requireOwnerId(ownerId);
+    let cursorId: string | null = null;
+    if (options.cursor) {
+      const decodedCursor = decodeReportCursor(options.cursor);
+      if (!decodedCursor || decodedCursor.scope !== options.cursorScope) {
+        throw new BadRequestException('Cursor halaman tidak sesuai dengan filter laporan.');
+      }
+      cursorId = decodedCursor.id;
+    }
+
+    try {
+      if (cursorId) {
+        const cursorSnapshot = await this.ref(collection, cursorId).get();
+        if (
+          !cursorSnapshot.exists ||
+          cursorSnapshot.get('ownerId') !== ownerId ||
+          (options.isValidCursor && !options.isValidCursor(cursorSnapshot))
+        ) {
+          throw new BadRequestException('Cursor halaman tidak valid atau sudah kedaluwarsa.');
+        }
+        query = query.startAfter(cursorSnapshot);
+      }
+
+      const snapshot = await query.limit(options.limit + 1).get();
+      const hasMore = snapshot.docs.length > options.limit;
+      const docs = snapshot.docs.slice(0, options.limit);
+      const lastDocument = docs.at(-1);
+      return {
+        items: docs.map((doc) => decodeDoc<T>(doc.data())),
+        nextCursor:
+          hasMore && lastDocument
+            ? encodeReportCursor(lastDocument.id, options.cursorScope)
+            : null,
+        hasMore,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      const code = (error as { code?: unknown } | null)?.code;
+      this.pageLogger.warn(`Query pagination gagal pada koleksi ${collection} (code=${String(code ?? 'unknown')}).`);
+      if (code === 9 || code === 'failed-precondition') {
+        throw new ServiceUnavailableException(
+          'Indeks laporan belum siap di database. Silakan coba beberapa saat lagi.',
+        );
+      }
+      throw new ServiceUnavailableException(
+        'Gagal memuat halaman laporan dari database. Silakan coba beberapa saat lagi.',
+      );
+    }
   }
 
   protected ownedBy(collection: string, ownerId: string): Query {

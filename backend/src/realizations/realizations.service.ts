@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import type { ReportPageQuery } from '../common/report-pagination';
 import { WorkRepository } from '../database/repositories/work.repository';
 import { ConfirmRealizationDto } from './dto/realization.dto';
 
@@ -56,5 +57,21 @@ export class RealizationsService {
 
   getBySchedule(ownerId: string, workScheduleId: string) {
     return this.work.getRealization(ownerId, workScheduleId);
+  }
+
+  async listReportPage(ownerId: string, query: ReportPageQuery) {
+    const page = await this.work.listRealizationsPage(ownerId, query);
+    const schedules = await this.work.getSchedulesByIds(
+      ownerId,
+      page.items.map((realization) => realization.workScheduleId),
+    );
+    return {
+      ...page,
+      items: page.items.map((realization) => ({
+        id: realization.id,
+        realization,
+        schedule: schedules.get(realization.workScheduleId) ?? null,
+      })),
+    };
   }
 }

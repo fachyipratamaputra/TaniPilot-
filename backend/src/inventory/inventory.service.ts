@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { InventoryCategory } from '../common/domain.enums';
+import type { ReportPageQuery } from '../common/report-pagination';
 import { InventoryRepository } from '../database/repositories/inventory.repository';
 import {
   CreateInventoryItemDto,
@@ -63,9 +64,21 @@ export class InventoryService {
     }
 
     const movements = await this.inventory.listMovements(ownerId, { itemId, limit: 100 });
+    return this.attachMovementItems(ownerId, movements);
+  }
+
+  async listMovementsPage(ownerId: string, options: ReportPageQuery) {
+    const page = await this.inventory.listMovementsPage(ownerId, options);
+    return {
+      ...page,
+      items: await this.attachMovementItems(ownerId, page.items),
+    };
+  }
+
+  private async attachMovementItems<T extends { itemId: string }>(ownerId: string, movements: T[]) {
     const items = await this.inventory.getItemsByIds(
       ownerId,
-      movements.map((m) => m.itemId),
+      movements.map((movement) => movement.itemId),
     );
     return movements.map((movement) => {
       const item = items.get(movement.itemId);

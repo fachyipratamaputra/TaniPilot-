@@ -14,6 +14,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InventoryCategory } from '../common/domain.enums';
 import { CurrentUser } from '../common/current-user.decorator';
+import { parseReportPageQuery } from '../common/report-pagination';
 import { AuthenticatedUser, SupabaseAuthGuard } from '../common/supabase-auth.guard';
 import {
   CreateInventoryItemDto,
@@ -57,6 +58,25 @@ export class InventoryController {
     @Query('itemId', new ParseUUIDPipe({ optional: true })) itemId?: string,
   ) {
     return this.inventoryService.listMovements(user.id, itemId);
+  }
+
+  @Get('movements/report-page')
+  @ApiQuery({ name: 'fromDate', required: false, type: String })
+  @ApiQuery({ name: 'toDate', required: false, type: String })
+  @ApiQuery({ name: 'cursor', required: false, type: String })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiOperation({ summary: 'Ambil satu halaman mutasi stok aktual untuk laporan periode' })
+  listMovementReportPage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.inventoryService.listMovementsPage(
+      user.id,
+      parseReportPageQuery({ fromDate, toDate, cursor, limit }),
+    );
   }
 
   @Post('movements')

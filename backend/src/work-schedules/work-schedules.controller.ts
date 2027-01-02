@@ -15,6 +15,7 @@ import { DoseRulesRepository } from '../database/repositories/dose-rules.reposit
 import { FarmRepository } from '../database/repositories/farm.repository';
 import { InventoryRepository } from '../database/repositories/inventory.repository';
 import { WorkRepository } from '../database/repositories/work.repository';
+import { parseReportPageQuery } from '../common/report-pagination';
 
 @ApiTags('Work Schedules')
 @ApiBearerAuth()
@@ -54,10 +55,37 @@ export class WorkSchedulesController {
       orderBy: 'createdAt_desc',
       limit: 30,
     });
+    return this.enrichSchedules(user.id, schedules);
+  }
+
+  @Get('report-page')
+  @ApiQuery({ name: 'fromDate', required: false, type: String })
+  @ApiQuery({ name: 'toDate', required: false, type: String })
+  @ApiQuery({ name: 'cursor', required: false, type: String })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiOperation({
+    summary: 'Ambil satu halaman jadwal aktual milik pengelola untuk laporan berbasis periode',
+  })
+  async reportPage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const query = parseReportPageQuery({ fromDate, toDate, cursor, limit });
+    const page = await this.work.listSchedulesPage(user.id, query);
+    return {
+      ...page,
+      items: await this.enrichSchedules(user.id, page.items),
+    };
+  }
+
+  private async enrichSchedules(ownerId: string, schedules: Awaited<ReturnType<WorkRepository['listSchedules']>>) {
     const [blocks, items, rules] = await Promise.all([
-      this.farm.getBlocksByIds(user.id, schedules.map((s) => s.blockId)),
-      this.inventory.getItemsByIds(user.id, schedules.map((s) => s.inventoryItemId)),
-      this.doseRules.getRulesByIds(user.id, schedules.map((s) => s.doseRuleId)),
+      this.farm.getBlocksByIds(ownerId, schedules.map((schedule) => schedule.blockId)),
+      this.inventory.getItemsByIds(ownerId, schedules.map((schedule) => schedule.inventoryItemId)),
+      this.doseRules.getRulesByIds(ownerId, schedules.map((schedule) => schedule.doseRuleId)),
     ]);
 
     return schedules.map((schedule) => {
@@ -97,34 +125,6 @@ export class WorkSchedulesController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ) {
     const schedule = await this.work.getSchedule(user.id, id);
-    const [blocks, items, rules] = await Promise.all([
-      this.farm.getBlocksByIds(user.id, [schedule.blockId]),
-      this.inventory.getItemsByIds(user.id, [schedule.inventoryItemId]),
-      this.doseRules.getRulesByIds(user.id, [schedule.doseRuleId]),
-    ]);
-    const block = blocks.get(schedule.blockId);
-    const item = items.get(schedule.inventoryItemId ?? '');
-    const rule = rules.get(schedule.doseRuleId ?? '');
-    return {
-      ...schedule,
-      block: block ? { id: block.id, name: block.name, cropType: block.cropType } : null,
-      inventoryItem: item
-        ? {
-            id: item.id,
-            productName: item.productName,
-            currentStock: item.currentStock,
-            unit: item.unit,
-          }
-        : null,
-      doseRule: rule
-        ? {
-            id: rule.id,
-            productName: rule.productName,
-            doseAmount: rule.doseAmount,
-            doseUnit: rule.doseUnit,
-            verificationStatus: rule.verificationStatus,
-          }
-        : null,
-    };
+    return (await this.enrichSchedules(user.id, [schedule]))[0];
   }
 }

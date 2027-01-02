@@ -147,6 +147,20 @@
       ]
     },
     {
+      "collectionGroup": "work_realizations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "ownerId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "actualDate",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "work_schedules",
       "queryScope": "COLLECTION",
       "fields": [

@@ -4,6 +4,11 @@ import { COLLECTIONS } from '../firestore/collections';
 import { definedOnly, newId, normalizeId, now } from '../firestore/codec';
 import type { InventoryItem, StockMovement } from '../firestore/entities';
 import { FirestoreService } from '../firestore/firestore.service';
+import {
+  reportPageScope,
+  type CursorPage,
+  type ReportPageQuery,
+} from '../../common/report-pagination';
 import { BaseRepository } from './base.repository';
 import { compareText } from './farm.repository';
 
@@ -98,6 +103,24 @@ export class InventoryRepository extends BaseRepository {
     let query = this.ownedBy(COLLECTIONS.stockMovements, ownerId);
     if (options.itemId) query = query.where('itemId', '==', normalizeId(options.itemId));
     return this.list<StockMovement>(query.orderBy('createdAt', 'desc').limit(options.limit));
+  }
+
+  listMovementsPage(
+    ownerId: string,
+    options: ReportPageQuery,
+  ): Promise<CursorPage<StockMovement>> {
+    let query = this.ownedBy(COLLECTIONS.stockMovements, ownerId);
+    if (options.fromDate) query = query.where('createdAt', '>=', options.fromDate);
+    if (options.toDate) query = query.where('createdAt', '<=', options.toDate);
+    return this.listCursorPage(
+      COLLECTIONS.stockMovements,
+      query.orderBy('createdAt', 'desc'),
+      ownerId,
+      {
+        ...options,
+        cursorScope: reportPageScope(ownerId, COLLECTIONS.stockMovements, 'createdAt:desc', options),
+      },
+    );
   }
 
   async listMovementsSince(ownerId: string, since: Date, limit: number): Promise<StockMovement[]> {

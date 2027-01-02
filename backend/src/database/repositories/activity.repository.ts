@@ -4,6 +4,11 @@ import { COLLECTIONS } from '../firestore/collections';
 import { encodeJson, newId, normalizeId, now } from '../firestore/codec';
 import type { AuditLog, Block, Detection, Report } from '../firestore/entities';
 import { FirestoreService } from '../firestore/firestore.service';
+import {
+  reportPageScope,
+  type CursorPage,
+  type ReportPageQuery,
+} from '../../common/report-pagination';
 import { BaseRepository } from './base.repository';
 import { BLOCK_MESSAGES } from './farm.repository';
 
@@ -108,6 +113,21 @@ export class ActivityRepository extends BaseRepository {
   listAuditLogs(ownerId: string, limit: number): Promise<AuditLog[]> {
     return this.list<AuditLog>(
       this.ownedBy(COLLECTIONS.auditLogs, ownerId).orderBy('createdAt', 'desc').limit(limit),
+    );
+  }
+
+  listAuditLogsPage(ownerId: string, options: ReportPageQuery): Promise<CursorPage<AuditLog>> {
+    let query = this.ownedBy(COLLECTIONS.auditLogs, ownerId);
+    if (options.fromDate) query = query.where('createdAt', '>=', options.fromDate);
+    if (options.toDate) query = query.where('createdAt', '<=', options.toDate);
+    return this.listCursorPage(
+      COLLECTIONS.auditLogs,
+      query.orderBy('createdAt', 'desc'),
+      ownerId,
+      {
+        ...options,
+        cursorScope: reportPageScope(ownerId, COLLECTIONS.auditLogs, 'createdAt:desc', options),
+      },
     );
   }
 

@@ -7,13 +7,19 @@ import { demoId, seedDemoData } from "../scripts/demo-data";
 import { AppModule } from "../src/app.module";
 import { SupabaseService } from "../src/common/supabase.service";
 import { FirestoreService } from "../src/database/firestore/firestore.service";
+import { ActivityRepository } from "../src/database/repositories/activity.repository";
+import { InventoryRepository } from "../src/database/repositories/inventory.repository";
 import { TaniPilotDataService } from "../src/database/repositories/tanipilot-data.service";
+import { WorkRepository } from "../src/database/repositories/work.repository";
 import { KnowledgeBaseService } from "../src/knowledge-base/knowledge-base.service";
 import { clearFirestore } from "./emulator";
 
 describe("Data demo jeruk dan riwayat rekomendasi (Firestore Emulator)", () => {
   let app: INestApplication<App>;
   let data: TaniPilotDataService;
+  let activity: ActivityRepository;
+  let work: WorkRepository;
+  let inventory: InventoryRepository;
   let firestore: FirestoreService;
   const owner = randomUUID();
   const other = randomUUID();
@@ -57,6 +63,9 @@ describe("Data demo jeruk dan riwayat rekomendasi (Firestore Emulator)", () => {
     );
     await app.init();
     data = app.get(TaniPilotDataService);
+    activity = app.get(ActivityRepository);
+    work = app.get(WorkRepository);
+    inventory = app.get(InventoryRepository);
     firestore = app.get(FirestoreService);
     await clearFirestore();
     ({ orchardId, blockId } = await seedDemoData(firestore.db, owner));
@@ -255,7 +264,7 @@ describe("Data demo jeruk dan riwayat rekomendasi (Firestore Emulator)", () => {
     }
   });
 
-  it("pengguna lain tidak bisa membaca atau menulis, dan hapus kebun ikut membersihkan", async () => {
+  it("pengguna lain tidak bisa membaca atau menulis rekomendasi milik pengguna lain", async () => {
     const [session] = await data.listRecommendations(owner);
     await expect(data.getRecommendation(other, session.id)).rejects.toThrow(
       "akses",
@@ -267,6 +276,210 @@ describe("Data demo jeruk dan riwayat rekomendasi (Firestore Emulator)", () => {
     await request(app.getHttpServer())
       .get("/api/v1/recommendations")
       .expect(401);
+
+  });
+
+  it("endpoint laporan memuat halaman berurutan, menerapkan filter, dan membatasi data per pemilik", async () => {
+    const foreignLog = await activity.appendAuditLog(other, {
+      actorType: "USER",
+      action: "FOREIGN_TEST_EVENT",
+      entityType: "Test",
+    });
+    const first = await request(app.getHttpServer())
+      .get("/api/v1/reports/audit-logs/page?fromDate=2020-01-01&limit=1")
+      .set("Authorization", "Bearer token-owner")
+      .expect(200);
+    expect(first.body.items).toHaveLength(1);
+    expect(first.body.hasMore).toBe(true);
+
+    const rows = [...first.body.items];
+    let cursor = first.body.nextCursor as string;
+    while (cursor) {
+      const page = await request(app.getHttpServer())
+        .get(`/api/v1/reports/audit-logs/page?fromDate=2020-01-01&limit=1&cursor=${encodeURIComponent(cursor)}`)
+        .set("Authorization", "Bearer token-owner")
+        .expect(200);
+      rows.push(...page.body.items);
+      cursor = page.body.nextCursor;
+      if (!page.body.hasMore) break;
+    }
+
+    expect(rows.length).toBeGreaterThan(1);
+    expect(new Set(rows.map((row: { id: string }) => row.id)).size).toBe(rows.length);
+    expect(rows.some((row: { id: string }) => row.id === foreignLog.id)).toBe(false);
+
+    const changedRange = await request(app.getHttpServer())
+      .get(`/api/v1/reports/audit-logs/page?fromDate=2021-01-01&limit=1&cursor=${encodeURIComponent(first.body.nextCursor)}`)
+      .set("Authorization", "Bearer token-owner")
+      .expect(400);
+    expect(changedRange.body.message).toContain("filter laporan");
+
+    const futureRange = await request(app.getHttpServer())
+      .get("/api/v1/reports/audit-logs/page?fromDate=2999-01-01&limit=1")
+      .set("Authorization", "Bearer token-owner")
+      .expect(200);
+    expect(futureRange.body.items).toEqual([]);
+    expect(futureRange.body.hasMore).toBe(false);
+
+    await request(app.getHttpServer())
+      .get("/api/v1/reports/audit-logs/page?limit=1")
+      .expect(401);
+
+    // Uji pagination, filter tanggal, deduplikasi, dan isolasi pemilik pada:
+    // work-schedules/report-page, realizations/report-page, inventory/movements/report-page
+    const otherOrchard = await seedDemoData(firestore.db, other);
+    const item = await inventory.createItem(owner, {
+      productName: "Pupuk NPK Uji",
+      category: "FERTILIZER",
+      activeIngredient: "NPK",
+      currentStock: 20,
+      unit: "kg",
+      minimumStock: 2,
+      notes: null,
+      isSimulation: false,
+    });
+    const otherItem = await inventory.createItem(other, {
+      productName: "Pupuk Asing",
+      category: "FERTILIZER",
+      activeIngredient: "NPK",
+      currentStock: 10,
+      unit: "kg",
+      minimumStock: 1,
+      notes: null,
+      isSimulation: false,
+    });
+    const foreignMovement = (
+      await inventory.applyMovement(other, {
+        itemId: otherItem.id,
+        movementType: "IN",
+        quantityChange: 5,
+        referenceNote: "Milik pengguna lain",
+      })
+    ).movement;
+
+    const sched1 = await work.saveDraft(owner, {
+      blockId,
+      inventoryItemId: item.id,
+      title: "Pemupukan 1",
+      workType: "FERTILIZATION",
+      scheduledAt: new Date("2026-06-01T01:00:00.000Z"),
+      plannedQuantity: 2,
+      plannedUnit: "kg",
+      generatedByAi: true,
+      recommendationReason: "Uji halaman 1",
+    });
+    const sched2 = await work.saveDraft(owner, {
+      blockId,
+      inventoryItemId: item.id,
+      title: "Pemupukan 2",
+      workType: "FERTILIZATION",
+      scheduledAt: new Date("2026-06-10T01:00:00.000Z"),
+      plannedQuantity: 3,
+      plannedUnit: "kg",
+      generatedByAi: false,
+    });
+    const foreignSched = await work.saveDraft(other, {
+      blockId: otherOrchard.blockId,
+      title: "Jadwal asing",
+      workType: "INSPECTION",
+      scheduledAt: new Date("2026-06-05T01:00:00.000Z"),
+    });
+
+    await work.saveApproval(owner, {
+      workScheduleId: sched1.id,
+      decision: "APPROVED",
+      nextStatus: "APPROVED",
+    });
+    await work.saveApproval(owner, {
+      workScheduleId: sched2.id,
+      decision: "APPROVED",
+      nextStatus: "APPROVED",
+    });
+    const real1 = (
+      await work.confirmRealization(owner, {
+        workScheduleId: sched1.id,
+        idempotencyKey: "real-page-1",
+        actualDate: new Date("2026-06-02T01:00:00.000Z"),
+        actualQuantityUsed: 2,
+        quantityUnit: "kg",
+      })
+    ).realization;
+    const real2 = (
+      await work.confirmRealization(owner, {
+        workScheduleId: sched2.id,
+        idempotencyKey: "real-page-2",
+        actualDate: new Date("2026-06-11T01:00:00.000Z"),
+        actualQuantityUsed: 3,
+        quantityUnit: "kg",
+      })
+    ).realization;
+
+    const collectAll = async (path: string) => {
+      const items: Array<{ id: string }> = [];
+      let pageCursor: string | undefined;
+      for (let guard = 0; guard < 20; guard += 1) {
+        const sep = path.includes("?") ? "&" : "?";
+        const url = `${path}${sep}limit=1${pageCursor ? `&cursor=${encodeURIComponent(pageCursor)}` : ""}`;
+        const res = await request(app.getHttpServer())
+          .get(url)
+          .set("Authorization", "Bearer token-owner")
+          .expect(200);
+        items.push(...res.body.items);
+        if (!res.body.hasMore) return items;
+        pageCursor = res.body.nextCursor as string;
+      }
+      throw new Error(`Pagination tidak selesai untuk ${path}`);
+    };
+
+    const scheduleRows = await collectAll(
+      "/api/v1/work-schedules/report-page?fromDate=2026-06-01&toDate=2026-06-30",
+    );
+    expect(scheduleRows.map((row) => row.id)).toEqual([sched1.id, sched2.id]);
+    expect(scheduleRows.some((row) => row.id === foreignSched.id)).toBe(false);
+
+    const realizationRows = await collectAll(
+      "/api/v1/realizations/report-page?fromDate=2026-06-01&toDate=2026-06-30",
+    );
+    expect(realizationRows.map((row) => row.id)).toEqual([real1.id, real2.id]);
+
+    const movementRows = await collectAll(
+      "/api/v1/inventory/movements/report-page?fromDate=2020-01-01",
+    );
+    expect(movementRows.length).toBeGreaterThanOrEqual(3); // stok awal + 2 realisasi
+    expect(new Set(movementRows.map((row) => row.id)).size).toBe(movementRows.length);
+    expect(movementRows.some((row) => row.id === foreignMovement.id)).toBe(false);
+
+    for (const protectedPath of [
+      "/api/v1/work-schedules/report-page",
+      "/api/v1/realizations/report-page",
+      "/api/v1/inventory/movements/report-page",
+    ]) {
+      await request(app.getHttpServer()).get(protectedPath).expect(401);
+    }
+  });
+
+  it("riwayat dan detail rekomendasi hanya dibaca dan tetap terikat ke akun", async () => {
+    const created = await data.startRecommendation(owner, input("read-only-check"));
+    const before = created.session.status;
+    const list = await request(app.getHttpServer())
+      .get(`/api/v1/recommendations?orchardId=${orchardId}`)
+      .set("Authorization", "Bearer token-owner")
+      .expect(200);
+    expect(list.body.some((item: { id: string }) => item.id === created.session.id)).toBe(true);
+
+    const detail = await request(app.getHttpServer())
+      .get(`/api/v1/recommendations/${created.session.id}`)
+      .set("Authorization", "Bearer token-owner")
+      .expect(200);
+    expect(detail.body.initialRecommendation.summary).toBe(
+      created.session.initialRecommendation.summary,
+    );
+    expect(detail.body.status).toBe(before);
+    await request(app.getHttpServer())
+      .get(`/api/v1/recommendations/${created.session.id}`)
+      .set("Authorization", "Bearer token-other")
+      .expect(403);
+    expect((await data.getRecommendation(owner, created.session.id)).status).toBe(before);
 
     await request(app.getHttpServer())
       .delete(`/api/v1/orchards/${orchardId}`)
