@@ -13,6 +13,13 @@ export const CropType = {
   GUAVA: 'GUAVA',
   /** Legacy Firestore/PostgreSQL value; new records should use GUAVA. */
   CRYSTAL_GUAVA: 'CRYSTAL_GUAVA',
+  OIL_PALM: 'OIL_PALM',
+  RUBBER: 'RUBBER',
+  COFFEE: 'COFFEE',
+  COCOA: 'COCOA',
+  TEA: 'TEA',
+  COCONUT: 'COCONUT',
+  SUGARCANE: 'SUGARCANE',
   OTHER: 'OTHER',
 } as const;
 export type CropType = (typeof CropType)[keyof typeof CropType];
