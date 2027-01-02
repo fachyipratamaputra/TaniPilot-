@@ -13,18 +13,22 @@ Pengelola kebun tetap menjadi pengambil keputusan akhir sebelum rencana kerja di
 APK Agrowana untuk demo dan pengujian:
 
 - Versi: **0.1.1** (version code **1001**)
-- Ukuran: sekitar **14,65 MiB**
+- Ukuran: **15.365.404 byte** (sekitar **14,65 MiB**)
 - Jenis: **Debug APK** — bukan rilis produksi jangka panjang
 - Application ID: `id.tanipilot.app`
 - Nama file: `app-debug.apk`
 - Lokasi file di proyek: `frontend/android/app/build/outputs/apk/debug/app-debug.apk`
 
-Saat ini APK belum tersedia sebagai GitHub Release. Panitia dapat meminta tautan unduhan APK kepada penyelenggara atau pengembang. Jangan menganggap file di dalam repository otomatis tersedia untuk diunduh melalui GitHub.
+### Download APK AGROWANA v0.1.1
+
+- [Download APK Agrowana v0.1.1](https://github.com/fachyipratamaputra/TaniPilot-/releases/download/v0.1.1/app-debug.apk)
+- [Buka halaman GitHub Release v0.1.1](https://github.com/fachyipratamaputra/TaniPilot-/releases/tag/v0.1.1)
+- Format: **APK**
 
 ### A. Mengunduh APK
 
-1. Buka tautan unduhan APK Agrowana yang diberikan penyelenggara atau pengembang.
-2. Tekan **Download/Unduh**.
+1. Buka [halaman GitHub Release Agrowana](https://github.com/fachyipratamaputra/TaniPilot-/releases/tag/v0.1.1).
+2. Pilih file `app-debug.apk` atau tekan [Download APK Agrowana v0.1.1](https://github.com/fachyipratamaputra/TaniPilot-/releases/download/v0.1.1/app-debug.apk).
 3. Tunggu hingga file `app-debug.apk` selesai diunduh.
 4. Buka folder **Downloads/Unduhan** pada HP.
 
@@ -55,7 +59,7 @@ Nama menu dapat berbeda tergantung merek HP dan versi Android.
 
 | Masalah | Solusi |
 |---|---|
-| App not installed | Pastikan APK selesai diunduh dan file tidak rusak. Minta tautan unduhan baru kepada pengembang jika perlu. |
+| App not installed | Pastikan APK selesai diunduh dan file tidak rusak. Unduh ulang dari halaman GitHub Release jika perlu. |
 | Install unknown apps blocked | Aktifkan izin instalasi dari browser atau aplikasi File Manager yang digunakan. |
 | Signature mismatch | Hubungi pengembang. Jangan uninstall aplikasi sebelum data diamankan. |
 | Download gagal | Periksa koneksi internet dan ruang penyimpanan HP. |
@@ -63,7 +67,7 @@ Nama menu dapat berbeda tergantung merek HP dan versi Android.
 
 ### Catatan keamanan
 
-- Unduh APK hanya dari tautan resmi yang diberikan penyelenggara atau pengembang.
+- Unduh APK hanya dari [GitHub Release resmi Agrowana](https://github.com/fachyipratamaputra/TaniPilot-/releases/tag/v0.1.1).
 - Jangan mengunduh APK dari sumber yang tidak dikenal.
 - Jangan membagikan keystore atau file kredensial.
 - Jangan memasukkan password keystore ke README atau membagikannya kepada panitia.
