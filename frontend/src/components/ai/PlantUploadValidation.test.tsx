@@ -202,7 +202,37 @@ describe('Plant image upload validation across all 3 frontend upload flows', () 
     });
   });
 
-  it('AiAssistantPage photo modal rejects invalid MIME and files > 4 MB, while accepting exact 4 MB JPEG', async () => {
+  it('AiAssistantPage inline composer rejects invalid MIME and files > 4 MB, while accepting exact 4 MB JPEG', async () => {
+    vi.mocked(apiClient.sendAiChatMessage).mockResolvedValue({
+      conversationId: 'conv-val-1',
+      title: 'Cek Foto',
+      model: 'gemini-test',
+      userMessage: {
+        id: 'u-val',
+        conversationId: 'conv-val-1',
+        role: 'USER',
+        content: 'Cek foto',
+        createdAt: new Date().toISOString(),
+      },
+      assistantMessage: {
+        id: 'a-val',
+        conversationId: 'conv-val-1',
+        role: 'ASSISTANT',
+        content: 'Indikasi awal diterima.',
+        createdAt: new Date().toISOString(),
+      },
+      toolExecutions: [],
+      createdDrafts: [],
+    });
+    vi.mocked(apiClient.getAiConversation).mockResolvedValue({
+      id: 'conv-val-1',
+      ownerId: 'user-1',
+      title: 'Cek Foto',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      messages: [],
+    });
+
     render(
       <MemoryRouter initialEntries={['/ai-assistant']}>
         <AuthContext.Provider value={mockAuthValue}>
@@ -213,17 +243,13 @@ describe('Plant image upload validation across all 3 frontend upload flows', () 
       </MemoryRouter>,
     );
 
-    expect((await screen.findAllByText('TaniPilot AI')).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByText('Lampirkan Foto'));
-    await screen.findByText(/Format JPEG, PNG, atau WEBP \(maks\. 4 MB\)/i);
-
-    const fileInputs = document.body.querySelectorAll('input[type="file"]');
-    const modalInput = fileInputs[fileInputs.length - 1] as HTMLInputElement;
-    expect(modalInput).toBeTruthy();
+    expect((await screen.findAllByText('AI Agent')).length).toBeGreaterThan(0);
+    const galleryInput = screen.getByLabelText(/Input gambar galeri/i) as HTMLInputElement;
+    expect(galleryInput).toBeTruthy();
 
     // 1. Reject unsupported MIME type
     const badMime = new File(['gif-bytes'], 'anim.gif', { type: 'image/gif' });
-    fireEvent.change(modalInput, { target: { files: [badMime] } });
+    fireEvent.change(galleryInput, { target: { files: [badMime] } });
     expect(await screen.findByText(/Format gambar tidak didukung/i)).toBeTruthy();
     expect(apiClient.detectPlantImage).not.toHaveBeenCalled();
 
@@ -233,7 +259,7 @@ describe('Plant image upload validation across all 3 frontend upload flows', () 
       'terlalu-besar.jpg',
       { type: 'image/jpeg' },
     );
-    fireEvent.change(modalInput, { target: { files: [oversized] } });
+    fireEvent.change(galleryInput, { target: { files: [oversized] } });
     expect(await screen.findByText(/Maksimal ukuran file adalah 4 MB/i)).toBeTruthy();
     expect(apiClient.detectPlantImage).not.toHaveBeenCalled();
 
@@ -241,11 +267,12 @@ describe('Plant image upload validation across all 3 frontend upload flows', () 
     const exactLimit = new File([new Uint8Array(MAX_PLANT_IMAGE_SIZE_BYTES)], 'pas-4mb.jpg', {
       type: 'image/jpeg',
     });
-    fireEvent.change(modalInput, { target: { files: [exactLimit] } });
-    const sendBtn = await screen.findByText(/Kirim & Analisis Foto/i);
+    fireEvent.change(galleryInput, { target: { files: [exactLimit] } });
+    expect(await screen.findByAltText(/Pratinjau foto tanaman/i)).toBeTruthy();
+
+    const sendBtn = screen.getByRole('button', { name: /Kirim pesan/i }) as HTMLButtonElement;
     await waitFor(() => {
-      const ionBtn = sendBtn.closest('ion-button') as (HTMLElement & { disabled?: boolean }) | null;
-      expect(ionBtn?.disabled).toBe(false);
+      expect(sendBtn.disabled).toBe(false);
     });
     fireEvent.click(sendBtn);
     await waitFor(() => {

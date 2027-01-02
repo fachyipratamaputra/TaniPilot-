@@ -62,7 +62,7 @@ function renderAiPage(initialEntry = '/ai-assistant') {
   );
 }
 
-describe('TaniPilot AI Unified Page & Helpers', () => {
+describe('Agrowana AI Unified Page & Helpers', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(apiClient.getAiConversations).mockResolvedValue([]);
@@ -113,12 +113,16 @@ describe('TaniPilot AI Unified Page & Helpers', () => {
     expect(screen.getByText('Daun menggulung')).toBeTruthy();
   });
 
-  it('renders unified TaniPilot AI page with Chat AI & Deteksi Tanaman tabs and no technical jargon', async () => {
+  it('renders unified AI Agent Chat workspace WITHOUT separate Deteksi Tanaman tab and with inline photo/camera controls', async () => {
     renderAiPage();
 
-    expect((await screen.findAllByText('TaniPilot AI')).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('tab', { name: /Chat AI/i })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: /Deteksi Tanaman/i })).toBeTruthy();
+    expect((await screen.findAllByText('AI Agent')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole('tab', { name: /Deteksi Tanaman/i })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Chat AI/i })).toBeNull();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByRole('button', { name: /Ambil foto dengan kamera/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Unggah foto dari galeri/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Kirim pesan/i })).toBeTruthy();
     expect(screen.getByText(/Ada yang bisa dibantu untuk kebun Anda hari ini/i)).toBeTruthy();
 
     const bodyText = document.body.textContent ?? '';
@@ -138,15 +142,156 @@ describe('TaniPilot AI Unified Page & Helpers', () => {
     for (const label of forbiddenLabels) {
       expect(bodyText.toLowerCase()).not.toContain(label.toLowerCase());
     }
-
-    // Switch to Deteksi Tanaman tab inside the same page
-    fireEvent.click(screen.getByRole('tab', { name: /Deteksi Tanaman/i }));
-    expect(await screen.findByText(/Unggah & Analisis Foto Tanaman/i)).toBeTruthy();
   });
 
-  it('opens Deteksi Tanaman tab directly when ?tab=detect query is present', async () => {
-    renderAiPage('/ai-assistant?tab=detect');
-    expect(await screen.findByText(/Unggah & Analisis Foto Tanaman/i)).toBeTruthy();
+  it('integrates Gemini Vision photo upload with question and RAG references directly inside Chat AI', async () => {
+    vi.mocked(apiClient.detectPlantImage).mockResolvedValue({
+      detection: {
+        id: 'det-vision-1',
+        ownerId: 'user-1',
+        blockId: null,
+        storagePath: 'user-1/general/daun.jpg',
+        mimeType: 'image/jpeg',
+        suspectedIssue: 'Indikasi awal bercak daun',
+        visualSymptoms: ['Bercak kecokelatan pada tepi daun'],
+        followUpAdvice: 'Periksa kelembapan tajuk dan sanitasi daun jatuh.',
+        confidenceScore: null,
+        confidenceNote: 'Indikasi visual awal, bukan diagnosis pasti.',
+        possibleCauses: ['Infeksi jamur awal'],
+        limitations: 'Indikasi awal berbasis foto, bukan diagnosis pasti.',
+        signedImageUrl: 'https://signed.example.test/daun.jpg',
+        isSimulation: false,
+        createdAt: new Date().toISOString(),
+      },
+      possibleCauses: ['Infeksi jamur awal'],
+      limitations: 'Indikasi awal berbasis foto, bukan diagnosis pasti.',
+      signedImageUrl: 'https://signed.example.test/daun.jpg',
+      references: [
+        {
+          id: 'ref-1',
+          title: 'Panduan Pengelolaan Bercak Daun',
+          source: 'Basis Pengetahuan Agronomi',
+          url: 'https://example.org/bercak-daun',
+          documentId: 'doc-1',
+          topic: 'Penyakit Daun',
+          issueName: 'Bercak Daun',
+          accessedAt: '2027-01-01T00:00:00.000Z',
+          score: 0.9,
+          matchedTerms: ['bercak'],
+          limitations: 'Referensi umum.',
+        },
+      ],
+    });
+    vi.mocked(apiClient.sendAiChatMessage).mockResolvedValue({
+      conversationId: 'conv-vision-1',
+      title: 'Analisis Foto Daun',
+      model: 'gemini-3.5-flash-lite',
+      userMessage: {
+        id: 'u-v1',
+        conversationId: 'conv-vision-1',
+        role: 'USER',
+        content: 'Ini tanaman saya kenapa ya?',
+        metadata: {
+          contextRef: { detectionId: 'det-vision-1' },
+        },
+        createdAt: new Date().toISOString(),
+      },
+      assistantMessage: {
+        id: 'a-v1',
+        conversationId: 'conv-vision-1',
+        role: 'ASSISTANT',
+        content: 'Dari foto tampak indikasi awal bercak daun. Ini bukan diagnosis pasti.',
+        metadata: {
+          activeAnalysis: {
+            detectionId: 'det-vision-1',
+            suspectedIssue: 'Indikasi awal bercak daun',
+            visualSymptoms: ['Bercak kecokelatan pada tepi daun'],
+            possibleCauses: ['Infeksi jamur awal'],
+            limitations: 'Indikasi awal berbasis foto, bukan diagnosis pasti.',
+            sourceLabel: 'Analisis Foto Tanaman',
+            recordedAt: new Date().toISOString(),
+          },
+        },
+        createdAt: new Date().toISOString(),
+      },
+      toolExecutions: [],
+      createdDrafts: [],
+    });
+    vi.mocked(apiClient.getAiConversation).mockResolvedValue({
+      id: 'conv-vision-1',
+      ownerId: 'user-1',
+      title: 'Analisis Foto Daun',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      messages: [
+        {
+          id: 'u-v1',
+          conversationId: 'conv-vision-1',
+          role: 'USER',
+          content: 'Ini tanaman saya kenapa ya?',
+          metadata: {
+            contextRef: { detectionId: 'det-vision-1' },
+          },
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: 'a-v1',
+          conversationId: 'conv-vision-1',
+          role: 'ASSISTANT',
+          content: 'Dari foto tampak indikasi awal bercak daun. Ini bukan diagnosis pasti.',
+          metadata: {
+            activeAnalysis: {
+              detectionId: 'det-vision-1',
+              suspectedIssue: 'Indikasi awal bercak daun',
+              visualSymptoms: ['Bercak kecokelatan pada tepi daun'],
+              possibleCauses: ['Infeksi jamur awal'],
+              limitations: 'Indikasi awal berbasis foto, bukan diagnosis pasti.',
+              sourceLabel: 'Analisis Foto Tanaman',
+              recordedAt: new Date().toISOString(),
+            },
+          },
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    });
+
+    renderAiPage();
+
+    expect((await screen.findAllByText('AI Agent')).length).toBeGreaterThanOrEqual(1);
+    const galleryInput = screen.getByLabelText(/Input gambar galeri/i) as HTMLInputElement;
+    const leafFile = new File(['fake-jpeg'], 'daun-jeruk.jpg', { type: 'image/jpeg' });
+    fireEvent.change(galleryInput, { target: { files: [leafFile] } });
+
+    expect(
+      await screen.findByAltText(/Pratinjau foto tanaman/i, {}, { timeout: 4000 }),
+    ).toBeTruthy();
+
+    const questionInput = screen.getByLabelText(/Kolom pertanyaan AI Agent/i);
+    fireEvent.change(questionInput, { target: { value: 'Ini tanaman saya kenapa ya?' } });
+    fireEvent.click(screen.getByRole('button', { name: /Kirim pesan/i }));
+
+    await waitFor(() => {
+      expect(apiClient.detectPlantImage).toHaveBeenCalledWith(
+        'token-valid',
+        expect.objectContaining({
+          fileName: 'daun-jeruk.jpg',
+          notes: 'Ini tanaman saya kenapa ya?',
+        }),
+      );
+      expect(apiClient.sendAiChatMessage).toHaveBeenCalledWith(
+        'token-valid',
+        expect.objectContaining({
+          message: 'Ini tanaman saya kenapa ya?',
+          contextRef: expect.objectContaining({
+            detectionId: 'det-vision-1',
+          }),
+        }),
+      );
+    });
+
+    expect(await screen.findByText(/Hasil Analisis Awal: Indikasi awal bercak daun/i)).toBeTruthy();
+    expect(screen.getByText(/Panduan Pengelolaan Bercak Daun/i)).toBeTruthy();
+    expect(screen.getByText(/Referensi Agronomi Terkait/i)).toBeTruthy();
   });
 
   it('displays assistant reply, analysis card, sources, draft card, and inline correction form', async () => {
@@ -520,7 +665,7 @@ describe('TaniPilot AI Unified Page & Helpers', () => {
 
     fireEvent.click(await screen.findByText('Cek Penyiraman Jeruk'));
 
-    expect(await screen.findByText(/Aktivitas TaniPilot AI/i)).toBeTruthy();
+    expect(await screen.findByText(/Aktivitas AI Agent/i)).toBeTruthy();
     expect(screen.getByText(/1 langkah/i)).toBeTruthy();
     expect(screen.getByText(/Mengambil informasi cuaca/i)).toBeTruthy();
     expect(screen.getByText('Selesai')).toBeTruthy();
@@ -607,7 +752,7 @@ describe('TaniPilot AI Unified Page & Helpers', () => {
 
     fireEvent.click(await screen.findByText('Uji Sanitasi Bukti'));
 
-    expect(await screen.findByText(/Aktivitas TaniPilot AI/i)).toBeTruthy();
+    expect(await screen.findByText(/Aktivitas AI Agent/i)).toBeTruthy();
     expect(screen.getByText(/Cuaca open-meteo • Kebun A: 27 °C, hujan 0 mm/i)).toBeTruthy();
 
     const body = document.body.textContent ?? '';

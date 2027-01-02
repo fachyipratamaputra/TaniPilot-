@@ -3,6 +3,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 const DEFAULT_CORS_ORIGINS = [
   'http://localhost:5173',
+  'https://localhost',
   'https://tani-pilot.vercel.app',
 ];
 
@@ -52,9 +53,9 @@ export function configureNestApp(app: INestApplication): void {
   );
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('TaniPilot Backend API')
+    .setTitle('Agrowana Backend API')
     .setDescription(
-      'REST API untuk TaniPilot — AI Agent Pengelolaan Perkebunan Buah dengan Persetujuan Manusia.',
+      'REST API Agrowana — AI Agent untuk manajemen perkebunan multi-komoditas dengan Human-in-the-Loop.',
     )
     .setVersion('0.1.0')
     .addBearerAuth()

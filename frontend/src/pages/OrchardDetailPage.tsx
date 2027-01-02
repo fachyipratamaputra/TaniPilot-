@@ -1,37 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  IonAlert,
-  IonBadge,
-  IonButton,
-  IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonContent,
-  IonHeader,
-  IonIcon,
-  IonInput,
-  IonItem,
-  IonList,
-  IonModal,
-  IonSelect,
-  IonSelectOption,
-  IonSpinner,
-  IonTextarea,
-  IonTitle,
-  IonToast,
-  IonToolbar,
-} from '@ionic/react';
-import {
-  addOutline,
-  alertCircleOutline,
-  arrowBackOutline,
-  createOutline,
-  openOutline,
-  refreshOutline,
-  trashOutline,
-} from 'ionicons/icons';
+import { AppIcon } from '../components/common/AppIcon';
+import { IonAlert, IonBadge, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonList, IonModal, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToast, IonToolbar } from '@ionic/react';
+
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
@@ -74,7 +44,10 @@ export const OrchardDetailPage: React.FC = () => {
   };
 
   const loadOrchard = useCallback(async () => {
-    if (!accessToken || !id) return;
+    if (!accessToken || !id) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setLoadError(null);
     try {
@@ -90,7 +63,7 @@ export const OrchardDetailPage: React.FC = () => {
   }, [accessToken, id]);
 
   useEffect(() => {
-    loadOrchard();
+    void loadOrchard();
   }, [loadOrchard]);
 
   const openCreateModal = () => {
@@ -203,165 +176,214 @@ export const OrchardDetailPage: React.FC = () => {
 
   return (
     <MainLayout title={orchard ? orchard.name : 'Detail Kebun'}>
-      <div className="mx-auto max-w-6xl space-y-5 pb-10">
+      <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <IonButton fill="outline" size="small" onClick={() => navigate('/orchards')}>
-            <IonIcon slot="start" icon={arrowBackOutline} />
+            <AppIcon slot="start" name="arrow-back-outline" />
             Kembali ke Daftar Kebun
           </IonButton>
           {orchard && (
             <IonButton color="primary" size="small" onClick={openCreateModal}>
-              <IonIcon slot="start" icon={addOutline} />
+              <AppIcon slot="start" name="add-outline" />
               Tambah Blok
             </IonButton>
           )}
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-slate-600">
+          <div className="flex flex-col items-center justify-center gap-2 py-14 text-sm text-[#7C887D]">
             <IonSpinner name="crescent" color="primary" />
             <span>Memuat detail kebun...</span>
           </div>
         ) : loadError ? (
-          <IonCard className="border-red-200 bg-red-50">
-            <IonCardContent className="flex flex-col items-center gap-3 py-8 text-center">
-              <IonIcon icon={alertCircleOutline} className="text-4xl text-red-600" />
-              <p className="text-sm font-semibold text-red-900">{loadError}</p>
-              <IonButton size="small" color="danger" fill="outline" onClick={loadOrchard}>
-                <IonIcon slot="start" icon={refreshOutline} />
-                Coba Lagi
-              </IonButton>
-            </IonCardContent>
-          </IonCard>
+          <div className="rounded-[20px] border border-red-200 bg-red-50 p-6 text-center">
+            <AppIcon name="alert-circle-outline" className="mx-auto text-4xl text-red-600" />
+            <p className="mt-2 text-sm font-bold text-red-900">{loadError}</p>
+            <IonButton size="small" color="danger" fill="outline" className="mt-3" onClick={() => void loadOrchard()}>
+              <AppIcon slot="start" name="refresh-outline" />
+              Coba Lagi
+            </IonButton>
+          </div>
         ) : !orchard ? (
-          <IonCard>
-            <IonCardContent className="py-8 text-center text-sm text-slate-600">
-              Data kebun tidak ditemukan atau Anda tidak memiliki akses.
-            </IonCardContent>
-          </IonCard>
+          <div className="tp-surface-card p-8 text-center text-sm text-[#7C887D]">
+            Data kebun tidak ditemukan atau Anda tidak memiliki akses.
+          </div>
         ) : (
           <>
-            <IonCard>
-              <IonCardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <IonCardTitle className="text-xl font-bold text-[#102116]">
+            {/* Hero Detail Kebun */}
+            <section className="overflow-hidden rounded-[24px] border border-[#E5EBE2] bg-white shadow-[0_8px_28px_rgba(21,61,41,0.08)]">
+              <div className="relative h-48 w-full overflow-hidden bg-[#153D29] sm:h-56">
+                <picture>
+                  <source srcSet="/assets/plantation-hero.webp" type="image/webp" />
+                  <img
+                    src="/assets/plantation-hero.jpg"
+                    alt={orchard.name}
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                </picture>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#153D29]/92 via-[#153D29]/35 to-transparent" />
+                <div className="absolute top-4 left-4">
+                  <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#245B35]">
+                    {CROP_LABELS[orchard.primaryCrop]}
+                  </span>
+                </div>
+                <div className="absolute right-5 bottom-4 left-5 text-white">
+                  <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                     {orchard.name}
-                  </IonCardTitle>
-                  <IonBadge color="success">{CROP_LABELS[orchard.primaryCrop]}</IonBadge>
-                </div>
-              </IonCardHeader>
-              <IonCardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
-                <div>
-                  <p className="text-xs text-slate-500">Lokasi</p>
-                  <p className="font-semibold text-slate-800">{orchard.location}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-slate-500">Luas Total / Koordinat</p>
-                  <p className="font-semibold text-slate-800">
-                    {orchard.totalAreaHa !== null ? `${orchard.totalAreaHa} ha` : '-'}
-                    {orchard.latitude !== null && orchard.longitude !== null
-                      ? ` (${orchard.latitude}, ${orchard.longitude})`
-                      : ''}
+                  </h1>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[#DCEAD5] sm:text-sm">
+                    <AppIcon name="location-outline" />
+                    <span>{orchard.location}</span>
                   </p>
                 </div>
-                <div>
-                  <p className="text-xs text-slate-500">Catatan Kondisi</p>
-                  <p className="text-slate-700">{orchard.conditionNotes || 'Belum ada catatan.'}</p>
-                </div>
-              </IonCardContent>
-            </IonCard>
+              </div>
 
-            <div className="space-y-3">
-              <h2 className="text-base font-bold text-[#102116]">
-                Blok Tanaman ({orchard.blocks?.length ?? 0})
-              </h2>
+              <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3">
+                <div className="rounded-2xl bg-[#F6F8F3] p-3.5">
+                  <p className="text-[11px] font-semibold text-[#7C887D]">Luas Total</p>
+                  <p className="mt-1 text-lg font-extrabold text-[#1F2D24]">
+                    {orchard.totalAreaHa !== null ? `${orchard.totalAreaHa} ha` : '-'}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#F6F8F3] p-3.5">
+                  <p className="text-[11px] font-semibold text-[#7C887D]">Jumlah Blok</p>
+                  <p className="mt-1 text-lg font-extrabold text-[#1F2D24]">
+                    {orchard.blocks?.length ?? 0} blok
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#F6F8F3] p-3.5">
+                  <p className="text-[11px] font-semibold text-[#7C887D]">Koordinat Lahan</p>
+                  <p className="mt-1 text-sm font-bold text-[#1F2D24]">
+                    {orchard.latitude !== null && orchard.longitude !== null
+                      ? `${orchard.latitude}, ${orchard.longitude}`
+                      : 'Belum diatur'}
+                  </p>
+                </div>
+              </div>
+
+              {orchard.conditionNotes && (
+                <div className="border-t border-[#E5EBE2] px-5 py-3.5 text-xs leading-relaxed text-[#7C887D]">
+                  <strong className="text-[#1F2D24]">Catatan Kondisi: </strong>
+                  {orchard.conditionNotes}
+                </div>
+              )}
+            </section>
+
+            {/* Daftar Blok */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-extrabold text-[#1F2D24]">
+                  Blok Tanaman ({orchard.blocks?.length ?? 0})
+                </h2>
+              </div>
 
               {!orchard.blocks || orchard.blocks.length === 0 ? (
-                <IonCard>
-                  <IonCardContent className="py-8 text-center text-sm text-slate-600">
-                    Belum ada blok pada kebun ini. Klik &quot;Tambah Blok&quot; untuk membuat blok.
-                  </IonCardContent>
-                </IonCard>
+                <div className="tp-surface-card p-8 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4E4] text-[#245B35]">
+                    <AppIcon name="leaf-outline" className="text-2xl" />
+                  </div>
+                  <p className="mt-2.5 text-sm font-bold text-[#1F2D24]">
+                    Belum ada blok pada kebun ini
+                  </p>
+                  <p className="mt-1 text-xs text-[#7C887D]">
+                    Klik &quot;Tambah Blok&quot; untuk mulai mencatat informasi lahan per blok.
+                  </p>
+                </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {orchard.blocks.map((block) => (
-                    <IonCard key={block.id}>
-                      <IonCardHeader>
-                        <div className="flex items-center justify-between gap-2">
-                          <IonCardTitle className="text-base font-bold text-[#102116]">
+                    <article key={block.id} className="tp-surface-card space-y-3.5 p-5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-base font-extrabold text-[#1F2D24]">
                             {block.name}
-                          </IonCardTitle>
-                          <IonBadge color="primary">{CROP_LABELS[block.cropType]}</IonBadge>
+                          </h3>
+                          <p className="mt-0.5 text-[11px] text-[#7C887D]">
+                            {block.commodity?.scientificName ?? 'Nama ilmiah belum dipetakan'}
+                            {block.variety ? ` • Varietas ${block.variety}` : ''}
+                          </p>
                         </div>
-                      </IonCardHeader>
-                      <IonCardContent className="space-y-3 text-sm">
-                        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs sm:grid-cols-4">
-                          <div>
-                            <p className="text-slate-500">Luas</p>
-                            <p className="font-bold text-slate-800">{block.areaHa} ha</p>
-                          </div>
-                          <div>
-                            <p className="text-slate-500">Populasi</p>
-                            <p className="font-bold text-slate-800">
-                              {block.plantCount !== null ? `${block.plantCount} btg` : '-'}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-slate-500">Usia</p>
-                            <p className="font-bold text-slate-800">
-                              {block.plantAgeMonths !== null ? `${block.plantAgeMonths} bln` : '-'}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-slate-500">Fase</p>
-                            <p className="font-bold text-slate-800">
-                              {GROWTH_STAGE_LABELS[block.growthStage ?? 'UNKNOWN']}
-                            </p>
-                          </div>
+                        <IonBadge color={block.activeStatus === 'INACTIVE' ? 'medium' : 'success'}>
+                          {CROP_LABELS[block.cropType]}
+                        </IonBadge>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#F6F8F3] p-3 text-xs sm:grid-cols-4">
+                        <div>
+                          <p className="text-[10px] text-[#7C887D]">Luas</p>
+                          <p className="font-extrabold text-[#1F2D24]">{block.areaHa} ha</p>
                         </div>
-                        <p className="text-xs text-slate-600">
-                          {block.commodity?.scientificName ?? 'Nama ilmiah belum dipetakan'}
-                          {block.variety ? ` • Varietas ${block.variety}` : ''}
-                          {' • '}
-                          {block.activeStatus === 'INACTIVE' ? 'Tidak aktif' : 'Aktif'}
-                        </p>
+                        <div>
+                          <p className="text-[10px] text-[#7C887D]">Populasi</p>
+                          <p className="font-extrabold text-[#1F2D24]">
+                            {block.plantCount !== null ? `${block.plantCount} btg` : '-'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-[#7C887D]">Usia</p>
+                          <p className="font-extrabold text-[#1F2D24]">
+                            {block.plantAgeMonths !== null ? `${block.plantAgeMonths} bln` : '-'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-[#7C887D]">Fase</p>
+                          <p className="truncate font-extrabold text-[#1F2D24]">
+                            {GROWTH_STAGE_LABELS[block.growthStage ?? 'UNKNOWN']}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 text-[11px]">
+                        <span className="rounded-full bg-[#EAF4E4] px-2.5 py-0.5 font-semibold text-[#245B35]">
+                          {block.activeStatus === 'INACTIVE' ? 'Tidak Aktif' : 'Aktif'}
+                        </span>
                         {block.soilCondition && (
-                          <p className="text-xs text-slate-600">Tanah: {block.soilCondition}</p>
+                          <span className="rounded-full bg-[#F6F8F3] px-2.5 py-0.5 font-semibold text-[#1F2D24]">
+                            Tanah: {block.soilCondition}
+                          </span>
                         )}
-                        {block.conditionNotes && (
-                          <p className="text-xs text-slate-600">{block.conditionNotes}</p>
-                        )}
-                        <div className="flex flex-wrap gap-2">
-                          <IonButton
-                            size="small"
-                            onClick={() => navigate(`/blocks/${block.id}`)}
-                          >
-                            <IonIcon slot="start" icon={openOutline} />
-                            Detail Blok
-                          </IonButton>
-                          <IonButton
-                            size="small"
-                            fill="outline"
-                            color="medium"
-                            onClick={() => openEditModal(block)}
-                          >
-                            <IonIcon slot="icon-only" icon={createOutline} />
-                          </IonButton>
-                          <IonButton
-                            size="small"
-                            fill="outline"
-                            color="danger"
-                            onClick={() => setDeleteTarget(block)}
-                          >
-                            <IonIcon slot="icon-only" icon={trashOutline} />
-                          </IonButton>
-                        </div>
-                      </IonCardContent>
-                    </IonCard>
+                      </div>
+
+                      {block.conditionNotes && (
+                        <p className="line-clamp-2 text-xs text-[#7C887D]">
+                          {block.conditionNotes}
+                        </p>
+                      )}
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <IonButton
+                          size="small"
+                          className="flex-1"
+                          onClick={() => navigate(`/blocks/${block.id}`)}
+                        >
+                          <AppIcon slot="start" name="open-outline" />
+                          Detail Blok
+                        </IonButton>
+                        <IonButton
+                          size="small"
+                          fill="outline"
+                          color="medium"
+                          aria-label={`Ubah ${block.name}`}
+                          onClick={() => openEditModal(block)}
+                        >
+                          <AppIcon slot="icon-only" name="create-outline" />
+                        </IonButton>
+                        <IonButton
+                          size="small"
+                          fill="outline"
+                          color="danger"
+                          aria-label={`Hapus ${block.name}`}
+                          onClick={() => setDeleteTarget(block)}
+                        >
+                          <AppIcon slot="icon-only" name="trash-outline" />
+                        </IonButton>
+                      </div>
+                    </article>
                   ))}
                 </div>
               )}
-            </div>
+            </section>
           </>
         )}
       </div>
@@ -369,15 +391,17 @@ export const OrchardDetailPage: React.FC = () => {
       <IonModal isOpen={modalOpen} onDidDismiss={() => setModalOpen(false)}>
         <IonHeader>
           <IonToolbar>
-            <IonTitle>{editingBlock ? 'Ubah Blok' : 'Tambah Blok Baru'}</IonTitle>
+            <IonTitle className="font-bold">
+              {editingBlock ? 'Ubah Blok' : 'Tambah Blok Baru'}
+            </IonTitle>
             <IonButtons slot="end">
               <IonButton onClick={() => setModalOpen(false)}>Tutup</IonButton>
             </IonButtons>
           </IonToolbar>
         </IonHeader>
         <IonContent className="ion-padding">
-          <form onSubmit={handleSaveBlock} className="space-y-4">
-            <IonList lines="full" className="rounded-xl border border-slate-200">
+          <form onSubmit={handleSaveBlock} className="space-y-4 pb-8">
+            <IonList lines="full" className="overflow-hidden rounded-2xl border border-[#E5EBE2] bg-white">
               <IonItem>
                 <IonInput
                   label="Nama Blok *"
@@ -430,7 +454,9 @@ export const OrchardDetailPage: React.FC = () => {
                   onIonChange={(e) => setGrowthStage(e.detail.value as BlockGrowthStage)}
                 >
                   {Object.entries(GROWTH_STAGE_LABELS).map(([stage, label]) => (
-                    <IonSelectOption key={stage} value={stage}>{label}</IonSelectOption>
+                    <IonSelectOption key={stage} value={stage}>
+                      {label}
+                    </IonSelectOption>
                   ))}
                 </IonSelect>
               </IonItem>

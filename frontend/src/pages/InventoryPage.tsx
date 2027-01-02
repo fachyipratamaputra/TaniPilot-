@@ -1,37 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  IonBadge,
-  IonButton,
-  IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonChip,
-  IonContent,
-  IonHeader,
-  IonIcon,
-  IonInput,
-  IonItem,
-  IonList,
-  IonModal,
-  IonSelect,
-  IonSelectOption,
-  IonSpinner,
-  IonTextarea,
-  IonTitle,
-  IonToast,
-  IonToolbar,
-} from '@ionic/react';
-import {
-  addOutline,
-  alertCircleOutline,
-  cubeOutline,
-  openOutline,
-  refreshOutline,
-  swapVerticalOutline,
-  warningOutline,
-} from 'ionicons/icons';
+import { AppIcon } from '../components/common/AppIcon';
+import { IonBadge, IonButton, IonButtons, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonChip, IonContent, IonHeader, IonInput, IonItem, IonList, IonModal, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToast, IonToolbar } from '@ionic/react';
+
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
@@ -79,7 +49,10 @@ export const InventoryPage: React.FC = () => {
   };
 
   const loadData = useCallback(async () => {
-    if (!accessToken) return;
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setLoadError(null);
     try {
@@ -203,27 +176,27 @@ export const InventoryPage: React.FC = () => {
   const lowStockItems = items.filter((item) => item.isLowStock);
 
   return (
-    <MainLayout title="Manajemen Stok">
-      <div className="mx-auto max-w-6xl space-y-5 pb-10">
-        <div className="tp-surface-card flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
+    <MainLayout title="Stok Bahan">
+      <div className="mx-auto max-w-6xl space-y-5">
+        <div className="tp-hero-card flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-xl font-bold text-[#102116]">Stok Pupuk &amp; Pestisida</h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <h1 className="text-xl font-extrabold text-white">Stok Pupuk &amp; Pestisida</h1>
+            <p className="mt-1 text-xs text-[#E7F2E2] sm:text-sm">
               Setiap barang masuk dan penyesuaian tercatat otomatis dalam riwayat mutasi stok.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <IonButton
-              fill="outline"
-              color="primary"
+              fill="solid"
+              color="light"
               disabled={items.length === 0}
               onClick={() => openMovementForItem()}
             >
-              <IonIcon slot="start" icon={swapVerticalOutline} />
-              Catat Barang Masuk / Mutasi
+              <AppIcon slot="start" name="swap-vertical-outline" />
+              Mutasi Stok
             </IonButton>
-            <IonButton color="primary" onClick={() => setCreateModalOpen(true)}>
-              <IonIcon slot="start" icon={addOutline} />
+            <IonButton color="tertiary" onClick={() => setCreateModalOpen(true)}>
+              <AppIcon slot="start" name="add-outline" />
               Tambah Produk
             </IonButton>
           </div>
@@ -231,7 +204,7 @@ export const InventoryPage: React.FC = () => {
 
         {lowStockItems.length > 0 && (
           <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-            <IonIcon icon={warningOutline} className="mt-0.5 shrink-0 text-xl text-amber-700" />
+            <AppIcon name="warning-outline" className="mt-0.5 shrink-0 text-xl text-amber-700" />
             <div>
               <p className="font-bold">
                 Peringatan Stok Rendah ({lowStockItems.length} produk mencapai/di bawah batas minimum)
@@ -274,10 +247,10 @@ export const InventoryPage: React.FC = () => {
         ) : loadError ? (
           <IonCard className="border-red-200 bg-red-50">
             <IonCardContent className="flex flex-col items-center gap-3 py-8 text-center">
-              <IonIcon icon={alertCircleOutline} className="text-4xl text-red-600" />
+              <AppIcon name="alert-circle-outline" className="text-4xl text-red-600" />
               <p className="text-sm font-semibold text-red-900">{loadError}</p>
               <IonButton size="small" color="danger" fill="outline" onClick={loadData}>
-                <IonIcon slot="start" icon={refreshOutline} />
+                <AppIcon slot="start" name="refresh-outline" />
                 Coba Lagi
               </IonButton>
             </IonCardContent>
@@ -285,7 +258,7 @@ export const InventoryPage: React.FC = () => {
         ) : items.length === 0 ? (
           <IonCard>
             <IonCardContent className="py-10 text-center">
-              <IonIcon icon={cubeOutline} className="mx-auto text-4xl text-[#1b6b3a]" />
+              <AppIcon name="cube-outline" className="mx-auto text-4xl text-[#245B35]" />
               <p className="mt-3 text-base font-bold text-slate-800">Belum ada produk stok</p>
               <p className="mt-1 text-sm text-slate-600">
                 Tambahkan pupuk, pestisida, atau produk perawatan tanaman Anda.
@@ -302,7 +275,7 @@ export const InventoryPage: React.FC = () => {
                       <p className="text-xs font-semibold text-slate-500">
                         {INVENTORY_CATEGORY_LABELS[item.category]}
                       </p>
-                      <IonCardTitle className="text-base font-bold text-[#102116]">
+                      <IonCardTitle className="text-base font-bold text-[#1F2D24]">
                         {item.productName}
                       </IonCardTitle>
                     </div>
@@ -322,7 +295,7 @@ export const InventoryPage: React.FC = () => {
                   <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
                     <div>
                       <p className="text-slate-500">Stok Saat Ini</p>
-                      <p className="text-base font-bold text-[#102116]">
+                      <p className="text-base font-bold text-[#1F2D24]">
                         {item.currentStock} {item.unit}
                       </p>
                     </div>
@@ -335,7 +308,7 @@ export const InventoryPage: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <IonButton size="small" onClick={() => navigate(`/inventory/${item.id}`)}>
-                      <IonIcon slot="start" icon={openOutline} />
+                      <AppIcon slot="start" name="open-outline" />
                       Detail &amp; Ubah
                     </IonButton>
                     <IonButton
@@ -356,53 +329,90 @@ export const InventoryPage: React.FC = () => {
         {/* Riwayat Mutasi Terbaru */}
         <IonCard>
           <IonCardHeader>
-            <IonCardTitle className="text-base font-bold text-[#102116]">
+            <IonCardTitle className="text-base font-bold text-[#1F2D24]">
               Riwayat Mutasi Stok Terbaru
             </IonCardTitle>
           </IonCardHeader>
           <IonCardContent>
             {movements.length === 0 ? (
-              <p className="text-sm text-slate-500">Belum ada mutasi stok tercatat.</p>
+              <p className="text-sm text-[#7C887D]">Belum ada mutasi stok tercatat.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-500">
-                      <th className="py-2 pr-3">Tanggal</th>
-                      <th className="py-2 pr-3">Produk</th>
-                      <th className="py-2 pr-3">Jenis</th>
-                      <th className="py-2 pr-3">Perubahan</th>
-                      <th className="py-2 pr-3">Saldo Akhir</th>
-                      <th className="py-2">Catatan</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {movements.slice(0, 20).map((m) => (
-                      <tr key={m.id} className="border-b border-slate-100">
-                        <td className="py-2 pr-3 whitespace-nowrap text-slate-600">
-                          {new Date(m.createdAt).toLocaleString('id-ID')}
-                        </td>
-                        <td className="py-2 pr-3 font-semibold text-slate-800">
-                          {m.item?.productName ?? m.itemId}
-                        </td>
-                        <td className="py-2 pr-3">{MOVEMENT_TYPE_LABELS[m.movementType]}</td>
-                        <td
-                          className={`py-2 pr-3 font-bold ${
-                            m.quantityChange >= 0 ? 'text-emerald-700' : 'text-red-700'
+              <>
+                <div className="space-y-2.5 md:hidden">
+                  {movements.slice(0, 20).map((m) => (
+                    <div
+                      key={m.id}
+                      className="rounded-2xl border border-[#E5EBE2] bg-[#F6F8F3] p-3 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-[#1F2D24]">
+                            {m.item?.productName ?? m.itemId}
+                          </p>
+                          <p className="text-[11px] text-[#7C887D]">
+                            {MOVEMENT_TYPE_LABELS[m.movementType]} •{' '}
+                            {new Date(m.createdAt).toLocaleString('id-ID')}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 font-extrabold ${
+                            m.quantityChange >= 0 ? 'text-[#245B35]' : 'text-red-700'
                           }`}
                         >
                           {m.quantityChange > 0 ? `+${m.quantityChange}` : m.quantityChange}{' '}
                           {m.item?.unit ?? ''}
-                        </td>
-                        <td className="py-2 pr-3 font-semibold">
-                          {m.balanceAfter} {m.item?.unit ?? ''}
-                        </td>
-                        <td className="py-2 text-slate-600">{m.referenceNote || '-'}</td>
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-[#7C887D]">
+                        <span className="truncate">{m.referenceNote || '-'}</span>
+                        <span className="shrink-0 font-bold text-[#1F2D24]">
+                          Saldo: {m.balanceAfter} {m.item?.unit ?? ''}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E5EBE2] text-[#7C887D]">
+                        <th className="py-2 pr-3">Tanggal</th>
+                        <th className="py-2 pr-3">Produk</th>
+                        <th className="py-2 pr-3">Jenis</th>
+                        <th className="py-2 pr-3">Perubahan</th>
+                        <th className="py-2 pr-3">Saldo Akhir</th>
+                        <th className="py-2">Catatan</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {movements.slice(0, 20).map((m) => (
+                        <tr key={m.id} className="border-b border-[#E5EBE2]/60">
+                          <td className="py-2.5 pr-3 whitespace-nowrap text-[#7C887D]">
+                            {new Date(m.createdAt).toLocaleString('id-ID')}
+                          </td>
+                          <td className="py-2.5 pr-3 font-semibold text-[#1F2D24]">
+                            {m.item?.productName ?? m.itemId}
+                          </td>
+                          <td className="py-2.5 pr-3">{MOVEMENT_TYPE_LABELS[m.movementType]}</td>
+                          <td
+                            className={`py-2.5 pr-3 font-bold ${
+                              m.quantityChange >= 0 ? 'text-[#245B35]' : 'text-red-700'
+                            }`}
+                          >
+                            {m.quantityChange > 0 ? `+${m.quantityChange}` : m.quantityChange}{' '}
+                            {m.item?.unit ?? ''}
+                          </td>
+                          <td className="py-2.5 pr-3 font-semibold text-[#1F2D24]">
+                            {m.balanceAfter} {m.item?.unit ?? ''}
+                          </td>
+                          <td className="py-2.5 text-[#7C887D]">{m.referenceNote || '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </IonCardContent>
         </IonCard>

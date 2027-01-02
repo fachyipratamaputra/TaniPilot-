@@ -1,6 +1,6 @@
 # Analisis Foto Tanaman & Agricultural Knowledge Base (RAG)
 
-Dokumentasi modul analisis foto dan Agricultural Knowledge Base pada proyek **TaniPilot**.
+Dokumentasi modul analisis foto dan Agricultural Knowledge Base pada proyek **Agrowana**.
 `CITRUS` tetap memiliki korpus RAG khusus yang lebih luas. `MANGO`, `BANANA`, dan `GUAVA`
 memiliki panduan budidaya umum terpisah; `CRYSTAL_GUAVA` dipertahankan sebagai kode data lama
 yang dinormalisasi menjadi `GUAVA`.

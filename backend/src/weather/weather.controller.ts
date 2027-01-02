@@ -11,6 +11,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/current-user.decorator';
 import { AuthenticatedUser, SupabaseAuthGuard } from '../common/supabase-auth.guard';
+import { WeatherReverseGeocodeService } from './weather-reverse-geocode.service';
 import { WeatherService } from './weather.service';
 import { parseWeatherProviderMode } from './weather.types';
 
@@ -19,12 +20,29 @@ import { parseWeatherProviderMode } from './weather.types';
 @UseGuards(SupabaseAuthGuard)
 @Controller('weather')
 export class WeatherController {
-  constructor(private readonly weatherService: WeatherService) {}
+  constructor(
+    private readonly weatherService: WeatherService,
+    private readonly reverseGeocodeService: WeatherReverseGeocodeService,
+  ) {}
 
   @Get('providers')
   @ApiOperation({ summary: 'Daftar provider cuaca yang terdaftar dan mode default backend' })
   getProviders() {
     return this.weatherService.getProviderCatalog();
+  }
+
+  @Get('reverse-geocode')
+  @ApiQuery({ name: 'latitude', required: true, type: Number })
+  @ApiQuery({ name: 'longitude', required: true, type: Number })
+  @ApiOperation({
+    summary:
+      'Identifikasi nama wilayah (desa/kecamatan/kota/provinsi) dari koordinat GPS tanpa mengarang kode ADM4 BMKG',
+  })
+  reverseGeocode(
+    @Query('latitude', new ParseFloatPipe()) latitude: number,
+    @Query('longitude', new ParseFloatPipe()) longitude: number,
+  ) {
+    return this.reverseGeocodeService.reverseGeocode(latitude, longitude);
   }
 
   @Get('forecast')

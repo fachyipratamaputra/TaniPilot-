@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { IonIcon } from '@ionic/react';
-import { imageOutline, openOutline } from 'ionicons/icons';
+
+import { AppIcon } from '../common/AppIcon';
+
 import type { AgriculturalImageReference } from '../../types';
 
 interface ReferenceImageGalleryProps {
@@ -80,7 +81,7 @@ const ReferenceImageCard: React.FC<{
           />
         ) : (
           <div className="flex flex-col items-center justify-center gap-1.5 px-3 text-center text-slate-500">
-            <IonIcon icon={imageOutline} className="text-2xl text-slate-400" />
+            <AppIcon name="image-outline" className="text-2xl text-slate-400" />
             <p className="text-[11px] font-medium">
               Gambar referensi belum dapat dimuat langsung.
             </p>
@@ -89,10 +90,10 @@ const ReferenceImageCard: React.FC<{
                 href={safePageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1b6b3a] underline"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#245B35] underline"
               >
                 <span>Lihat di halaman sumber</span>
-                <IonIcon icon={openOutline} className="text-xs" />
+                <AppIcon name="open-outline" className="text-xs" />
               </a>
             )}
           </div>
@@ -116,11 +117,11 @@ const ReferenceImageCard: React.FC<{
           )}
         </div>
 
-        <p className={`font-bold text-[#102116] ${compact ? 'text-[11px]' : 'text-xs'}`}>
+        <p className={`font-bold text-[#1F2D24] ${compact ? 'text-[11px]' : 'text-xs'}`}>
           {item.title}
         </p>
 
-        <p className="text-[10px] font-semibold text-[#1b6b3a]">
+        <p className="text-[10px] font-semibold text-[#245B35]">
           {item.pestOrDisease} • {item.cropName}
         </p>
 
@@ -138,10 +139,10 @@ const ReferenceImageCard: React.FC<{
               href={safePageUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#1b6b3a] hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#245B35] hover:underline"
             >
               <span>Buka Referensi</span>
-              <IonIcon icon={openOutline} className="text-[11px]" />
+              <AppIcon name="open-outline" className="text-[11px]" />
             </a>
           )}
         </div>

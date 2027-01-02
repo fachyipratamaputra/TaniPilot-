@@ -1,6 +1,6 @@
-# Multi-Provider Weather API (BMKG + Open-Meteo) — TaniPilot
+# Multi-Provider Weather API (BMKG + Open-Meteo) — Agrowana
 
-Dokumentasi arsitektur, konfigurasi, pemilihan provider, fallback, normalisasi data, integrasi Gemini Function Calling, dan keterbatasan integrasi cuaca multi-provider pada TaniPilot.
+Dokumentasi arsitektur, konfigurasi, pemilihan provider, fallback, normalisasi data, integrasi Gemini Function Calling, dan keterbatasan integrasi cuaca multi-provider pada Agrowana.
 
 ---
 
@@ -114,7 +114,35 @@ npm test
 ## 8. Keterbatasan yang Perlu Diketahui
 
 1. **Pemetaan ADM4 kebun existing:** Data kebun lama maupun `seed-demo.ts` belum memiliki `adm4Code` secara default; pengguna perlu mengisi `adm4Code` resmi Kemendagri pada kebun/blok/profil agar BMKG dapat dipanggil langsung (jika belum ada, sistem fallback ke Open-Meteo saat koordinat tersedia atau melaporkan `MISSING_ADM4`).
-2. **Curah hujan BMKG (`tp`):** Tidak selalu tersedia pada seluruh slot prakiraan BMKG; bila tidak dikirim, TaniPilot menyimpannya sebagai `null` dan menandai `dataQuality: 'PARTIAL'`.
+2. **Curah hujan BMKG (`tp`):** Tidak selalu tersedia pada seluruh slot prakiraan BMKG; bila tidak dikirim, Agrowana menyimpannya sebagai `null` dan menandai `dataQuality: 'PARTIAL'`.
 3. **Batas akses BMKG:** API terbuka BMKG menerapkan batas akses (~60 permintaan/menit/IP) dan pembaruan berkala (~2x sehari). Tidak ada cache jangka panjang yang menyamarkan data lama sebagai data baru.
 4. **Cakupan horizon:** BMKG mengembalikan prakiraan ~3 hari interval 3 jam, sedangkan Open-Meteo mengembalikan 7 hari per jam.
 5. **Pengujian browser terautentikasi:** End-to-end UI dengan token akun QA Supabase tetap menunggu akun QA khusus.
+
+---
+
+## 9. Pengujian GPS Otomatis Lokal di HP (HTTPS / Secure Context)
+
+Browser HP (Chrome Android / Safari iOS) menonaktifkan `navigator.geolocation` saat aplikasi dibuka melalui alamat HTTP LAN seperti `http://192.168.1.8:5173` karena bukan *secure context* (`window.isSecureContext === false`).
+
+Untuk menguji GPS otomatis pada perangkat HP secara lokal:
+
+1. **Menggunakan sertifikat lokal (`mkcert`)** — *tanpa mengubah kode*:
+   ```powershell
+   # Install mkcert (sekali) dan buat CA lokal
+   mkcert -install
+   # Buat sertifikat untuk localhost & IP LAN Anda (ganti 192.168.1.8 sesuai IP PC)
+   mkcert -key-file frontend/.cert/key.pem -cert-file frontend/.cert/cert.pem localhost 127.0.0.1 192.168.1.8
+
+   # Jalankan Vite dev server dengan HTTPS
+   cd frontend
+   $env:VITE_DEV_SSL_KEY = ".cert/key.pem"
+   $env:VITE_DEV_SSL_CERT = ".cert/cert.pem"
+   npm run dev
+   ```
+   Akses dari HP melalui `https://192.168.1.8:5173` (proxy `/api` tetap meneruskan request ke backend HTTP lokal tanpa *mixed content*).
+   *(Jangan commit folder `.cert/` ke Git.)*
+
+2. **Alternatif tunnel HTTPS** (mis. `cloudflared tunnel --url http://localhost:5173` atau ngrok HTTPS) untuk pengujian cepat dari HP dengan sertifikat publik tepercaya.
+
+3. **Deployment production**: Vercel/hosting HTTPS sudah memenuhi `window.isSecureContext === true` sehingga GPS otomatis berjalan langsung setelah pengguna login dan memberi izin lokasi.

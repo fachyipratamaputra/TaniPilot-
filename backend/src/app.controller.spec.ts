@@ -74,7 +74,7 @@ describe('AppController', () => {
   it('returns honest health status in Stage 1 without fake DB connection', () => {
     const result = appController.getHealth();
     expect(result.status).toBe('ok');
-    expect(result.service).toBe('tanipilot-backend');
+    expect(result.service).toBe('agrowana-backend');
     expect(result.integrations.database.configured).toBe(false);
     expect(result.integrations.database.connected).toBe(false);
     expect(result.integrations.weather.availableProviders).toEqual(['open-meteo', 'bmkg']);

@@ -21,23 +21,46 @@ function mapSessionToUser(session: Session | null): ManagerUser | null {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [initError, setInitError] = useState<string | null>(null);
+  const [initAttempt, setInitAttempt] = useState(0);
 
   useEffect(() => {
     if (!supabaseClient) {
+      setInitError(null);
       setLoading(false);
       return;
     }
 
     let active = true;
-    supabaseClient.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session ?? null);
-      setLoading(false);
-    });
+    setLoading(true);
+    setInitError(null);
+
+    supabaseClient.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setSession(null);
+          setInitError(null);
+          setLoading(false);
+          return;
+        }
+        setSession(data.session ?? null);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setSession(null);
+        setInitError(
+          'Gagal memverifikasi sesi aplikasi. Periksa koneksi internet Anda lalu coba lagi.',
+        );
+        setLoading(false);
+      });
 
     const { data: subscription } = supabaseClient.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
       setSession(nextSession ?? null);
+      setInitError(null);
       setLoading(false);
     });
 
@@ -45,6 +68,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       active = false;
       subscription.subscription.unsubscribe();
     };
+  }, [initAttempt]);
+
+  const retryInit = useCallback(() => {
+    setInitAttempt((prev) => prev + 1);
   }, []);
 
   useEffect(() => {
@@ -112,13 +139,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       session,
       accessToken: session?.access_token ?? null,
       loading,
+      initError,
+      retryInit,
       supabaseConfigured: isSupabaseConfigured,
       signIn,
       signUp,
       resetPassword,
       signOut,
     }),
-    [loading, resetPassword, session, signIn, signOut, signUp],
+    [initError, loading, resetPassword, retryInit, session, signIn, signOut, signUp],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

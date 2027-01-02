@@ -1,29 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  IonBadge,
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonIcon,
-  IonItem,
-  IonSelect,
-  IonSelectOption,
-  IonSpinner,
-  IonTextarea,
-  IonToast,
-} from '@ionic/react';
-import {
-  alertCircleOutline,
-  cameraOutline,
-  chatbubbleEllipsesOutline,
-  cloudUploadOutline,
-  imageOutline,
-  leafOutline,
-  refreshOutline,
-  sparklesOutline,
-} from 'ionicons/icons';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppIcon } from '../common/AppIcon';
+import { IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonItem, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonToast } from '@ionic/react';
+
 import { useAuth } from '../../hooks/useAuth';
 import { apiClient } from '../../services/api';
 import type { AiChatContextRef, Block, PlantDetection } from '../../types';
@@ -41,7 +19,7 @@ interface PlantDetectionPanelProps {
 }
 
 /**
- * Panel Deteksi Tanaman terpadu di dalam halaman TaniPilot AI.
+ * Panel Deteksi Tanaman terpadu di dalam halaman Agrowana AI.
  * Tetap terhubung langsung ke ImageAnalysisService melalui endpoint /ai/detect & /detections.
  */
 export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskInChat }) => {
@@ -235,11 +213,11 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
         <IonCardHeader className="pb-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#1b6b3a]">
-                <IonIcon icon={cameraOutline} className="text-lg" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#245B35]">
+                <AppIcon name="camera-outline" className="text-lg" />
               </div>
               <div>
-                <IonCardTitle className="text-base font-bold text-[#102116]">
+                <IonCardTitle className="text-base font-bold text-[#1F2D24]">
                   Unggah &amp; Analisis Foto Tanaman
                 </IonCardTitle>
                 <p className="text-xs text-slate-500">
@@ -248,7 +226,7 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
               </div>
             </div>
             <IonButton fill="outline" size="small" onClick={() => void loadData()} disabled={loading}>
-              <IonIcon slot="start" icon={refreshOutline} />
+              <AppIcon slot="start" name="refresh-outline" />
               Muat Ulang
             </IonButton>
           </div>
@@ -256,7 +234,7 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
         <IonCardContent className="space-y-4">
           {submitError && (
             <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-              <IonIcon icon={alertCircleOutline} className="mt-0.5 shrink-0 text-lg" />
+              <AppIcon name="alert-circle-outline" className="mt-0.5 shrink-0 text-lg" />
               <p>{submitError}</p>
             </div>
           )}
@@ -294,15 +272,15 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
 
               <div className="flex flex-wrap gap-2">
                 <IonButton size="small" fill="outline" onClick={() => void handleCapture('camera')}>
-                  <IonIcon slot="start" icon={cameraOutline} />
+                  <AppIcon slot="start" name="camera-outline" />
                   Kamera
                 </IonButton>
                 <IonButton size="small" fill="outline" onClick={() => void handleCapture('gallery')}>
-                  <IonIcon slot="start" icon={imageOutline} />
+                  <AppIcon slot="start" name="image-outline" />
                   Galeri
                 </IonButton>
                 <IonButton size="small" fill="outline" onClick={() => fileInputRef.current?.click()}>
-                  <IonIcon slot="start" icon={cloudUploadOutline} />
+                  <AppIcon slot="start" name="cloud-upload-outline" />
                   Pilih File
                 </IonButton>
                 <input
@@ -327,7 +305,7 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
                   </>
                 ) : (
                   <>
-                    <IonIcon slot="start" icon={sparklesOutline} />
+                    <AppIcon slot="start" name="sparkles-outline" />
                     Analisis Foto Tanaman
                   </>
                 )}
@@ -343,7 +321,7 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
                 />
               ) : (
                 <div className="space-y-2 py-8 text-center text-sm text-slate-500">
-                  <IonIcon icon={leafOutline} className="text-4xl text-slate-400" />
+                  <AppIcon name="leaf-outline" className="text-4xl text-slate-400" />
                   <p>Belum ada foto dipilih (JPEG, PNG, atau WEBP maksimal 4 MB).</p>
                 </div>
               )}
@@ -358,7 +336,7 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-[#102116]">
+          <h2 className="text-base font-bold text-[#1F2D24]">
             Riwayat Deteksi Tanaman ({detections.length})
           </h2>
         </div>
@@ -376,7 +354,7 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
           <IonCard className="m-0">
             <IonCardContent className="py-10 text-center">
               <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-                <IonIcon icon={leafOutline} className="text-2xl" />
+                <AppIcon name="leaf-outline" className="text-2xl" />
               </div>
               <p className="text-sm font-semibold text-slate-700">Belum ada hasil deteksi tanaman</p>
               <p className="mt-1 text-xs text-slate-500">
@@ -391,7 +369,7 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
                 <IonCardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <IonCardTitle className="text-sm font-bold text-[#102116]">
+                      <IonCardTitle className="text-sm font-bold text-[#1F2D24]">
                         {det.suspectedIssue || 'Indikasi visual awal'}
                       </IonCardTitle>
                       <p className="mt-0.5 text-xs text-slate-500">
@@ -412,6 +390,8 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
                     <img
                       src={det.signedImageUrl}
                       alt="Foto deteksi tanaman"
+                      loading="lazy"
+                      decoding="async"
                       className="max-h-48 w-full rounded-lg border border-slate-200 object-cover"
                     />
                   )}
@@ -460,7 +440,7 @@ export const PlantDetectionPanel: React.FC<PlantDetectionPanelProps> = ({ onAskI
                       expand="block"
                       onClick={() => handleDiscussWithAi(det)}
                     >
-                      <IonIcon slot="start" icon={chatbubbleEllipsesOutline} />
+                      <AppIcon slot="start" name="chatbubble-ellipses-outline" />
                       Tanyakan ke Chat AI
                     </IonButton>
                   )}

@@ -25,10 +25,12 @@ describe('configureNestApp & CORS policy', () => {
   it('resolveCorsOrigins includes production and localhost defaults when env is unset or empty', () => {
     expect(resolveCorsOrigins(undefined)).toEqual([
       'http://localhost:5173',
+      'https://localhost',
       'https://tani-pilot.vercel.app',
     ]);
     expect(resolveCorsOrigins('')).toEqual([
       'http://localhost:5173',
+      'https://localhost',
       'https://tani-pilot.vercel.app',
     ]);
   });
@@ -42,6 +44,7 @@ describe('configureNestApp & CORS policy', () => {
       'https://tani-pilot.vercel.app',
       'https://custom.example.com',
       'http://localhost:5173',
+      'https://localhost',
     ]);
   });
 
@@ -66,12 +69,13 @@ describe('configureNestApp & CORS policy', () => {
       const res = await request(app.getHttpServer())
         .options('/api/v1/dashboard/overview')
         .set('Origin', 'https://tani-pilot.vercel.app')
-        .set('Access-Control-Request-Method', 'GET')
+        .set('Access-Control-Request-Method', 'PATCH')
         .set('Access-Control-Request-Headers', 'authorization,content-type');
 
       expect(res.status).toBe(204);
       expect(res.headers['access-control-allow-origin']).toBe('https://tani-pilot.vercel.app');
       expect(res.headers['access-control-allow-credentials']).toBe('true');
+      expect(String(res.headers['access-control-allow-methods'])).toContain('PATCH');
       expect(String(res.headers['access-control-allow-headers']).toLowerCase()).toContain(
         'authorization',
       );
@@ -95,6 +99,23 @@ describe('configureNestApp & CORS policy', () => {
 
       expect(res.status).toBe(204);
       expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+    });
+
+    it('allows Capacitor Android preflight from https://localhost with Authorization', async () => {
+      const res = await request(app.getHttpServer())
+        .options('/api/v1/dashboard/overview')
+        .set('Origin', 'https://localhost')
+        .set('Access-Control-Request-Method', 'POST')
+        .set('Access-Control-Request-Headers', 'authorization,content-type,x-requested-with');
+
+      expect(res.status).toBe(204);
+      expect(res.headers['access-control-allow-origin']).toBe('https://localhost');
+      expect(res.headers['access-control-allow-credentials']).toBe('true');
+      expect(String(res.headers['access-control-allow-methods'])).toContain('POST');
+      const allowedHeaders = String(res.headers['access-control-allow-headers']).toLowerCase();
+      expect(allowedHeaders).toContain('authorization');
+      expect(allowedHeaders).toContain('content-type');
+      expect(allowedHeaders).toContain('x-requested-with');
     });
 
     it('rejects untrusted origins without Access-Control-Allow-Origin', async () => {

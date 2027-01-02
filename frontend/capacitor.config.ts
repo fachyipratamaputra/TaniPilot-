@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'id.tanipilot.app',
-  appName: 'TaniPilot',
+  appName: 'Agrowana',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

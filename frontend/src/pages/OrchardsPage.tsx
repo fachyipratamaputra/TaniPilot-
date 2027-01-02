@@ -1,38 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import {
-  IonAlert,
-  IonBadge,
-  IonButton,
-  IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonContent,
-  IonHeader,
-  IonIcon,
-  IonInput,
-  IonItem,
-  IonList,
-  IonModal,
-  IonSelect,
-  IonSelectOption,
-  IonSpinner,
-  IonTextarea,
-  IonTitle,
-  IonToast,
-  IonToolbar,
-} from '@ionic/react';
-import {
-  addOutline,
-  alertCircleOutline,
-  createOutline,
-  leafOutline,
-  locationOutline,
-  openOutline,
-  refreshOutline,
-  trashOutline,
-} from 'ionicons/icons';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppIcon } from '../components/common/AppIcon';
+import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonList, IonModal, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToast, IonToolbar } from '@ionic/react';
+
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
@@ -45,6 +14,8 @@ export const OrchardsPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [orchards, setOrchards] = useState<Orchard[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [cropFilter, setCropFilter] = useState<CropType | 'ALL'>('ALL');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -71,7 +42,10 @@ export const OrchardsPage: React.FC = () => {
   };
 
   const loadOrchards = useCallback(async () => {
-    if (!accessToken) return;
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setLoadError(null);
     try {
@@ -87,8 +61,29 @@ export const OrchardsPage: React.FC = () => {
   }, [accessToken]);
 
   useEffect(() => {
-    loadOrchards();
+    void loadOrchards();
   }, [loadOrchards]);
+
+  const filteredOrchards = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return orchards.filter((orchard) => {
+      const matchCrop = cropFilter === 'ALL' || orchard.primaryCrop === cropFilter;
+      const matchQuery =
+        !q ||
+        orchard.name.toLowerCase().includes(q) ||
+        orchard.location.toLowerCase().includes(q);
+      return matchCrop && matchQuery;
+    });
+  }, [cropFilter, orchards, searchQuery]);
+
+  const totalArea = useMemo(
+    () => orchards.reduce((sum, o) => sum + (o.totalAreaHa ?? 0), 0),
+    [orchards],
+  );
+  const totalBlocks = useMemo(
+    () => orchards.reduce((sum, o) => sum + (o._count?.blocks ?? 0), 0),
+    [orchards],
+  );
 
   const openCreateModal = () => {
     setEditing(null);
@@ -181,112 +176,213 @@ export const OrchardsPage: React.FC = () => {
   };
 
   return (
-    <MainLayout title="Data Kebun & Blok">
-      <div className="mx-auto max-w-6xl space-y-5 pb-10">
-        <div className="tp-surface-card flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="text-xl font-bold text-[#102116]">Daftar Kebun</h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Kelola kebun dan blok dengan komoditas berbeda yang terikat pada akun Anda.
-            </p>
+    <MainLayout title="Kebun & Blok">
+      <div className="mx-auto max-w-6xl space-y-5">
+        {/* Header Summary */}
+        <section className="tp-hero-card relative overflow-hidden p-5 sm:p-6">
+          <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h1 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+                Daftar Kebun
+              </h1>
+              <p className="mt-1 max-w-lg text-xs text-[#E7F2E2] sm:text-sm">
+                Kelola seluruh lahan perkebunan, blok tanaman, dan informasi lokasi Anda.
+              </p>
+            </div>
+            <IonButton color="tertiary" onClick={openCreateModal} className="shrink-0">
+              <AppIcon slot="start" name="add-outline" />
+              Tambah Kebun
+            </IonButton>
           </div>
-          <IonButton color="primary" onClick={openCreateModal}>
-            <IonIcon slot="start" icon={addOutline} />
-            Tambah Kebun
-          </IonButton>
+
+          <div className="relative z-10 mt-5 grid grid-cols-3 gap-2.5">
+            <div className="rounded-2xl bg-white/12 p-3 backdrop-blur-xs">
+              <p className="text-[10px] font-semibold text-[#DCEAD5]">Total Kebun</p>
+              <p className="mt-0.5 text-lg font-extrabold text-white">{orchards.length}</p>
+            </div>
+            <div className="rounded-2xl bg-white/12 p-3 backdrop-blur-xs">
+              <p className="text-[10px] font-semibold text-[#DCEAD5]">Total Blok</p>
+              <p className="mt-0.5 text-lg font-extrabold text-white">{totalBlocks}</p>
+            </div>
+            <div className="rounded-2xl bg-white/12 p-3 backdrop-blur-xs">
+              <p className="text-[10px] font-semibold text-[#DCEAD5]">Total Luas</p>
+              <p className="mt-0.5 text-lg font-extrabold text-white">
+                {totalArea > 0
+                  ? `${totalArea.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ha`
+                  : '-'}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Search & Filter */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 sm:max-w-sm">
+            <AppIcon
+              name="search-outline"
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-base text-[#7C887D]"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari nama kebun atau lokasi..."
+              className="w-full rounded-2xl border border-[#E5EBE2] bg-white py-2.5 pr-4 pl-10 text-sm text-[#1F2D24] placeholder-[#7C887D] outline-none focus:border-[#245B35]"
+            />
+          </div>
+
+          <div className="tp-no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+            {(['ALL', 'CITRUS', 'MANGO', 'BANANA', 'GUAVA', 'OTHER'] as const).map((crop) => (
+              <button
+                key={crop}
+                type="button"
+                onClick={() => setCropFilter(crop)}
+                className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                  cropFilter === crop
+                    ? 'border-[#245B35] bg-[#245B35] text-white'
+                    : 'border-[#E5EBE2] bg-white text-[#7C887D] hover:text-[#1F2D24]'
+                }`}
+              >
+                {crop === 'ALL' ? 'Semua' : CROP_LABELS[crop]}
+              </button>
+            ))}
+          </div>
         </div>
 
+        {/* Content */}
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-slate-600">
+          <div className="flex flex-col items-center justify-center gap-2 py-14 text-sm text-[#7C887D]">
             <IonSpinner name="crescent" color="primary" />
             <span>Memuat data kebun...</span>
           </div>
         ) : loadError ? (
-          <IonCard className="border-red-200 bg-red-50">
-            <IonCardContent className="flex flex-col items-center gap-3 py-8 text-center">
-              <IonIcon icon={alertCircleOutline} className="text-4xl text-red-600" />
-              <p className="text-sm font-semibold text-red-900">{loadError}</p>
-              <IonButton size="small" color="danger" fill="outline" onClick={loadOrchards}>
-                <IonIcon slot="start" icon={refreshOutline} />
-                Coba Lagi
-              </IonButton>
-            </IonCardContent>
-          </IonCard>
-        ) : orchards.length === 0 ? (
-          <IonCard>
-            <IonCardContent className="py-10 text-center">
-              <IonIcon icon={leafOutline} className="mx-auto text-4xl text-[#1b6b3a]" />
-              <h2 className="mt-3 text-base font-bold text-slate-800">Belum ada data kebun</h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Tambahkan kebun pertama Anda untuk mulai mengelola blok tanaman.
-              </p>
+          <div className="rounded-[20px] border border-red-200 bg-red-50 p-6 text-center">
+            <AppIcon name="alert-circle-outline" className="mx-auto text-4xl text-red-600" />
+            <p className="mt-2 text-sm font-bold text-red-900">{loadError}</p>
+            <IonButton size="small" color="danger" fill="outline" className="mt-3" onClick={() => void loadOrchards()}>
+              <AppIcon slot="start" name="refresh-outline" />
+              Coba Lagi
+            </IonButton>
+          </div>
+        ) : filteredOrchards.length === 0 ? (
+          <div className="tp-surface-card p-10 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EAF4E4] text-[#245B35]">
+              <AppIcon name="leaf-outline" className="text-3xl" />
+            </div>
+            <h2 className="mt-3 text-base font-extrabold text-[#1F2D24]">
+              {orchards.length === 0 ? 'Belum ada data kebun' : 'Kebun tidak ditemukan'}
+            </h2>
+            <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-[#7C887D]">
+              {orchards.length === 0
+                ? 'Tambahkan kebun pertama Anda untuk mulai mengelola blok tanaman.'
+                : 'Coba ubah kata kunci pencarian atau filter komoditas.'}
+            </p>
+            {orchards.length === 0 && (
               <IonButton className="mt-4" color="primary" onClick={openCreateModal}>
-                <IonIcon slot="start" icon={addOutline} />
+                <AppIcon slot="start" name="add-outline" />
                 Tambah Kebun Pertama
               </IonButton>
-            </IonCardContent>
-          </IonCard>
+            )}
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {orchards.map((orchard) => (
-              <IonCard key={orchard.id} className="flex flex-col justify-between">
-                <IonCardHeader>
-                  <div className="flex items-start justify-between gap-2">
-                    <IonCardTitle className="text-base font-bold text-[#102116]">
+            {filteredOrchards.map((orchard) => (
+              <article
+                key={orchard.id}
+                className="tp-surface-card flex flex-col overflow-hidden transition hover:border-[#245B35]/35"
+              >
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(`/orchards/${orchard.id}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(`/orchards/${orchard.id}`);
+                    }
+                  }}
+                  className="relative h-36 w-full cursor-pointer overflow-hidden bg-[#153D29]"
+                >
+                  <picture>
+                    <source srcSet="/assets/plantation-hero.webp" type="image/webp" />
+                    <img
+                      src="/assets/plantation-hero.jpg"
+                      alt={orchard.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover opacity-90 transition duration-300 hover:scale-105"
+                    />
+                  </picture>
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#153D29]/90 via-[#153D29]/20 to-transparent" />
+                  <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#245B35]">
+                    {CROP_LABELS[orchard.primaryCrop]}
+                  </span>
+                  <div className="absolute right-3.5 bottom-3 left-3.5">
+                    <h2 className="truncate text-base font-extrabold text-white">
                       {orchard.name}
-                    </IonCardTitle>
-                    <IonBadge color="success">{CROP_LABELS[orchard.primaryCrop]}</IonBadge>
+                    </h2>
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-[#DCEAD5]">
+                      <AppIcon name="location-outline" className="shrink-0" />
+                      <span>{orchard.location}</span>
+                    </p>
                   </div>
-                </IonCardHeader>
-                <IonCardContent className="space-y-3 text-sm text-slate-600">
-                  <div className="flex items-start gap-2">
-                    <IonIcon icon={locationOutline} className="mt-0.5 shrink-0 text-slate-500" />
-                    <span>{orchard.location}</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
-                    <div>
-                      <p className="text-slate-500">Luas Total</p>
-                      <p className="font-bold text-slate-800">
-                        {orchard.totalAreaHa !== null ? `${orchard.totalAreaHa} ha` : '-'}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-slate-500">Jumlah Blok</p>
-                      <p className="font-bold text-slate-800">{orchard._count?.blocks ?? 0} blok</p>
-                    </div>
-                  </div>
-                  {orchard.conditionNotes && (
-                    <p className="line-clamp-2 text-xs text-slate-500">{orchard.conditionNotes}</p>
-                  )}
+                </div>
 
-                  <div className="flex flex-wrap gap-2 pt-2">
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#F6F8F3] p-3 text-xs">
+                      <div>
+                        <p className="text-[10px] font-semibold text-[#7C887D]">Luas Total</p>
+                        <p className="font-extrabold text-[#1F2D24]">
+                          {orchard.totalAreaHa !== null ? `${orchard.totalAreaHa} ha` : '-'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-semibold text-[#7C887D]">Jumlah Blok</p>
+                        <p className="font-extrabold text-[#1F2D24]">
+                          {orchard._count?.blocks ?? 0} blok
+                        </p>
+                      </div>
+                    </div>
+
+                    {orchard.conditionNotes && (
+                      <p className="line-clamp-2 text-xs leading-relaxed text-[#7C887D]">
+                        {orchard.conditionNotes}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
                     <IonButton
                       size="small"
                       color="primary"
+                      className="flex-1"
                       onClick={() => navigate(`/orchards/${orchard.id}`)}
                     >
-                      <IonIcon slot="start" icon={openOutline} />
+                      <AppIcon slot="start" name="open-outline" />
                       Detail &amp; Blok
                     </IonButton>
                     <IonButton
                       size="small"
                       fill="outline"
                       color="medium"
+                      aria-label={`Ubah ${orchard.name}`}
                       onClick={() => openEditModal(orchard)}
                     >
-                      <IonIcon slot="icon-only" icon={createOutline} />
+                      <AppIcon slot="icon-only" name="create-outline" />
                     </IonButton>
                     <IonButton
                       size="small"
                       fill="outline"
                       color="danger"
+                      aria-label={`Hapus ${orchard.name}`}
                       onClick={() => setDeleteTarget(orchard)}
                     >
-                      <IonIcon slot="icon-only" icon={trashOutline} />
+                      <AppIcon slot="icon-only" name="trash-outline" />
                     </IonButton>
                   </div>
-                </IonCardContent>
-              </IonCard>
+                </div>
+              </article>
             ))}
           </div>
         )}
@@ -295,15 +391,17 @@ export const OrchardsPage: React.FC = () => {
       <IonModal isOpen={modalOpen} onDidDismiss={() => setModalOpen(false)}>
         <IonHeader>
           <IonToolbar>
-            <IonTitle>{editing ? 'Ubah Data Kebun' : 'Tambah Kebun Baru'}</IonTitle>
+            <IonTitle className="font-bold">
+              {editing ? 'Ubah Data Kebun' : 'Tambah Kebun Baru'}
+            </IonTitle>
             <IonButtons slot="end">
               <IonButton onClick={() => setModalOpen(false)}>Tutup</IonButton>
             </IonButtons>
           </IonToolbar>
         </IonHeader>
         <IonContent className="ion-padding">
-          <form onSubmit={handleSave} className="space-y-4">
-            <IonList lines="full" className="rounded-xl border border-slate-200">
+          <form onSubmit={handleSave} className="space-y-4 pb-8">
+            <IonList lines="full" className="overflow-hidden rounded-2xl border border-[#E5EBE2] bg-white">
               <IonItem>
                 <IonInput
                   label="Nama Kebun *"

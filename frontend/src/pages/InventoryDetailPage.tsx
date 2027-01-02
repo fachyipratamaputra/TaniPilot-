@@ -1,27 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  IonBadge,
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonIcon,
-  IonInput,
-  IonItem,
-  IonList,
-  IonSelect,
-  IonSelectOption,
-  IonSpinner,
-  IonTextarea,
-  IonToast,
-} from '@ionic/react';
-import {
-  alertCircleOutline,
-  arrowBackOutline,
-  refreshOutline,
-  saveOutline,
-} from 'ionicons/icons';
+import { AppIcon } from '../components/common/AppIcon';
+import { IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonInput, IonItem, IonList, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonToast } from '@ionic/react';
+
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
@@ -56,7 +36,10 @@ export const InventoryDetailPage: React.FC = () => {
   };
 
   const loadItem = useCallback(async () => {
-    if (!accessToken || !id) return;
+    if (!accessToken || !id) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setLoadError(null);
     try {
@@ -120,10 +103,10 @@ export const InventoryDetailPage: React.FC = () => {
 
   return (
     <MainLayout title={item ? item.productName : 'Detail Produk Stok'}>
-      <div className="mx-auto max-w-4xl space-y-5 pb-10">
+      <div className="mx-auto max-w-4xl space-y-5">
         <div>
           <IonButton fill="outline" size="small" onClick={() => navigate('/inventory')}>
-            <IonIcon slot="start" icon={arrowBackOutline} />
+            <AppIcon slot="start" name="arrow-back-outline" />
             Kembali ke Manajemen Stok
           </IonButton>
         </div>
@@ -136,10 +119,10 @@ export const InventoryDetailPage: React.FC = () => {
         ) : loadError ? (
           <IonCard className="border-red-200 bg-red-50">
             <IonCardContent className="flex flex-col items-center gap-3 py-8 text-center">
-              <IonIcon icon={alertCircleOutline} className="text-4xl text-red-600" />
+              <AppIcon name="alert-circle-outline" className="text-4xl text-red-600" />
               <p className="text-sm font-semibold text-red-900">{loadError}</p>
               <IonButton size="small" color="danger" fill="outline" onClick={loadItem}>
-                <IonIcon slot="start" icon={refreshOutline} />
+                <AppIcon slot="start" name="refresh-outline" />
                 Coba Lagi
               </IonButton>
             </IonCardContent>
@@ -155,7 +138,7 @@ export const InventoryDetailPage: React.FC = () => {
             <IonCard>
               <IonCardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <IonCardTitle className="text-xl font-bold text-[#102116]">
+                  <IonCardTitle className="text-xl font-bold text-[#1F2D24]">
                     {item.productName}
                   </IonCardTitle>
                   <IonBadge color={item.isLowStock ? 'warning' : 'success'}>
@@ -230,7 +213,7 @@ export const InventoryDetailPage: React.FC = () => {
                     {saving ? (
                       <IonSpinner name="crescent" className="mr-2" />
                     ) : (
-                      <IonIcon slot="start" icon={saveOutline} />
+                      <AppIcon slot="start" name="save-outline" />
                     )}
                     Simpan Perubahan Produk
                   </IonButton>
@@ -240,7 +223,7 @@ export const InventoryDetailPage: React.FC = () => {
 
             <IonCard>
               <IonCardHeader>
-                <IonCardTitle className="text-base font-bold text-[#102116]">
+                <IonCardTitle className="text-base font-bold text-[#1F2D24]">
                   Riwayat Mutasi Produk Ini
                 </IonCardTitle>
               </IonCardHeader>
@@ -261,7 +244,7 @@ export const InventoryDetailPage: React.FC = () => {
                           <p className="text-slate-500">{m.referenceNote || 'Tanpa catatan'}</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-bold text-[#102116]">
+                          <p className="font-bold text-[#1F2D24]">
                             Saldo: {m.balanceAfter} {item.unit}
                           </p>
                           <p className="text-slate-500">

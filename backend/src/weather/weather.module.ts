@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { BmkgWeatherProvider } from './providers/bmkg.provider';
 import { OpenMeteoWeatherProvider } from './providers/open-meteo.provider';
 import { WeatherController } from './weather.controller';
+import { WeatherReverseGeocodeService } from './weather-reverse-geocode.service';
 import { WeatherService } from './weather.service';
 import { WEATHER_PROVIDERS } from './weather.types';
 
@@ -19,7 +20,13 @@ import { WEATHER_PROVIDERS } from './weather.types';
       inject: [OpenMeteoWeatherProvider, BmkgWeatherProvider],
     },
     WeatherService,
+    WeatherReverseGeocodeService,
   ],
-  exports: [WeatherService, OpenMeteoWeatherProvider, BmkgWeatherProvider],
+  exports: [
+    WeatherService,
+    WeatherReverseGeocodeService,
+    OpenMeteoWeatherProvider,
+    BmkgWeatherProvider,
+  ],
 })
 export class WeatherModule {}

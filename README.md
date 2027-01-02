@@ -1,10 +1,72 @@
-# TaniPilot
+# Agrowana
 
 **AI Agent untuk Pengelolaan Perkebunan dengan Persetujuan Manusia (Human-in-the-Loop)**
 
-TaniPilot adalah platform pengelolaan perkebunan buah (fokus implementasi awal: perkebunan jeruk) yang menggabungkan frontend **Ionic React + TypeScript + Vite + Capacitor** dan backend **NestJS + TypeScript** dengan integrasi **Google Gemini API (`@google/genai`) Function Calling (AUTO mode)**, **Firebase Cloud Firestore**, **Supabase Auth & Private Storage**, **Open-Meteo API**, serta **Knowledge Base / RAG jeruk v1.2.0 (44 entri)**.
+Agrowana adalah AI Agent untuk manajemen perkebunan multi-komoditas yang membantu pengelola menganalisis kondisi lapangan, mengolah data cuaca, memberikan rekomendasi agronomi, menyusun rencana kerja, dan mengambil keputusan melalui **Human-in-the-Loop**. Komoditas yang dikenali mencakup kelapa sawit, karet, kopi, kakao, teh, kelapa, tebu, jeruk, serta komoditas perkebunan lain sesuai dukungan modul. Cakupan basis pengetahuan saat ini secara khusus memuat RAG jeruk v1.2.0 (44 entri).
+
+Platform ini menggabungkan frontend **Ionic React + TypeScript + Vite + Capacitor** dan backend **NestJS + TypeScript** dengan integrasi **Google Gemini API (`@google/genai`) Function Calling (AUTO mode)**, **Firebase Cloud Firestore**, **Supabase Auth & Private Storage**, dan **Open-Meteo API**.
 
 Pengelola kebun tetap menjadi pengambil keputusan akhir sebelum rencana kerja dijalankan atau stok inventaris dikurangi.
+
+## Panduan Instalasi Aplikasi Android
+
+APK Agrowana untuk demo dan pengujian:
+
+- Versi: **0.1.1** (version code **1001**)
+- Ukuran: sekitar **14,65 MiB**
+- Jenis: **Debug APK** — bukan rilis produksi jangka panjang
+- Application ID: `id.tanipilot.app`
+- Nama file: `app-debug.apk`
+- Lokasi file di proyek: `frontend/android/app/build/outputs/apk/debug/app-debug.apk`
+
+Saat ini APK belum tersedia sebagai GitHub Release. Panitia dapat meminta tautan unduhan APK kepada penyelenggara atau pengembang. Jangan menganggap file di dalam repository otomatis tersedia untuk diunduh melalui GitHub.
+
+### A. Mengunduh APK
+
+1. Buka tautan unduhan APK Agrowana yang diberikan penyelenggara atau pengembang.
+2. Tekan **Download/Unduh**.
+3. Tunggu hingga file `app-debug.apk` selesai diunduh.
+4. Buka folder **Downloads/Unduhan** pada HP.
+
+### B. Mengizinkan instalasi APK
+
+1. Buka file `app-debug.apk` yang sudah diunduh.
+2. Jika muncul peringatan keamanan, pilih **Settings/Pengaturan**.
+3. Aktifkan izin **Install unknown apps/Izinkan dari sumber ini** untuk browser atau aplikasi File Manager yang digunakan.
+4. Kembali ke file APK.
+
+Nama menu dapat berbeda tergantung merek HP dan versi Android.
+
+### C. Memasang aplikasi
+
+1. Tekan **Install/Instal**.
+2. Tunggu proses instalasi selesai.
+3. Tekan **Open/Buka**.
+4. Pastikan aplikasi menampilkan identitas **AGROWANA**.
+
+### Memperbarui Agrowana
+
+- Jika Agrowana sudah terpasang dengan sertifikat yang sama, APK versi baru dapat dipasang dengan memilih **Update/Perbarui**.
+- Jangan uninstall aplikasi lama jika ingin mempertahankan data lokal.
+- Jika Android menolak pembaruan karena tanda tangan berbeda, jangan langsung menghapus aplikasi. Hubungi pengembang agar penyebabnya diperiksa.
+- APK debug ini ditujukan untuk demo dan pengujian, bukan distribusi produksi jangka panjang.
+
+### Troubleshooting
+
+| Masalah | Solusi |
+|---|---|
+| App not installed | Pastikan APK selesai diunduh dan file tidak rusak. Minta tautan unduhan baru kepada pengembang jika perlu. |
+| Install unknown apps blocked | Aktifkan izin instalasi dari browser atau aplikasi File Manager yang digunakan. |
+| Signature mismatch | Hubungi pengembang. Jangan uninstall aplikasi sebelum data diamankan. |
+| Download gagal | Periksa koneksi internet dan ruang penyimpanan HP. |
+| Aplikasi tidak bisa dibuka | Coba buka kembali. Hubungi pengembang jika masalah berlanjut. |
+
+### Catatan keamanan
+
+- Unduh APK hanya dari tautan resmi yang diberikan penyelenggara atau pengembang.
+- Jangan mengunduh APK dari sumber yang tidak dikenal.
+- Jangan membagikan keystore atau file kredensial.
+- Jangan memasukkan password keystore ke README atau membagikannya kepada panitia.
 
 ## Arsitektur & Stack Utama
 
@@ -91,6 +153,7 @@ npm test
 - [docs/PLANT_AI_RAG.md](docs/PLANT_AI_RAG.md)
 - [docs/SUPABASE_STORAGE_SETUP.md](docs/SUPABASE_STORAGE_SETUP.md)
 - [docs/SETUP_DAN_CAPACITOR.md](docs/SETUP_DAN_CAPACITOR.md)
+- [docs/ANDROID_APP_UPDATE.md](docs/ANDROID_APP_UPDATE.md)
 
 ## Perintah Capacitor (Android & iOS)
 

@@ -27,16 +27,14 @@ import type {
   StockMovement,
   UserProfile,
   VerificationStatus,
+  ReverseGeocodeResult,
   WeatherForecast,
   WorkRealizationRecord,
   WorkSchedule,
   WorkScheduleStatus,
 } from '../types';
 
-const API_BASE_URL = (
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
-  'http://localhost:3000/api/v1'
-).replace(/\/+$/, '');
+import { API_BASE_URL, fetchApi, parseJsonSafely } from './apiBase';
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -52,7 +50,7 @@ async function requestJson<T>(path: string, options: RequestOptions = {}): Promi
     headers.Authorization = `Bearer ${options.accessToken}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetchApi(`${API_BASE_URL}${path}`, {
     method: options.method ?? 'GET',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
@@ -60,21 +58,24 @@ async function requestJson<T>(path: string, options: RequestOptions = {}): Promi
 
   if (!response.ok) {
     const raw = await response.text().catch(() => '');
-    let message = raw || `Permintaan API gagal (${response.status})`;
-    try {
-      const parsed = JSON.parse(raw) as { message?: string | string[] };
-      if (Array.isArray(parsed.message)) {
-        message = parsed.message.join(', ');
-      } else if (typeof parsed.message === 'string') {
-        message = parsed.message;
+    let message = `Permintaan ke server gagal (${response.status}).`;
+    if (raw && !raw.trim().startsWith('<')) {
+      message = raw;
+      try {
+        const parsed = JSON.parse(raw) as { message?: string | string[] };
+        if (Array.isArray(parsed.message)) {
+          message = parsed.message.join(', ');
+        } else if (typeof parsed.message === 'string') {
+          message = parsed.message;
+        }
+      } catch {
+        // Keep raw message if not JSON
       }
-    } catch {
-      // Keep raw message if not JSON
     }
     throw new Error(message);
   }
 
-  return (await response.json()) as T;
+  return parseJsonSafely<T>(response);
 }
 
 export const apiClient = {
@@ -292,6 +293,16 @@ export const apiClient = {
       accessToken,
     }),
 
+  reverseGeocode: (accessToken: string, latitude: number, longitude: number) => {
+    const query = new URLSearchParams({
+      latitude: String(latitude),
+      longitude: String(longitude),
+    });
+    return requestJson<ReverseGeocodeResult>(`/weather/reverse-geocode?${query.toString()}`, {
+      accessToken,
+    });
+  },
+
   // Weather (Multi-provider: BMKG / Open-Meteo / AUTO)
   getWeatherForecast: (
     accessToken: string,
@@ -385,7 +396,7 @@ export const apiClient = {
     }
     formData.append('image', payload.image, payload.fileName ?? 'plant-photo.jpg');
 
-    const response = await fetch(`${API_BASE_URL}/ai/detect`, {
+    const response = await fetchApi(`${API_BASE_URL}/ai/detect`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -395,21 +406,24 @@ export const apiClient = {
 
     if (!response.ok) {
       const raw = await response.text().catch(() => '');
-      let message = raw || `Analisis foto gagal (${response.status})`;
-      try {
-        const parsed = JSON.parse(raw) as { message?: string | string[] };
-        if (Array.isArray(parsed.message)) {
-          message = parsed.message.join(', ');
-        } else if (typeof parsed.message === 'string') {
-          message = parsed.message;
+      let message = `Analisis foto gagal (${response.status}).`;
+      if (raw && !raw.trim().startsWith('<')) {
+        message = raw;
+        try {
+          const parsed = JSON.parse(raw) as { message?: string | string[] };
+          if (Array.isArray(parsed.message)) {
+            message = parsed.message.join(', ');
+          } else if (typeof parsed.message === 'string') {
+            message = parsed.message;
+          }
+        } catch {
+          // Keep raw message if not JSON
         }
-      } catch {
-        // Keep raw message if not JSON
       }
       throw new Error(message);
     }
 
-    return (await response.json()) as PlantDetectionUploadResponse;
+    return parseJsonSafely<PlantDetectionUploadResponse>(response);
   },
 
   // Tahap 3 — Work Schedules (read-only DRAFT listing)

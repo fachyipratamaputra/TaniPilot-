@@ -1,0 +1,130 @@
+apply plugin: 'com.android.application'
+
+def appPackage = new groovy.json.JsonSlurper().parse(file("../../package.json"))
+def appVersion = appPackage.version
+def versionMatcher = (appVersion =~ /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/)
+if (!versionMatcher.matches()) {
+    throw new GradleException("frontend/package.json version must use stable MAJOR.MINOR.PATCH format")
+}
+def appVersionParts = versionMatcher[0]
+def versionMajor = appVersionParts[1].toLong()
+def versionMinor = appVersionParts[2].toLong()
+def versionPatch = appVersionParts[3].toLong()
+if (versionMinor > 999 || versionPatch > 999) {
+    throw new GradleException("frontend/package.json minor and patch versions must be between 0 and 999")
+}
+def appVersionCode = versionMajor * 1000000L + versionMinor * 1000L + versionPatch
+if (appVersionCode < 1 || appVersionCode > 2100000000L) {
+    throw new GradleException("frontend/package.json version exceeds the supported Android versionCode range")
+}
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+def signingProperties = new Properties()
+def signingPropertiesFile = rootProject.file("keystore.properties")
+if (signingPropertiesFile.isFile()) {
+    signingPropertiesFile.withInputStream { signingProperties.load(it) }
+}
+
+def signingValue = { String environmentName, String propertyName ->
+    System.getenv(environmentName)?.trim() ?: signingProperties.getProperty(propertyName)?.trim()
+}
+
+def releaseSigningEnvironment = [
+    keystorePath: signingValue("AGROWANA_KEYSTORE_PATH", "storeFile"),
+    keyAlias: signingValue("AGROWANA_KEY_ALIAS", "keyAlias"),
+    storePassword: signingValue("AGROWANA_STORE_PASSWORD", "storePassword"),
+    keyPassword: signingValue("AGROWANA_KEY_PASSWORD", "keyPassword")
+]
+def releaseKeystoreFile = releaseSigningEnvironment.keystorePath?.startsWith("~/")
+    ? new File(System.getProperty("user.home"), releaseSigningEnvironment.keystorePath.substring(2))
+    : (releaseSigningEnvironment.keystorePath ? rootProject.file(releaseSigningEnvironment.keystorePath) : null)
+
+android {
+    namespace = "id.tanipilot.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "id.tanipilot.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode appVersionCode.toInteger()
+        versionName appVersion
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (releaseKeystoreFile) {
+                storeFile = releaseKeystoreFile
+            }
+            if (releaseSigningEnvironment.keyAlias) {
+                keyAlias = releaseSigningEnvironment.keyAlias
+            }
+            if (releaseSigningEnvironment.storePassword) {
+                storePassword = releaseSigningEnvironment.storePassword
+            }
+            if (releaseSigningEnvironment.keyPassword) {
+                keyPassword = releaseSigningEnvironment.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+}
+
+tasks.matching { it.name == "validateSigningRelease" }.configureEach {
+    doFirst {
+        def requiredConfiguration = [
+            "AGROWANA_KEYSTORE_PATH or keystore.properties storeFile": releaseSigningEnvironment.keystorePath,
+            "AGROWANA_KEY_ALIAS or keystore.properties keyAlias": releaseSigningEnvironment.keyAlias,
+            "AGROWANA_STORE_PASSWORD or keystore.properties storePassword": releaseSigningEnvironment.storePassword,
+            "AGROWANA_KEY_PASSWORD or keystore.properties keyPassword": releaseSigningEnvironment.keyPassword
+        ]
+        def missingConfiguration = requiredConfiguration.findAll { name, value -> !value }.keySet()
+        if (!missingConfiguration.isEmpty()) {
+            throw new GradleException(
+                "Release signing is not configured. Set: ${missingConfiguration.join(', ')}."
+            )
+        }
+        if (!releaseKeystoreFile.isFile()) {
+            throw new GradleException(
+                "Release signing keystore was not found. Check AGROWANA_KEYSTORE_PATH or keystore.properties storeFile."
+            )
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

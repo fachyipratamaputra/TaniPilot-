@@ -13,7 +13,7 @@ import { TaskPlannerService } from './task-planner.service';
 import { ToolRegistryService } from './tools/tool-registry.service';
 import { FunctionCallingService } from './function-calling.service';
 
-describe('TaniPilot Advanced Features (Optional Block, GPS Weather, Agronomy KB)', () => {
+describe('Agrowana Advanced Features (Optional Block, GPS Weather, Agronomy KB)', () => {
   const OWNER_ID = '11111111-1111-4111-8111-111111111111';
   const BLOCK_ID = '33333333-3333-4333-8333-333333333333';
 

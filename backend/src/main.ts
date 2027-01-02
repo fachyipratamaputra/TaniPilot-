@@ -12,7 +12,7 @@ async function bootstrap() {
 
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port);
-  logger.log(`TaniPilot Backend API berjalan di http://localhost:${port}/api/v1`);
+  logger.log(`Agrowana Backend API berjalan di http://localhost:${port}/api/v1`);
   logger.log(`Swagger API Docs tersedia di http://localhost:${port}/api/docs`);
 }
 

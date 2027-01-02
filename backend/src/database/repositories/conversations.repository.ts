@@ -149,7 +149,7 @@ export class ConversationsRepository extends BaseRepository {
         CONVERSATION_MESSAGES,
         tx,
       );
-      const cleanTitle = title.trim().slice(0, 150) || 'Percakapan TaniPilot AI';
+      const cleanTitle = title.trim().slice(0, 150) || 'Percakapan Agrowana AI';
       const updatedAt = now();
       tx.update(this.ref(COLLECTIONS.aiConversations, conversation.id), {
         title: cleanTitle,

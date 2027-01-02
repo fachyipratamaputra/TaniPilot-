@@ -28,6 +28,10 @@ export interface AttachedContextInput {
     longitude: number;
     accuracyM?: number;
     label?: string;
+    village?: string | null;
+    district?: string | null;
+    city?: string | null;
+    province?: string | null;
     source?: 'device_gps' | 'profile_location' | 'manual';
     capturedAt?: string;
   };
@@ -88,6 +92,10 @@ export class ConversationMemoryService {
           longitude: attached.userLocation.longitude,
           accuracyM: attached.userLocation.accuracyM,
           label: attached.userLocation.label?.trim() || undefined,
+          ...(attached.userLocation.village !== undefined ? { village: attached.userLocation.village } : {}),
+          ...(attached.userLocation.district !== undefined ? { district: attached.userLocation.district } : {}),
+          ...(attached.userLocation.city !== undefined ? { city: attached.userLocation.city } : {}),
+          ...(attached.userLocation.province !== undefined ? { province: attached.userLocation.province } : {}),
           source: attached.userLocation.source ?? 'device_gps',
           capturedAt: attached.userLocation.capturedAt ?? new Date().toISOString(),
         };

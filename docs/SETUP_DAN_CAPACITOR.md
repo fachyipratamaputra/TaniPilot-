@@ -1,4 +1,4 @@
-# Panduan Setup & Capacitor (Android / iOS) — TaniPilot
+# Panduan Setup & Capacitor (Android / iOS) — Agrowana
 
 ## 1. Kebutuhan Pengembangan Native
 
@@ -41,4 +41,4 @@ npx cap open ios
 ## 3. Catatan Keamanan
 - Konfigurasi Capacitor berada di `frontend/capacitor.config.ts` dengan `appId: "id.tanipilot.app"` dan `webDir: "dist"`.
 - Jangan pernah menaruh `GEMINI_API_KEY` atau `SUPABASE_SERVICE_ROLE_KEY` di `frontend/.env` karena akan terbundel ke aplikasi klien.
-- Pada Tahap 1, platform native Android/iOS disiapkan dari sisi konfigurasi dan plugin (`@capacitor/camera`, `@capacitor/app`, `@capacitor/keyboard`, `@capacitor/status-bar`, `@capacitor/haptics`, `@capacitor/filesystem`), belum dikompilasi menjadi APK/IPA.
+- Plugin Capacitor yang digunakan mencakup `@capacitor/camera`, `@capacitor/app`, `@capacitor/browser`, `@capacitor/keyboard`, `@capacitor/status-bar`, `@capacitor/haptics`, dan `@capacitor/filesystem`.

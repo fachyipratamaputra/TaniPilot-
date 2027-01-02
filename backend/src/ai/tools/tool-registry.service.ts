@@ -413,7 +413,7 @@ export class ToolRegistryService {
         integrationStatus: 'WAITING_INTEGRATION',
         sourceLabel: 'Kebijakan Keamanan',
         durationMs: Date.now() - startedAt,
-        error: `Operasi "${rawName}" diblokir oleh kebijakan Human-in-the-Loop TaniPilot. AI tidak diizinkan menyetujui, menolak, menjalankan pekerjaan, atau mengubah stok secara otomatis.`,
+        error: `Operasi "${rawName}" diblokir oleh kebijakan Human-in-the-Loop Agrowana. AI tidak diizinkan menyetujui, menolak, menjalankan pekerjaan, atau mengubah stok secara otomatis.`,
       };
     }
 
@@ -430,7 +430,7 @@ export class ToolRegistryService {
         integrationStatus: 'WAITING_INTEGRATION',
         sourceLabel: 'Tool Registry',
         durationMs: Date.now() - startedAt,
-        error: `Tool "${rawName}" tidak terdaftar atau tidak diizinkan oleh kebijakan keamanan TaniPilot.`,
+        error: `Tool "${rawName}" tidak terdaftar atau tidak diizinkan oleh kebijakan keamanan Agrowana.`,
       };
     }
 

@@ -1,17 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { IonIcon, IonSpinner } from '@ionic/react';
-import {
-  addOutline,
-  alertCircleOutline,
-  cameraOutline,
-  closeOutline,
-  expandOutline,
-  imageOutline,
-  removeOutline,
-  sendOutline,
-} from 'ionicons/icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppIcon } from '../common/AppIcon';
+import { IonSpinner } from '@ionic/react';
+
 import { useLocation, useNavigate } from 'react-router-dom';
-import robotMascot from '../../assets/tanipilot-robot.jpg';
+import robotMascot from '../../assets/agrowana-mascot.webp';
 import { useAiChat } from '../../hooks/useAiChat';
 import { useAuth } from '../../hooks/useAuth';
 import { apiClient } from '../../services/api';
@@ -26,13 +18,13 @@ import {
 import { FormattedAiMessage } from './FormattedAiMessage';
 import { ReferenceImageGallery } from './ReferenceImageGallery';
 
-const HIDDEN_ROUTES = ['/login', '/register'];
+const HIDDEN_ROUTES = ['/login', '/register', '/onboarding', '/forgot-password', '/ai-assistant', '/ai'];
 
 /**
- * Floating TaniPilot AI Assistant global.
+ * Floating Agrowana AI Assistant global.
  * Dipasang satu kali pada App.tsx di luar IonRouterOutlet agar tidak terduplikasi
  * saat berpindah halaman dan selalu berbagi riwayat percakapan yang sama dengan
- * halaman TaniPilot AI melalui AiChatProvider.
+ * halaman Agrowana AI melalui AiChatProvider.
  */
 export const FloatingAiAssistant: React.FC = () => {
   const { user, accessToken } = useAuth();
@@ -336,21 +328,21 @@ export const FloatingAiAssistant: React.FC = () => {
       {/* Panel Chat Slide-Over dari Kanan */}
       {panelOpen && (
         <section
-          aria-label="Panel Percakapan TaniPilot AI"
+          aria-label="Panel Percakapan Agrowana AI"
           className="tp-panel-slide-in fixed inset-x-2 top-14 bottom-4 z-[1050] flex flex-col overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl lg:inset-x-auto lg:top-auto lg:right-6 lg:bottom-6 lg:h-[560px] lg:max-h-[calc(100vh-48px)] lg:w-[392px]"
         >
           {/* Header Panel */}
-          <header className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#1b6b3a] to-[#2e8b57] px-4 py-3 text-white">
+          <header className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#245B35] to-[#153D29] px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-white">
                 <img
                   src={robotMascot}
-                  alt="TaniPilot AI"
+                  alt="Agrowana AI"
                   className="h-full w-full object-cover"
                 />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold leading-tight text-white">TaniPilot AI</p>
+                <p className="truncate text-sm font-bold leading-tight text-white">Agrowana AI</p>
                 <p className="truncate text-[11px] text-emerald-100">
                   {activeConversationId ? 'Melanjutkan percakapan aktif' : 'Asisten Perkebunan Anda'}
                 </p>
@@ -364,34 +356,34 @@ export const FloatingAiAssistant: React.FC = () => {
                 onClick={startNewConversation}
                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-white/15 text-white transition hover:bg-white/25"
               >
-                <IonIcon icon={addOutline} className="text-base" />
+                <AppIcon name="add-outline" className="text-base" />
               </button>
               <button
                 type="button"
                 title="Buka halaman penuh"
-                aria-label="Buka halaman TaniPilot AI penuh"
+                aria-label="Buka halaman Agrowana AI penuh"
                 onClick={handleOpenFullPage}
                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-white/15 text-white transition hover:bg-white/25"
               >
-                <IonIcon icon={expandOutline} className="text-sm" />
+                <AppIcon name="expand-outline" className="text-sm" />
               </button>
               <button
                 type="button"
                 title="Minimalkan"
-                aria-label="Minimalkan panel TaniPilot AI"
+                aria-label="Minimalkan panel Agrowana AI"
                 onClick={handleMinimizePanel}
                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-white/15 text-white transition hover:bg-white/25"
               >
-                <IonIcon icon={removeOutline} className="text-base" />
+                <AppIcon name="remove-outline" className="text-base" />
               </button>
               <button
                 type="button"
                 title="Tutup"
-                aria-label="Tutup panel TaniPilot AI"
+                aria-label="Tutup panel Agrowana AI"
                 onClick={handleClosePanel}
                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-white/15 text-white transition hover:bg-white/25"
               >
-                <IonIcon icon={closeOutline} className="text-base" />
+                <AppIcon name="close-outline" className="text-base" />
               </button>
             </div>
           </header>
@@ -401,7 +393,7 @@ export const FloatingAiAssistant: React.FC = () => {
             <div className="flex items-start justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex items-start gap-1.5">
-                  <IonIcon icon={alertCircleOutline} className="mt-0.5 shrink-0 text-sm" />
+                  <AppIcon name="alert-circle-outline" className="mt-0.5 shrink-0 text-sm" />
                   <span>{attachmentError || inlineError}</span>
                 </div>
                 {!attachmentError && canRetryLastMessage && (
@@ -426,7 +418,7 @@ export const FloatingAiAssistant: React.FC = () => {
                 }}
                 className="cursor-pointer border-0 bg-transparent p-0 text-amber-800"
               >
-                <IonIcon icon={closeOutline} />
+                <AppIcon name="close-outline" />
               </button>
             </div>
           )}
@@ -438,13 +430,13 @@ export const FloatingAiAssistant: React.FC = () => {
                 <div className="h-20 w-20 overflow-hidden rounded-full border-2 border-emerald-200 bg-white shadow-sm">
                   <img
                     src={robotMascot}
-                    alt="Robot TaniPilot AI"
+                    alt="Robot Agrowana AI"
                     className="h-full w-full object-cover"
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-[#102116]">
-                    Halo! Saya TaniPilot AI
+                  <p className="text-sm font-bold text-[#1F2D24]">
+                    Halo! Saya Agrowana AI
                   </p>
                   <p className="max-w-[260px] text-xs leading-relaxed text-slate-600">
                     Tanyakan kondisi kebun, prakiraan cuaca, stok bahan, jadwal kerja, atau minta
@@ -462,7 +454,7 @@ export const FloatingAiAssistant: React.FC = () => {
                       type="button"
                       disabled={sending}
                       onClick={() => void sendMessage(prompt)}
-                      className="cursor-pointer rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#1b6b3a] transition hover:bg-emerald-50"
+                      className="cursor-pointer rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#245B35] transition hover:bg-emerald-50"
                     >
                       {prompt}
                     </button>
@@ -476,10 +468,10 @@ export const FloatingAiAssistant: React.FC = () => {
                 if (isUser) {
                   return (
                     <div key={msg.id} className="flex justify-end">
-                      <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-[#1b6b3a] px-3.5 py-2 text-xs leading-relaxed text-white shadow-xs">
+                      <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-[#245B35] px-3.5 py-2 text-xs leading-relaxed text-white shadow-xs">
                         {meta?.contextRef?.detectionId && (
                           <div className="mb-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px]">
-                            <IonIcon icon={imageOutline} className="text-[11px]" />
+                            <AppIcon name="image-outline" className="text-[11px]" />
                             <span>
                               Foto {meta.contextRef.blockName ?? 'tanaman'} terlampir
                             </span>
@@ -504,7 +496,7 @@ export const FloatingAiAssistant: React.FC = () => {
                     <div className="max-w-[86%] space-y-1.5 rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 shadow-xs">
                       {analysis && (
                         <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-2 text-[11px] text-slate-700">
-                          <p className="font-bold text-[#102116]">
+                          <p className="font-bold text-[#1F2D24]">
                             Indikasi Awal: {analysis.suspectedIssue}
                           </p>
                           {analysis.visualSymptoms.length > 0 && (
@@ -547,7 +539,7 @@ export const FloatingAiAssistant: React.FC = () => {
                                     confirmPendingAction: true,
                                   })
                                 }
-                                className="rounded bg-[#1b6b3a] px-2 py-1 font-semibold text-white disabled:opacity-50"
+                                className="rounded bg-[#245B35] px-2 py-1 font-semibold text-white disabled:opacity-50"
                               >
                                 Konfirmasi
                               </button>
@@ -629,11 +621,11 @@ export const FloatingAiAssistant: React.FC = () => {
                     onClick={clearSelectedImage}
                     className="absolute top-0.5 right-0.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border-0 bg-slate-900/75 text-white hover:bg-red-600 disabled:opacity-50"
                   >
-                    <IonIcon icon={closeOutline} className="text-xs" />
+                    <AppIcon name="close-outline" className="text-xs" />
                   </button>
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="truncate text-[11px] font-semibold text-[#102116]">
+                  <p className="truncate text-[11px] font-semibold text-[#1F2D24]">
                     {selectedImage.fileName}
                   </p>
                   {blocks.length > 0 ? (
@@ -642,7 +634,7 @@ export const FloatingAiAssistant: React.FC = () => {
                       value={selectedBlockId}
                       disabled={isBusy}
                       onChange={(e) => setSelectedBlockId(e.target.value)}
-                      className="w-full rounded-md border border-emerald-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-700 outline-none focus:border-[#1b6b3a]"
+                      className="w-full rounded-md border border-emerald-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-700 outline-none focus:border-[#245B35]"
                     >
                       <option value="">Tanpa blok (umum)</option>
                       {blocks.map((block) => (
@@ -653,8 +645,8 @@ export const FloatingAiAssistant: React.FC = () => {
                       ))}
                     </select>
                   ) : (
-                    <p className="text-[10px] leading-snug text-[#1b6b3a]">
-                      Siap dianalisis langsung oleh TaniPilot AI
+                    <p className="text-[10px] leading-snug text-[#245B35]">
+                      Siap dianalisis langsung oleh Agrowana AI
                     </p>
                   )}
                 </div>
@@ -668,9 +660,9 @@ export const FloatingAiAssistant: React.FC = () => {
                 aria-label="Ambil foto dengan kamera"
                 disabled={isBusy}
                 onClick={() => void handleCameraClick()}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#1b6b3a] transition hover:border-[#1b6b3a]/40 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#245B35] transition hover:border-[#245B35]/40 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <IonIcon icon={cameraOutline} className="text-lg" />
+                <AppIcon name="camera-outline" className="text-lg" />
               </button>
               <button
                 type="button"
@@ -678,9 +670,9 @@ export const FloatingAiAssistant: React.FC = () => {
                 aria-label="Pilih gambar dari galeri"
                 disabled={isBusy}
                 onClick={() => void handleGalleryClick()}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#1b6b3a] transition hover:border-[#1b6b3a]/40 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#245B35] transition hover:border-[#245B35]/40 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <IonIcon icon={imageOutline} className="text-lg" />
+                <AppIcon name="image-outline" className="text-lg" />
               </button>
               <textarea
                 rows={1}
@@ -696,18 +688,18 @@ export const FloatingAiAssistant: React.FC = () => {
                 placeholder={
                   selectedImage
                     ? 'Tambahkan keterangan foto (opsional)...'
-                    : 'Tulis pesan untuk TaniPilot AI...'
+                    : 'Tulis pesan untuk Agrowana AI...'
                 }
-                className="max-h-24 flex-1 resize-none rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#1b6b3a] focus:bg-white disabled:opacity-60"
+                className="max-h-24 flex-1 resize-none rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#245B35] focus:bg-white disabled:opacity-60"
               />
               <button
                 type="button"
                 aria-label="Kirim pesan"
                 disabled={!canSend}
                 onClick={() => void handleSend()}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-0 bg-[#1b6b3a] text-white transition hover:bg-[#15572e] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border-0 bg-[#245B35] text-white transition hover:bg-[#15572e] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <IonIcon icon={sendOutline} className="text-base" />
+                <AppIcon name="send-outline" className="text-base" />
               </button>
             </div>
           </footer>
@@ -717,7 +709,7 @@ export const FloatingAiAssistant: React.FC = () => {
       {/* Floating Robot Trigger + Balon Percakapan */}
       {!panelOpen && (
         <div
-          className="fixed right-4 bottom-4 z-[1000] flex flex-col items-end gap-2 lg:right-6 lg:bottom-6"
+          className="fixed right-4 bottom-4 z-[1000] hidden flex-col items-end gap-2 lg:right-6 lg:bottom-6 lg:flex"
           onMouseEnter={() => {
             if (!bubbleDismissed) setBubbleVisible(true);
           }}
@@ -731,13 +723,13 @@ export const FloatingAiAssistant: React.FC = () => {
                 onClick={handleDismissBubble}
                 className="absolute top-1.5 right-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border-0 bg-slate-100 text-slate-500 hover:bg-slate-200"
               >
-                <IonIcon icon={closeOutline} className="text-xs" />
+                <AppIcon name="close-outline" className="text-xs" />
               </button>
-              <span className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#1b6b3a] uppercase">
+              <span className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#245B35] uppercase">
                 AI Assistant
               </span>
               <p className="mt-1 pr-3 text-xs leading-snug font-medium text-slate-700">
-                Halo! Saya TaniPilot AI. Ada yang bisa saya bantu hari ini?
+                Halo! Saya Agrowana AI. Ada yang bisa saya bantu hari ini?
               </p>
             </div>
           )}
@@ -745,16 +737,16 @@ export const FloatingAiAssistant: React.FC = () => {
           {/* Tombol Karakter Robot */}
           <button
             type="button"
-            aria-label="Buka TaniPilot AI Assistant"
+            aria-label="Buka Agrowana AI Assistant"
             onClick={handleOpenPanel}
-            className="tp-robot-float group relative flex h-14 w-14 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-[#1b6b3a] bg-white p-0 shadow-xl ring-4 ring-emerald-500/15 transition duration-200 hover:scale-105 hover:ring-emerald-500/25 focus:outline-none focus-visible:ring-emerald-600/40 lg:h-16 lg:w-16"
+            className="tp-robot-float group relative flex h-14 w-14 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-[#245B35] bg-white p-0 shadow-xl ring-4 ring-emerald-500/15 transition duration-200 hover:scale-105 hover:ring-emerald-500/25 focus:outline-none focus-visible:ring-emerald-600/40 lg:h-16 lg:w-16"
           >
             <img
               src={robotMascot}
-              alt="TaniPilot AI Robot Assistant"
+              alt="Agrowana AI Robot Assistant"
               className="h-full w-full object-cover"
             />
-            <span className="sr-only">Buka Asisten AI TaniPilot</span>
+            <span className="sr-only">Buka Asisten AI Agrowana</span>
           </button>
         </div>
       )}

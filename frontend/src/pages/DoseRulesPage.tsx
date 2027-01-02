@@ -1,39 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  IonAlert,
-  IonBadge,
-  IonButton,
-  IonButtons,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonCheckbox,
-  IonChip,
-  IonContent,
-  IonHeader,
-  IonIcon,
-  IonInput,
-  IonItem,
-  IonList,
-  IonModal,
-  IonSelect,
-  IonSelectOption,
-  IonSpinner,
-  IonTextarea,
-  IonTitle,
-  IonToast,
-  IonToolbar,
-} from '@ionic/react';
-import {
-  addOutline,
-  alertCircleOutline,
-  createOutline,
-  flaskOutline,
-  refreshOutline,
-  shieldCheckmarkOutline,
-  trashOutline,
-} from 'ionicons/icons';
+import { AppIcon } from '../components/common/AppIcon';
+import { IonAlert, IonBadge, IonButton, IonButtons, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonCheckbox, IonChip, IonContent, IonHeader, IonInput, IonItem, IonList, IonModal, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToast, IonToolbar } from '@ionic/react';
+
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
 import { apiClient } from '../services/api';
@@ -74,7 +42,10 @@ export const DoseRulesPage: React.FC = () => {
   };
 
   const loadRules = useCallback(async () => {
-    if (!accessToken) return;
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setLoadError(null);
     try {
@@ -192,17 +163,17 @@ export const DoseRulesPage: React.FC = () => {
 
   return (
     <MainLayout title="Aturan Dosis">
-      <div className="mx-auto max-w-6xl space-y-5 pb-10">
-        <div className="tp-surface-card flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
+      <div className="mx-auto max-w-6xl space-y-5">
+        <div className="tp-hero-card flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-xl font-bold text-[#102116]">Aturan Dosis Terverifikasi</h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <h1 className="text-xl font-extrabold text-white">Aturan Dosis Terverifikasi</h1>
+            <p className="mt-1 text-xs text-[#E7F2E2] sm:text-sm">
               AI Agent tidak boleh membuat dosis sendiri dan hanya menggunakan aturan berstatus
               Terverifikasi (non-simulasi).
             </p>
           </div>
-          <IonButton color="primary" onClick={openCreateModal}>
-            <IonIcon slot="start" icon={addOutline} />
+          <IonButton color="tertiary" onClick={openCreateModal}>
+            <AppIcon slot="start" name="add-outline" />
             Tambah Aturan Dosis
           </IonButton>
         </div>
@@ -220,7 +191,7 @@ export const DoseRulesPage: React.FC = () => {
             outline={!verifiedOnly}
             onClick={() => setVerifiedOnly(true)}
           >
-            <IonIcon icon={shieldCheckmarkOutline} />
+            <AppIcon name="shield-checkmark-outline" />
             <span>Terverifikasi untuk AI</span>
           </IonChip>
         </div>
@@ -233,10 +204,10 @@ export const DoseRulesPage: React.FC = () => {
         ) : loadError ? (
           <IonCard className="border-red-200 bg-red-50">
             <IonCardContent className="flex flex-col items-center gap-3 py-8 text-center">
-              <IonIcon icon={alertCircleOutline} className="text-4xl text-red-600" />
+              <AppIcon name="alert-circle-outline" className="text-4xl text-red-600" />
               <p className="text-sm font-semibold text-red-900">{loadError}</p>
               <IonButton size="small" color="danger" fill="outline" onClick={loadRules}>
-                <IonIcon slot="start" icon={refreshOutline} />
+                <AppIcon slot="start" name="refresh-outline" />
                 Coba Lagi
               </IonButton>
             </IonCardContent>
@@ -244,7 +215,7 @@ export const DoseRulesPage: React.FC = () => {
         ) : rules.length === 0 ? (
           <IonCard>
             <IonCardContent className="py-10 text-center">
-              <IonIcon icon={flaskOutline} className="mx-auto text-4xl text-[#1b6b3a]" />
+              <AppIcon name="flask-outline" className="mx-auto text-4xl text-[#245B35]" />
               <p className="mt-3 text-base font-bold text-slate-800">Belum ada aturan dosis</p>
               <p className="mt-1 text-sm text-slate-600">
                 Masukkan aturan dosis dari label resmi produk beserta status verifikasinya.
@@ -261,7 +232,7 @@ export const DoseRulesPage: React.FC = () => {
                       <p className="text-xs font-semibold text-slate-500">
                         {CROP_LABELS[rule.targetCrop]} • Sasaran: {rule.targetPestOrDisease}
                       </p>
-                      <IonCardTitle className="text-base font-bold text-[#102116]">
+                      <IonCardTitle className="text-base font-bold text-[#1F2D24]">
                         {rule.productName}
                       </IonCardTitle>
                     </div>
@@ -284,7 +255,7 @@ export const DoseRulesPage: React.FC = () => {
                       DATA SIMULASI — Tidak boleh digunakan sebagai rekomendasi bahan kimia nyata.
                     </p>
                   )}
-                  <p className="text-sm font-bold text-[#1b6b3a]">
+                  <p className="text-sm font-bold text-[#245B35]">
                     Dosis: {rule.doseAmount} {rule.doseUnit}
                   </p>
                   {rule.activeIngredient && (
@@ -306,7 +277,7 @@ export const DoseRulesPage: React.FC = () => {
                       color="medium"
                       onClick={() => openEditModal(rule)}
                     >
-                      <IonIcon slot="start" icon={createOutline} />
+                      <AppIcon slot="start" name="create-outline" />
                       Ubah
                     </IonButton>
                     <IonButton
@@ -315,7 +286,7 @@ export const DoseRulesPage: React.FC = () => {
                       color="danger"
                       onClick={() => setDeleteTarget(rule)}
                     >
-                      <IonIcon slot="start" icon={trashOutline} />
+                      <AppIcon slot="start" name="trash-outline" />
                       Hapus
                     </IonButton>
                   </div>

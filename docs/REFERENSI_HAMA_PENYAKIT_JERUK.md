@@ -1,6 +1,6 @@
 # Referensi Hama, Penyakit, dan Gangguan Tanaman Jeruk (`CITRUS`)
 
-Disusun dari basis pengetahuan terverifikasi TaniPilot: [`backend/src/knowledge-base/data/citrus-knowledge.json`](../backend/src/knowledge-base/data/citrus-knowledge.json) (versi `1.2.0`, **44 entri**).
+Disusun dari basis pengetahuan terverifikasi Agrowana: [`backend/src/knowledge-base/data/citrus-knowledge.json`](../backend/src/knowledge-base/data/citrus-knowledge.json) (versi `1.2.0`, **44 entri**).
 
 > **Catatan Kejujuran Sumber:** Seluruh entri diringkas dari halaman publik yang benar-benar berhasil dibuka (`HTTP 200`) pada **2026-12-27** (32 entri awal) dan **2026-12-29** (+12 entri tambahan). Tidak ada gejala, referensi, maupun dosis bahan kimia yang dikarang. 11 entri dari EPPO Global Database hanya memuat metadata taksonomi, kode EPPO, sinonim, dan nama umum sesuai isi halaman *overview* publiknya.
 

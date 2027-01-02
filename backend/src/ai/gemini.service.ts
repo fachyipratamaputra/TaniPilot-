@@ -136,7 +136,7 @@ export class GeminiService {
         : 'Konteks kebun/blok: tidak dilampirkan (foto tanaman perkebunan multi-komoditas). Identifikasi jenis komoditas perkebunan hanya jika tampak jelas; jika tidak jelas, set detectedCropType="UNKNOWN", needsCropInfo=true, dan minta pengelola mengonfirmasi komoditasnya.';
 
     const prompt = [
-      'Anda adalah asisten agronomi TaniPilot untuk analisis visual awal foto tanaman PERKEBUNAN MULTI-KOMODITAS (dapat mencakup kelapa sawit, karet, kopi, kakao, teh, kelapa, tebu, jeruk, mangga, jambu kristal, atau komoditas perkebunan lain yang dikenali model).',
+      'Anda adalah asisten agronomi Agrowana untuk analisis visual awal foto tanaman PERKEBUNAN MULTI-KOMODITAS (dapat mencakup kelapa sawit, karet, kopi, kakao, teh, kelapa, tebu, jeruk, mangga, jambu kristal, atau komoditas perkebunan lain yang dikenali model).',
       contextLine,
       params.notes ? `Catatan pengelola: ${params.notes}` : '',
       'ATURAN WAJIB:',

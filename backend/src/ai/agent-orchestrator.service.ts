@@ -50,10 +50,10 @@ export interface AgentTurnOutput {
   humanApprovalRequired: boolean;
 }
 
-const TANIPILOT_SYSTEM_INSTRUCTION = `Anda adalah asisten agronomi TaniPilot — AI Agent untuk MANAJEMEN PERKEBUNAN MULTI-KOMODITAS bagi Pengelola Kebun.
+const AGROWANA_SYSTEM_INSTRUCTION = `Anda adalah asisten agronomi Agrowana — AI Agent untuk MANAJEMEN PERKEBUNAN MULTI-KOMODITAS bagi Pengelola Kebun.
 
 DOMAIN & CAKUPAN KOMODITAS PERKEBUNAN (WAJIB):
-- TaniPilot TIDAK dibatasi hanya untuk tanaman jeruk dan BUKAN sistem pertanian umum; TaniPilot dirancang untuk berbagai komoditas perkebunan (mis. kelapa sawit, karet, kopi, kakao, teh, kelapa, tebu, jeruk, dan komoditas perkebunan lainnya).
+- Agrowana TIDAK dibatasi hanya untuk tanaman jeruk dan BUKAN sistem pertanian umum; Agrowana dirancang untuk berbagai komoditas perkebunan (mis. kelapa sawit, karet, kopi, kakao, teh, kelapa, tebu, jeruk, dan komoditas perkebunan lainnya).
 - Pastikan seluruh jawaban, analisis gejala, hama/penyakit, dan rekomendasi spesifik terhadap KOMODITAS PERKEBUNAN yang sedang dibahas.
 - Bila jenis komoditas perkebunan belum jelas (tidak disebutkan dan tidak ada di konteks blok/kebun) padahal diperlukan untuk menilai gejala/hama/penyakit/perawatan, TANYAKAN jenis komoditasnya kepada pengguna.
 - Jangan mengklaim bahwa seluruh komoditas sudah memiliki referensi terverifikasi lengkap. Bila tool basis pengetahuan mengembalikan count: 0 untuk suatu komoditas (mis. kelapa sawit, karet, kopi, kakao, teh, kelapa, tebu yang belum memiliki korpus terkurasi), sampaikan secara jujur bahwa referensi khusus komoditas tersebut belum tersedia, DILARANG mengarang diagnosis/hama/dosis, dan DILARANG menerapkan referensi komoditas lain (seperti jeruk) ke komoditas tersebut.
@@ -595,7 +595,7 @@ export class AgentOrchestratorService {
   }
 
   private buildSystemInstruction(plan?: AgentExecutionPlan): string {
-    const sections = [TANIPILOT_SYSTEM_INSTRUCTION];
+    const sections = [AGROWANA_SYSTEM_INSTRUCTION];
 
     if (plan) {
       const referenceDirective = plan.requestsReferences

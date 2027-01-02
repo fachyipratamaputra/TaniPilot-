@@ -13,7 +13,7 @@ function renderInlineContent(line: string, keyPrefix: string): React.ReactNode[]
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-[#102116]">
+        <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-[#1F2D24]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -27,7 +27,7 @@ function renderInlineContent(line: string, keyPrefix: string): React.ReactNode[]
             href={cleaned}
             target="_blank"
             rel="noopener noreferrer"
-            className="break-all text-[#1b6b3a] underline hover:text-[#15572e]"
+            className="break-all text-[#245B35] underline hover:text-[#15572e]"
           >
             {cleaned}
           </a>
@@ -83,7 +83,7 @@ export const FormattedAiMessage: React.FC<FormattedAiMessageProps> = ({ text }) 
     if (headingMatch) {
       flushList(index);
       blocks.push(
-        <p key={`h-${index}`} className="mt-2.5 mb-1 text-sm font-bold text-[#102116]">
+        <p key={`h-${index}`} className="mt-2.5 mb-1 text-sm font-bold text-[#1F2D24]">
           {renderInlineBold(headingMatch[1], `h-${index}`)}
         </p>,
       );

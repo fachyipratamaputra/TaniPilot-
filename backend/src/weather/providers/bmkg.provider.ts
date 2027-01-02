@@ -229,7 +229,7 @@ export class BmkgWeatherProvider implements WeatherProvider {
     const response = await fetch(url.toString(), {
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'TaniPilot/1.0 (Agricultural Weather Integration)',
+        'User-Agent': 'Agrowana/1.0 (Agricultural Weather Integration)',
       },
       signal: AbortSignal.timeout(timeoutMs),
     });

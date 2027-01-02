@@ -344,7 +344,7 @@ export class FunctionCallingService {
         toolName: rawName,
         args,
         ok: false,
-        error: `Tool "${rawName}" tidak diizinkan oleh kebijakan keamanan TaniPilot.`,
+        error: `Tool "${rawName}" tidak diizinkan oleh kebijakan keamanan Agrowana.`,
       };
     }
 

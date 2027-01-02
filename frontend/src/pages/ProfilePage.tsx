@@ -1,26 +1,17 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import {
-  IonBadge,
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonIcon,
-  IonInput,
-  IonItem,
-  IonList,
-  IonSpinner,
-  IonToast,
-} from '@ionic/react';
-import { locationOutline, personCircleOutline, saveOutline } from 'ionicons/icons';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppIcon } from '../components/common/AppIcon';
+import { IonBadge, IonButton, IonInput, IonItem, IonList, IonSpinner, IonToast } from '@ionic/react';
+
+import { useNavigate } from 'react-router-dom';
+import { AgrowanaLogo } from '../components/common/AgrowanaLogo';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
 import { apiClient } from '../services/api';
 import type { UserProfile } from '../types';
 
 export const ProfilePage: React.FC = () => {
-  const { accessToken, user } = useAuth();
+  const { accessToken, user, signOut } = useAuth();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -37,14 +28,18 @@ export const ProfilePage: React.FC = () => {
   });
 
   const loadProfile = useCallback(async () => {
-    if (!accessToken) return;
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const data = await apiClient.getProfile(accessToken);
       setProfile(data);
       setFullName(data.fullName);
       setPhone(data.phone ?? '');
-      const savedLoc = (data.preferences?.weatherLocation as Record<string, unknown> | undefined) ?? undefined;
+      const savedLoc =
+        (data.preferences?.weatherLocation as Record<string, unknown> | undefined) ?? undefined;
       if (savedLoc) {
         setWeatherLabel(typeof savedLoc.label === 'string' ? savedLoc.label : '');
         setWeatherLat(typeof savedLoc.latitude === 'number' ? String(savedLoc.latitude) : '');
@@ -62,7 +57,7 @@ export const ProfilePage: React.FC = () => {
   }, [accessToken]);
 
   useEffect(() => {
-    loadProfile();
+    void loadProfile();
   }, [loadProfile]);
 
   const handleCaptureGps = () => {
@@ -111,7 +106,14 @@ export const ProfilePage: React.FC = () => {
     if (hasLat || hasLon) {
       const lat = Number(weatherLat.trim());
       const lon = Number(weatherLon.trim());
-      if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+      if (
+        !Number.isFinite(lat) ||
+        lat < -90 ||
+        lat > 90 ||
+        !Number.isFinite(lon) ||
+        lon < -180 ||
+        lon > 180
+      ) {
         setToast({
           open: true,
           message: 'Koordinat lokasi tidak valid (latitude -90..90, longitude -180..180).',
@@ -154,65 +156,80 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/login', { replace: true });
+  };
+
+  const displayName = profile?.fullName ?? user?.fullName ?? 'Pengelola Kebun';
+  const displayEmail = profile?.email ?? user?.email ?? '';
+
   return (
-    <MainLayout title="Profil Pengelola Kebun">
-      <div className="mx-auto max-w-3xl space-y-5 pb-10">
+    <MainLayout title="Profil Pengelola">
+      <div className="mx-auto max-w-3xl space-y-5">
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-slate-600">
+          <div className="flex flex-col items-center justify-center gap-2 py-14 text-sm text-[#7C887D]">
             <IonSpinner name="crescent" color="primary" />
             <span>Memuat profil...</span>
           </div>
         ) : (
-          <IonCard>
-            <IonCardHeader>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <IonIcon icon={personCircleOutline} className="text-3xl text-[#1b6b3a]" />
-                  <div>
-                    <IonCardTitle className="text-lg font-bold text-[#102116]">
-                      {profile?.fullName ?? user?.fullName}
-                    </IonCardTitle>
-                    <p className="text-xs text-slate-500">{profile?.email ?? user?.email}</p>
-                  </div>
+          <>
+            {/* Hero Identity Card */}
+            <section className="tp-hero-card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+              <div className="flex items-center gap-4">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-white/30 bg-white/15 text-2xl font-extrabold text-white">
+                  {displayName.slice(0, 1).toUpperCase()}
                 </div>
-                <IonBadge color="primary">PENGELOLA KEBUN</IonBadge>
+                <div className="min-w-0">
+                  <h1 className="truncate text-xl font-extrabold text-white">{displayName}</h1>
+                  <p className="truncate text-xs text-[#DCEAD5]">{displayEmail}</p>
+                  <IonBadge color="tertiary" className="mt-2">
+                    PENGELOLA KEBUN
+                  </IonBadge>
+                </div>
               </div>
-            </IonCardHeader>
-            <IonCardContent>
-              <form onSubmit={handleSave} className="space-y-4">
-                <IonList lines="full" className="rounded-xl border border-slate-200">
-                  <IonItem>
-                    <IonInput
-                      label="Email Akun"
-                      labelPlacement="stacked"
-                      value={profile?.email ?? user?.email ?? ''}
-                      readonly
-                    />
-                  </IonItem>
-                  <IonItem>
-                    <IonInput
-                      label="Nama Lengkap *"
-                      labelPlacement="stacked"
-                      value={fullName}
-                      onIonInput={(e) => setFullName(String(e.detail.value ?? ''))}
-                      required
-                    />
-                  </IonItem>
-                  <IonItem lines="none">
-                    <IonInput
-                      label="Nomor Telepon (opsional)"
-                      labelPlacement="stacked"
-                      value={phone}
-                      placeholder="+62..."
-                      onIonInput={(e) => setPhone(String(e.detail.value ?? ''))}
-                    />
-                  </IonItem>
-                </IonList>
+              <AgrowanaLogo size="sm" surface="dark" className="hidden sm:inline-flex" />
+            </section>
 
-                <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+            {/* Profile Form Card */}
+            <section className="tp-surface-card p-5 sm:p-6">
+              <form onSubmit={handleSave} className="space-y-5">
+                <div>
+                  <h2 className="mb-3 text-base font-extrabold text-[#1F2D24]">Informasi Akun</h2>
+                  <IonList lines="full" className="overflow-hidden rounded-2xl border border-[#E5EBE2]">
+                    <IonItem>
+                      <IonInput
+                        label="Email Akun"
+                        labelPlacement="stacked"
+                        value={displayEmail}
+                        readonly
+                      />
+                    </IonItem>
+                    <IonItem>
+                      <IonInput
+                        label="Nama Lengkap *"
+                        labelPlacement="stacked"
+                        value={fullName}
+                        onIonInput={(e) => setFullName(String(e.detail.value ?? ''))}
+                        required
+                      />
+                    </IonItem>
+                    <IonItem lines="none">
+                      <IonInput
+                        label="Nomor Telepon (opsional)"
+                        labelPlacement="stacked"
+                        value={phone}
+                        placeholder="+62..."
+                        onIonInput={(e) => setPhone(String(e.detail.value ?? ''))}
+                      />
+                    </IonItem>
+                  </IonList>
+                </div>
+
+                <div className="space-y-3 rounded-2xl border border-[#C6DFBA] bg-[#EAF4E4]/55 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-sm font-bold text-[#102116]">
-                      <IonIcon icon={locationOutline} className="text-lg text-[#1b6b3a]" />
+                    <div className="flex items-center gap-2 text-sm font-extrabold text-[#1F2D24]">
+                      <AppIcon name="location-outline" className="text-lg text-[#245B35]" />
                       <span>Lokasi Cuaca Pengelola (Opsional)</span>
                     </div>
                     <IonButton
@@ -225,10 +242,13 @@ export const ProfilePage: React.FC = () => {
                       {gettingGps ? 'Mengambil GPS...' : 'Gunakan Lokasi GPS'}
                     </IonButton>
                   </div>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs leading-relaxed text-[#7C887D]">
                     Digunakan sebagai cadangan untuk informasi cuaca ketika izin lokasi perangkat tidak aktif.
                   </p>
-                  <IonList lines="full" className="rounded-xl border border-slate-200 bg-white">
+                  <IonList
+                    lines="full"
+                    className="overflow-hidden rounded-2xl border border-[#E5EBE2] bg-white"
+                  >
                     <IonItem>
                       <IonInput
                         label="Nama / Label Lokasi"
@@ -263,17 +283,36 @@ export const ProfilePage: React.FC = () => {
                   </IonList>
                 </div>
 
-                <IonButton type="submit" color="primary" disabled={saving}>
-                  {saving ? (
-                    <IonSpinner name="crescent" className="mr-2" />
-                  ) : (
-                    <IonIcon slot="start" icon={saveOutline} />
-                  )}
-                  Simpan Profil
-                </IonButton>
+                <div className="flex flex-wrap gap-2.5">
+                  <IonButton type="submit" color="primary" disabled={saving}>
+                    {saving ? (
+                      <IonSpinner name="crescent" className="mr-2" />
+                    ) : (
+                      <AppIcon slot="start" name="save-outline" />
+                    )}
+                    Simpan Profil
+                  </IonButton>
+                  <IonButton
+                    type="button"
+                    fill="outline"
+                    color="medium"
+                    onClick={() => navigate('/settings')}
+                  >
+                    Pengaturan
+                  </IonButton>
+                  <IonButton
+                    type="button"
+                    fill="outline"
+                    color="danger"
+                    onClick={handleLogout}
+                  >
+                    <AppIcon slot="start" name="log-out-outline" />
+                    Keluar
+                  </IonButton>
+                </div>
               </form>
-            </IonCardContent>
-          </IonCard>
+            </section>
+          </>
         )}
       </div>
 

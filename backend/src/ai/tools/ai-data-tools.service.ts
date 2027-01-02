@@ -36,7 +36,7 @@ const normalizeName = (value: string): string => value.trim().toLowerCase().repl
 
 /**
  * Handler resmi operasi CREATE / UPDATE master data & ADJUST STOCK (terkonfirmasi)
- * melalui Service & Repository Firestore TaniPilot yang sudah ada.
+ * melalui Service & Repository Firestore Agrowana yang sudah ada.
  *
  * Keamanan:
  * - ownerId SELALU berasal dari identitas user terautentikasi, tidak pernah dari argumen AI.
@@ -562,7 +562,7 @@ export class AiDataToolsService {
       );
     }
 
-    const cleanNote = args.referenceNote?.trim() || 'Penyesuaian stok melalui TaniPilot AI';
+    const cleanNote = args.referenceNote?.trim() || 'Penyesuaian stok melalui Agrowana AI';
 
     if (!isConfirmedByServer) {
       const sign = args.quantityChange > 0 ? `+${args.quantityChange}` : `${args.quantityChange}`;

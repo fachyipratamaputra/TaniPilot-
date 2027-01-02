@@ -1,4 +1,4 @@
-# Audit Kesiapan Lomba TaniPilot
+# Audit Kesiapan Lomba Agrowana
 
 > **Tanggal Audit:** 29 Desember 2026
 > **Branch Aktif:** `main` (basis commit `3439829 Merge pull request #5 from fachyipratamaputra/feature/yosef-disease-tool`)

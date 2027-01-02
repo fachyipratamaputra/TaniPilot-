@@ -1,78 +1,168 @@
-/* Ionic Core & Required CSS */
-@import '@ionic/react/css/core.css';
-@import '@ionic/react/css/normalize.css';
-@import '@ionic/react/css/structure.css';
-@import '@ionic/react/css/typography.css';
+@layer ionic, theme, utilities;
+
+/* Ionic Core & Required CSS in ionic layer so Tailwind utilities always win */
+@import '@ionic/react/css/core.css' layer(ionic);
+@import '@ionic/react/css/normalize.css' layer(ionic);
+@import '@ionic/react/css/structure.css' layer(ionic);
+@import '@ionic/react/css/typography.css' layer(ionic);
 
 /* Optional Ionic CSS Utilities */
-@import '@ionic/react/css/padding.css';
-@import '@ionic/react/css/float-elements.css';
-@import '@ionic/react/css/text-alignment.css';
-@import '@ionic/react/css/text-transformation.css';
-@import '@ionic/react/css/flex-utils.css';
-@import '@ionic/react/css/display.css';
+@import '@ionic/react/css/padding.css' layer(ionic);
+@import '@ionic/react/css/float-elements.css' layer(ionic);
+@import '@ionic/react/css/text-alignment.css' layer(ionic);
+@import '@ionic/react/css/text-transformation.css' layer(ionic);
+@import '@ionic/react/css/flex-utils.css' layer(ionic);
+@import '@ionic/react/css/display.css' layer(ionic);
 
 /* Tailwind v4 without Preflight so Ionic Web Components stay intact */
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
 :root {
-  /* TaniPilot Modern Plantation Green Palette */
-  --ion-color-primary: #1b6b3a;
-  --ion-color-primary-rgb: 27, 107, 58;
+  /* Agrowana Premium Plantation Design System */
+  --tp-green-primary: #245b35;
+  --tp-green-dark: #153d29;
+  --tp-green-fresh: #8bcb65;
+  --tp-green-light: #eaf4e4;
+  --tp-bg: #f6f8f3;
+  --tp-surface: #ffffff;
+  --tp-text-primary: #1f2d24;
+  --tp-text-secondary: #7c887d;
+  --tp-border: #e5ebe2;
+  --tp-shadow-soft: 0 10px 30px rgba(21, 61, 41, 0.06);
+  --tp-shadow-card: 0 4px 18px rgba(21, 61, 41, 0.05);
+  --tp-shadow-elevated: 0 16px 40px rgba(21, 61, 41, 0.1);
+  --tp-radius-card: 20px;
+  --tp-radius-lg: 24px;
+  --tp-bottom-nav-height: 70px;
+
+  /* Ionic Color Palette Mapped to Agrowana Tokens */
+  --ion-color-primary: #245b35;
+  --ion-color-primary-rgb: 36, 91, 53;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #185e33;
-  --ion-color-primary-tint: #327a4e;
+  --ion-color-primary-shade: #1e4e2d;
+  --ion-color-primary-tint: #3a6b49;
 
-  --ion-color-secondary: #2e8b57;
-  --ion-color-secondary-rgb: 46, 139, 87;
+  --ion-color-secondary: #153d29;
+  --ion-color-secondary-rgb: 21, 61, 41;
   --ion-color-secondary-contrast: #ffffff;
   --ion-color-secondary-contrast-rgb: 255, 255, 255;
-  --ion-color-secondary-shade: #287a4d;
-  --ion-color-secondary-tint: #439768;
+  --ion-color-secondary-shade: #123524;
+  --ion-color-secondary-tint: #2c503e;
 
-  --ion-color-tertiary: #d97706;
-  --ion-color-tertiary-rgb: 217, 119, 6;
-  --ion-color-tertiary-contrast: #ffffff;
-  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
-  --ion-color-tertiary-shade: #bf6905;
-  --ion-color-tertiary-tint: #dd851f;
+  --ion-color-tertiary: #8bcb65;
+  --ion-color-tertiary-rgb: 139, 203, 101;
+  --ion-color-tertiary-contrast: #153d29;
+  --ion-color-tertiary-contrast-rgb: 21, 61, 41;
+  --ion-color-tertiary-shade: #7ab359;
+  --ion-color-tertiary-tint: #97d074;
 
-  --ion-color-success: #16a34a;
-  --ion-color-warning: #ea580c;
+  --ion-color-success: #245b35;
+  --ion-color-success-rgb: 36, 91, 53;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-warning: #d97706;
   --ion-color-danger: #dc2626;
-  --ion-color-medium: #64748b;
-  --ion-color-light: #f8faf9;
+  --ion-color-medium: #7c887d;
+  --ion-color-light: #eaf4e4;
 
-  --ion-background-color: #f4f7f5;
-  --ion-background-color-rgb: 244, 247, 245;
-  --ion-text-color: #102116;
-  --ion-text-color-rgb: 16, 33, 22;
+  --ion-background-color: #f6f8f3;
+  --ion-background-color-rgb: 246, 248, 243;
+  --ion-text-color: #1f2d24;
+  --ion-text-color-rgb: 31, 45, 36;
   --ion-card-background: #ffffff;
   --ion-toolbar-background: #ffffff;
-  --ion-toolbar-color: #102116;
+  --ion-toolbar-color: #1f2d24;
   --ion-item-background: #ffffff;
-  --ion-border-color: #e2e8e4;
+  --ion-border-color: #e5ebe2;
 
-  --ion-font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --ion-font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html,
+body {
+  font-family: var(--ion-font-family);
+  background-color: var(--tp-bg);
+  color: var(--tp-text-primary);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+ion-content {
+  --background: var(--tp-bg);
+  --color: var(--tp-text-primary);
 }
 
 ion-split-pane {
-  --side-width: 268px;
-  --side-max-width: 268px;
-  --border: 1px solid var(--ion-border-color);
+  --side-width: 272px;
+  --side-max-width: 272px;
+  --border: 1px solid var(--tp-border);
+}
+
+ion-menu ion-content {
+  --background: #ffffff;
+}
+
+ion-menu ion-item {
+  --min-height: 40px;
+}
+
+ion-menu ion-list-header {
+  min-height: 28px;
 }
 
 ion-card {
-  border-radius: 16px;
-  border: 1px solid var(--ion-border-color);
-  box-shadow: 0 2px 10px rgba(16, 33, 22, 0.04);
+  border-radius: var(--tp-radius-card);
+  border: 1px solid var(--tp-border);
+  box-shadow: var(--tp-shadow-card);
+  background: var(--tp-surface);
   margin: 0;
 }
 
 ion-toolbar {
-  --border-color: var(--ion-border-color);
+  --border-color: var(--tp-border);
+  --background: #ffffff;
+  --color: var(--tp-text-primary);
+}
+
+ion-button {
+  --border-radius: 14px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+ion-badge {
+  border-radius: 9999px;
+  font-weight: 600;
+  padding: 4px 10px;
+}
+
+ion-chip {
+  border-radius: 9999px;
+  font-weight: 600;
+}
+
+/* Surface helpers */
+.tp-surface-card {
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-border);
+  border-radius: var(--tp-radius-card);
+  box-shadow: var(--tp-shadow-card);
+}
+
+.tp-hero-card {
+  background: linear-gradient(135deg, #153d29 0%, #245b35 60%, #2f7044 100%);
+  border-radius: var(--tp-radius-lg);
+  box-shadow: 0 12px 28px rgba(21, 61, 41, 0.18);
+  color: #ffffff;
+}
+
+.tp-soft-pill {
+  background: var(--tp-green-light);
+  color: var(--tp-green-primary);
+  border: 1px solid rgba(36, 91, 53, 0.14);
 }
 
 .tp-badge-simulation {
@@ -89,13 +179,117 @@ ion-toolbar {
   border: 1px solid #f59e0b;
 }
 
-.tp-surface-card {
-  background: #ffffff;
-  border: 1px solid var(--ion-border-color);
-  border-radius: 16px;
+/* Safe-area spacing for fixed mobile bottom navigation (includes protruding center AI button) */
+.tp-content-pad {
+  padding-bottom: calc(var(--tp-bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 40px);
 }
 
-/* TaniPilot AI Floating Robot Mascot Animations */
+@media (min-width: 992px) {
+  .tp-content-pad {
+    padding-bottom: 40px;
+  }
+}
+
+.tp-bottom-nav {
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom, 0px));
+}
+
+/* Pastikan halaman Ionic yang disembunyikan tidak pernah menutupi klik pada halaman aktif */
+ion-router-outlet > .ion-page-hidden {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* Hide scrollbars cleanly for horizontal pill carousels */
+.tp-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.tp-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Splash Screen & Auth Soft Botanical Gradient */
+.tp-splash-bg {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(139, 203, 101, 0.28) 0%, rgba(139, 203, 101, 0) 42%),
+    radial-gradient(circle at 88% 82%, rgba(36, 91, 53, 0.14) 0%, rgba(36, 91, 53, 0) 48%),
+    linear-gradient(160deg, #eef6e8 0%, #f6f8f3 48%, #ffffff 100%);
+}
+
+.tp-auth-bg {
+  background:
+    radial-gradient(circle at 8% 8%, rgba(139, 203, 101, 0.22) 0%, rgba(139, 203, 101, 0) 38%),
+    radial-gradient(circle at 92% 90%, rgba(36, 91, 53, 0.12) 0%, rgba(36, 91, 53, 0) 44%),
+    linear-gradient(180deg, #edf5e7 0%, #f6f8f3 55%, #ffffff 100%);
+}
+
+.tp-splash-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(229, 235, 226, 0.9);
+  border-radius: 28px;
+  box-shadow:
+    0 24px 56px rgba(21, 61, 41, 0.08),
+    0 4px 12px rgba(21, 61, 41, 0.04);
+  backdrop-filter: blur(12px);
+}
+
+/* Splash Screen Animations */
+@keyframes tp-dot-bounce {
+  0%,
+  80%,
+  100% {
+    transform: scale(0.75) translateY(0);
+    opacity: 0.45;
+  }
+  40% {
+    transform: scale(1.1) translateY(-5px);
+    opacity: 1;
+  }
+}
+
+@keyframes tp-logo-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 8px 24px rgba(36, 91, 53, 0.12);
+  }
+  50% {
+    transform: scale(1.03);
+    box-shadow: 0 12px 32px rgba(36, 91, 53, 0.2);
+  }
+}
+
+@keyframes tp-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tp-dot-1 {
+  animation: tp-dot-bounce 1.3s ease-in-out infinite;
+}
+.tp-dot-2 {
+  animation: tp-dot-bounce 1.3s ease-in-out 0.18s infinite;
+}
+.tp-dot-3 {
+  animation: tp-dot-bounce 1.3s ease-in-out 0.36s infinite;
+}
+
+.tp-logo-breathe {
+  animation: tp-logo-breathe 2.6s ease-in-out infinite;
+}
+
+.tp-fade-in-up {
+  animation: tp-fade-in-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Agrowana AI Floating Robot Mascot Animations */
 @keyframes tp-robot-float {
   0%,
   100% {
@@ -142,4 +336,15 @@ ion-toolbar {
 
 .tp-panel-slide-in {
   animation: tp-panel-slide-in 0.22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-dot-1,
+  .tp-dot-2,
+  .tp-dot-3,
+  .tp-logo-breathe,
+  .tp-fade-in-up,
+  .tp-robot-float {
+    animation: none;
+  }
 }

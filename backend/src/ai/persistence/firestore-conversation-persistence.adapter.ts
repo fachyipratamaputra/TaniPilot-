@@ -57,7 +57,7 @@ export class FirestoreConversationPersistenceAdapter implements ConversationPers
   }
 
   async createConversation(input: CreateConversationInput): Promise<ConversationRecord> {
-    const cleanTitle = input.title.trim().slice(0, 150) || 'Percakapan TaniPilot AI';
+    const cleanTitle = input.title.trim().slice(0, 150) || 'Percakapan Agrowana AI';
     const created = await this.conversations.createConversation(input.ownerId, cleanTitle);
 
     if (input.initialContext) {

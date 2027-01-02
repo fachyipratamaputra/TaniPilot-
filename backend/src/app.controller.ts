@@ -34,7 +34,7 @@ export class AppController {
 
     return {
       status: 'ok',
-      service: 'tanipilot-backend',
+      service: 'agrowana-backend',
       stage: 'TAHAP_3_GEMINI_AI_AGENT',
       timestamp: new Date().toISOString(),
       integrations: {

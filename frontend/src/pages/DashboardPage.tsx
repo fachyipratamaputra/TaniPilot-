@@ -1,38 +1,22 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  IonBadge,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonIcon,
-  IonRefresher,
-  IonRefresherContent,
-  IonSpinner,
-  RefresherEventDetail,
-} from '@ionic/react';
-import {
-  alertCircleOutline,
-  arrowForwardOutline,
-  calendarOutline,
-  cameraOutline,
-  checkmarkCircleOutline,
-  cubeOutline,
-  leafOutline,
-  timeOutline,
-} from 'ionicons/icons';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppIcon } from '../components/common/AppIcon';
+import { IonBadge, IonRefresher, IonRefresherContent, IonSpinner, RefresherEventDetail } from '@ionic/react';
+
 import { useNavigate } from 'react-router-dom';
 import { toFriendlyAiError } from '../components/ai/aiUiHelpers';
+import { WeatherCard } from '../components/common/WeatherCard';
+import { useAiChat } from '../hooks/useAiChat';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
 import { apiClient } from '../services/api';
 import type {
   Block,
   DashboardOverviewResponse,
+  Orchard,
   PlantDetection,
   WorkSchedule,
 } from '../types';
-import { WORK_TYPE_LABELS } from '../utils/labels';
+import { CROP_LABELS, WORK_TYPE_LABELS } from '../utils/labels';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -62,11 +46,22 @@ function getFriendlyScheduleBadge(status: WorkSchedule['status']): {
   }
 }
 
+const MOBILE_SHORTCUTS = [
+  { label: 'Stok', path: '/inventory', icon: 'cube-outline' },
+  { label: 'Dosis', path: '/dose-rules', icon: 'flask-outline' },
+  { label: 'Jadwal', path: '/schedules', icon: 'calendar-outline' },
+  { label: 'Setujui', path: '/approvals', icon: 'checkmark-done-circle-outline' },
+  { label: 'Realisasi', path: '/realizations', icon: 'clipboard-outline' },
+  { label: 'Laporan', path: '/reports', icon: 'analytics-outline' },
+];
+
 export const DashboardPage: React.FC = () => {
   const { accessToken, user } = useAuth();
+  const { weather, userLocation, locationStatus, locationError, requestUserLocation } = useAiChat();
   const navigate = useNavigate();
 
   const [overview, setOverview] = useState<DashboardOverviewResponse | null>(null);
+  const [orchards, setOrchards] = useState<Orchard[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [schedules, setSchedules] = useState<WorkSchedule[]>([]);
   const [detections, setDetections] = useState<PlantDetection[]>([]);
@@ -82,12 +77,16 @@ export const DashboardPage: React.FC = () => {
     setLoading(true);
     setLoadWarning(null);
     try {
-      const [overviewRes, blocksRes, schedulesRes, detectionsRes] = await Promise.allSettled([
-        apiClient.getDashboardOverview(accessToken),
-        apiClient.getBlocks(accessToken),
-        apiClient.getWorkSchedules(accessToken),
-        apiClient.getDetections(accessToken),
-      ]);
+      const [overviewRes, orchardsRes, blocksRes, schedulesRes, detectionsRes] =
+        await Promise.allSettled([
+          apiClient.getDashboardOverview(accessToken),
+          typeof apiClient.getOrchards === 'function'
+            ? apiClient.getOrchards(accessToken)
+            : Promise.resolve([] as Orchard[]),
+          apiClient.getBlocks(accessToken),
+          apiClient.getWorkSchedules(accessToken),
+          apiClient.getDetections(accessToken),
+        ]);
 
       let hadFailure = false;
 
@@ -96,6 +95,12 @@ export const DashboardPage: React.FC = () => {
       } else {
         setOverview(null);
         hadFailure = true;
+      }
+
+      if (orchardsRes.status === 'fulfilled') {
+        setOrchards(orchardsRes.value);
+      } else {
+        setOrchards([]);
       }
 
       if (blocksRes.status === 'fulfilled') {
@@ -189,324 +194,432 @@ export const DashboardPage: React.FC = () => {
         <IonRefresherContent />
       </IonRefresher>
 
-      <div className="mx-auto max-w-6xl space-y-6 pb-10 lg:pb-12">
+      <div className="mx-auto max-w-6xl space-y-5">
         {/* Header Sapaan Pengguna */}
-        <section className="relative overflow-hidden rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-[#1b6b3a] via-[#227c45] to-[#2e8b57] p-6 text-white shadow-sm">
-          <div className="relative z-10 space-y-1.5">
-            <p className="text-xs font-medium tracking-wide text-emerald-100">{todayLabel}</p>
-            <h1 className="text-2xl font-bold tracking-tight text-white md:text-3xl">
-              {getGreeting()}, {user?.fullName ?? 'Pengelola Kebun'}
-            </h1>
-            <p className="max-w-2xl text-sm text-emerald-50/95">
-              Pantau kondisi kebun, persediaan bahan, jadwal perawatan, dan hasil deteksi tanaman Anda dalam satu ruang kerja.
-            </p>
+        <section className="tp-hero-card relative overflow-hidden p-5 sm:p-6">
+          <div className="relative z-10 flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold tracking-wide text-[#DCEAD5]">{todayLabel}</p>
+              <h1 className="text-2xl font-extrabold tracking-tight text-white md:text-3xl">
+                {getGreeting()}, {user?.fullName ?? 'Pengelola Kebun'}
+              </h1>
+              <p className="max-w-2xl text-xs leading-relaxed text-[#E7F2E2] sm:text-sm">
+                Pantau kondisi kebun, cuaca aktual, persediaan bahan, jadwal perawatan, dan hasil deteksi tanaman dalam satu ruang kerja.
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Profil pengguna"
+              onClick={() => navigate('/profile')}
+              className="hidden h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-lg font-extrabold text-white backdrop-blur-xs transition hover:bg-white/25 sm:flex"
+            >
+              {(user?.fullName ?? user?.email ?? 'P').slice(0, 1).toUpperCase()}
+            </button>
           </div>
-          <div className="pointer-events-none absolute -top-12 -right-12 h-48 w-48 rounded-full bg-white/10" />
-          <div className="pointer-events-none absolute -bottom-16 right-20 h-36 w-36 rounded-full bg-emerald-300/10" />
+          <div className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-[#8BCB65]/15" />
+          <div className="pointer-events-none absolute -bottom-16 right-16 h-36 w-36 rounded-full bg-white/8" />
         </section>
 
         {/* Peringatan Ramah Jika Data Belum Dapat Dimuat */}
         {loadWarning && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-            <IonIcon icon={alertCircleOutline} className="mt-0.5 shrink-0 text-lg" />
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 sm:text-sm">
+            <AppIcon name="alert-circle-outline" className="mt-0.5 shrink-0 text-lg" />
             <p>{loadWarning}</p>
           </div>
         )}
 
-        {/* Loading Awal */}
+        {/* Pintasan Cepat Mobile */}
+        <section
+          aria-label="Pintasan Fitur Mobile"
+          className="tp-no-scrollbar flex gap-2.5 overflow-x-auto pb-1 lg:hidden"
+        >
+          {MOBILE_SHORTCUTS.map((item) => (
+            <button
+              key={item.path}
+              type="button"
+              onClick={() => navigate(item.path)}
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl border border-[#E5EBE2] bg-white px-3.5 py-2.5 text-xs font-bold text-[#1F2D24] shadow-[0_2px_10px_rgba(21,61,41,0.04)] transition active:scale-95"
+            >
+              <AppIcon name={item.icon} className="text-base text-[#245B35]" />
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </section>
+
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-16 text-sm text-slate-500">
+          <div className="flex flex-col items-center justify-center gap-2 py-16 text-sm text-[#7C887D]">
             <IonSpinner name="crescent" color="primary" />
             <span>Memuat ringkasan perkebunan Anda...</span>
           </div>
         ) : (
           <>
-            {/* Kartu Statistik Utama */}
-            <section aria-label="Ringkasan Perkebunan" className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-              <MetricCard
-                icon={leafOutline}
-                title="Jumlah Kebun"
-                value={String(metrics?.orchardCount ?? 0)}
-                subtitle={
-                  metrics && metrics.orchardCount > 0
-                    ? 'Kebun aktif terdaftar'
-                    : 'Belum ada data kebun'
-                }
-                onClick={() => navigate('/orchards')}
-              />
-              <MetricCard
-                icon={calendarOutline}
-                title="Blok Perkebunan"
-                value={String(metrics?.blockCount ?? blocks.length)}
-                subtitle={
-                  totalAreaHa > 0
-                    ? `Total luas ${totalAreaHa.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ha`
-                    : 'Belum ada blok tercatat'
-                }
-                onClick={() => navigate('/orchards')}
-              />
-              <MetricCard
-                icon={checkmarkCircleOutline}
-                title="Jumlah Tanaman"
-                value={totalPlants > 0 ? totalPlants.toLocaleString('id-ID') : '0'}
-                subtitle={totalPlants > 0 ? 'Populasi pohon tercatat' : 'Belum ada data populasi'}
-                onClick={() => navigate('/orchards')}
-              />
-              <MetricCard
-                icon={cubeOutline}
-                title="Stok Bahan"
-                value={String(metrics?.inventoryCount ?? 0)}
-                subtitle={
-                  metrics && metrics.lowStockCount > 0
-                    ? `${metrics.lowStockCount} bahan perlu ditambah`
-                    : metrics && metrics.inventoryCount > 0
-                      ? 'Seluruh stok mencukupi'
-                      : 'Belum ada data stok'
-                }
-                accent={metrics && metrics.lowStockCount > 0 ? 'warning' : 'default'}
-                onClick={() => navigate('/inventory')}
-              />
+            {/* Grid Atas: Cuaca + Ringkasan Statistik */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <WeatherCard
+                  accessToken={accessToken}
+                  initialWeather={weather}
+                  userLocation={userLocation}
+                  locationStatus={locationStatus}
+                  locationError={locationError}
+                  onRequestLocation={requestUserLocation}
+                  compact
+                />
+              </div>
+
+              <section
+                aria-label="Ringkasan Perkebunan"
+                className="grid grid-cols-2 gap-3 lg:col-span-7"
+              >
+                <MetricCard
+                  icon="leaf-outline"
+                  title="Jumlah Kebun"
+                  value={String(metrics?.orchardCount ?? orchards.length)}
+                  subtitle={
+                    (metrics?.orchardCount ?? orchards.length) > 0
+                      ? 'Kebun aktif terdaftar'
+                      : 'Belum ada data kebun'
+                  }
+                  onClick={() => navigate('/orchards')}
+                />
+                <MetricCard
+                  icon="calendar-outline"
+                  title="Blok Perkebunan"
+                  value={String(metrics?.blockCount ?? blocks.length)}
+                  subtitle={
+                    totalAreaHa > 0
+                      ? `Total luas ${totalAreaHa.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ha`
+                      : 'Belum ada blok tercatat'
+                  }
+                  onClick={() => navigate('/orchards')}
+                />
+                <MetricCard
+                  icon="checkmark-circle-outline"
+                  title="Jumlah Tanaman"
+                  value={totalPlants > 0 ? totalPlants.toLocaleString('id-ID') : '0'}
+                  subtitle={totalPlants > 0 ? 'Populasi pohon tercatat' : 'Belum ada data populasi'}
+                  onClick={() => navigate('/orchards')}
+                />
+                <MetricCard
+                  icon="cube-outline"
+                  title="Stok Bahan"
+                  value={String(metrics?.inventoryCount ?? 0)}
+                  subtitle={
+                    metrics && metrics.lowStockCount > 0
+                      ? `${metrics.lowStockCount} bahan perlu ditambah`
+                      : metrics && metrics.inventoryCount > 0
+                        ? 'Seluruh stok mencukupi'
+                        : 'Belum ada data stok'
+                  }
+                  accent={metrics && metrics.lowStockCount > 0 ? 'warning' : 'default'}
+                  onClick={() => navigate('/inventory')}
+                />
+              </section>
+            </div>
+
+            {/* Kebun Saya (Plantation Cards) */}
+            <section aria-label="Daftar Kebun Saya" className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-extrabold text-[#1F2D24]">Kebun Saya</h2>
+                  <p className="text-xs text-[#7C887D]">
+                    Daftar kebun terdaftar pada akun pengelola Anda
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/orchards')}
+                  className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent text-xs font-bold text-[#245B35] hover:underline"
+                >
+                  <span>Kelola Kebun</span>
+                  <AppIcon name="arrow-forward-outline" />
+                </button>
+              </div>
+
+              {orchards.length === 0 ? (
+                <div className="tp-surface-card flex flex-col items-center justify-center p-6 text-center">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4E4] text-[#245B35]">
+                    <AppIcon name="leaf-outline" className="text-2xl" />
+                  </div>
+                  <p className="mt-3 text-sm font-bold text-[#1F2D24]">
+                    Belum ada kebun terdaftar
+                  </p>
+                  <p className="mt-1 max-w-xs text-xs text-[#7C887D]">
+                    Tambahkan data kebun pertama Anda untuk memantau blok, jadwal, dan cuaca secara spesifik.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/orchards')}
+                    className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border-0 bg-[#245B35] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#153D29]"
+                  >
+                    <AppIcon name="add-outline" className="text-base" />
+                    <span>Tambah Kebun</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {orchards.slice(0, 6).map((orchard) => (
+                    <button
+                      key={orchard.id}
+                      type="button"
+                      onClick={() => navigate(`/orchards/${orchard.id}`)}
+                      className="tp-surface-card group flex cursor-pointer flex-col overflow-hidden p-0 text-left transition hover:-translate-y-0.5 hover:border-[#245B35]/35"
+                    >
+                      <div className="relative h-24 w-full overflow-hidden bg-[#153D29]">
+                        <picture>
+                          <source srcSet="/assets/plantation-hero.webp" type="image/webp" />
+                          <img
+                            src="/assets/plantation-hero.jpg"
+                            alt={orchard.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover opacity-85 transition duration-300 group-hover:scale-105"
+                          />
+                        </picture>
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#153D29]/85 via-[#153D29]/25 to-transparent" />
+                        <span className="absolute top-3 left-3 rounded-full bg-white/92 px-2.5 py-0.5 text-[10px] font-bold text-[#245B35]">
+                          {CROP_LABELS[orchard.primaryCrop]}
+                        </span>
+                        <span className="absolute bottom-2.5 left-3 right-3 truncate text-sm font-extrabold text-white">
+                          {orchard.name}
+                        </span>
+                      </div>
+                      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3.5">
+                        <div className="flex items-center gap-1.5 text-xs text-[#7C887D]">
+                          <AppIcon name="location-outline" className="shrink-0 text-[#245B35]" />
+                          <span className="truncate">{orchard.location}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F6F8F3] px-3 py-2 text-[11px]">
+                          <div>
+                            <p className="text-[#7C887D]">Luas</p>
+                            <p className="font-bold text-[#1F2D24]">
+                              {orchard.totalAreaHa !== null ? `${orchard.totalAreaHa} ha` : '-'}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[#7C887D]">Blok</p>
+                            <p className="font-bold text-[#1F2D24]">
+                              {orchard._count?.blocks ?? 0} blok
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </section>
 
             {/* Grid Utama 2 Kolom */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Kolom Kiri: Jadwal & Status Pekerjaan */}
-              <div className="space-y-5 lg:col-span-7">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              {/* Kolom Kiri */}
+              <div className="space-y-4 lg:col-span-7">
                 {/* Jadwal Pekerjaan Terdekat */}
-                <IonCard className="m-0">
-                  <IonCardHeader className="pb-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#1b6b3a]">
-                          <IonIcon icon={calendarOutline} className="text-base" />
-                        </div>
-                        <IonCardTitle className="text-base font-bold text-[#102116]">
-                          Jadwal Pekerjaan Terdekat
-                        </IonCardTitle>
+                <section className="tp-surface-card p-5">
+                  <div className="mb-3.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF4E4] text-[#245B35]">
+                        <AppIcon name="calendar-outline" className="text-base" />
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/schedules')}
-                        className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent text-xs font-semibold text-[#1b6b3a] hover:underline"
-                      >
-                        Lihat Semua
-                        <IonIcon icon={arrowForwardOutline} />
-                      </button>
+                      <h2 className="text-base font-extrabold text-[#1F2D24]">
+                        Jadwal Pekerjaan Terdekat
+                      </h2>
                     </div>
-                  </IonCardHeader>
-                  <IonCardContent className="pt-1">
-                    {upcomingSchedules.length === 0 ? (
-                      <EmptyStateBox
-                        icon={calendarOutline}
-                        title="Belum ada jadwal pekerjaan terdekat"
-                        description="Buat atau tinjau draft rencana kerja melalui TaniPilot AI maupun menu Jadwal Kerja."
-                      />
-                    ) : (
-                      <div className="space-y-2.5">
-                        {upcomingSchedules.map((item) => {
-                          const badge = getFriendlyScheduleBadge(item.status);
-                          return (
-                            <div
-                              key={item.id}
-                              className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:flex-row sm:items-center"
-                            >
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold text-[#102116]">
-                                  {item.title}
-                                </p>
-                                <p className="mt-0.5 text-xs text-slate-600">
-                                  {WORK_TYPE_LABELS[item.workType]}
-                                  {item.block?.name ? ` • ${item.block.name}` : ''} •{' '}
-                                  {new Date(item.scheduledAt).toLocaleDateString('id-ID', {
-                                    day: 'numeric',
-                                    month: 'short',
-                                    year: 'numeric',
-                                  })}
-                                </p>
-                              </div>
-                              <IonBadge color={badge.color} className="shrink-0 self-start sm:self-center">
-                                {badge.label}
-                              </IonBadge>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </IonCardContent>
-                </IonCard>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/schedules')}
+                      className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent text-xs font-bold text-[#245B35] hover:underline"
+                    >
+                      Lihat Semua
+                      <AppIcon name="arrow-forward-outline" />
+                    </button>
+                  </div>
 
-                {/* Status Pekerjaan & Aktivitas Kebun */}
-                <IonCard className="m-0">
-                  <IonCardHeader className="pb-2">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#1b6b3a]">
-                        <IonIcon icon={timeOutline} className="text-base" />
-                      </div>
-                      <IonCardTitle className="text-base font-bold text-[#102116]">
-                        Status Pekerjaan Perkebunan
-                      </IonCardTitle>
-                    </div>
-                  </IonCardHeader>
-                  <IonCardContent className="pt-1">
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      <StatusSummaryTile
-                        label="Draft"
-                        value={inProgressCounts.draft}
-                        tone="amber"
-                      />
-                      <StatusSummaryTile
-                        label="Menunggu"
-                        value={inProgressCounts.pending}
-                        tone="amber"
-                      />
-                      <StatusSummaryTile
-                        label="Aktif"
-                        value={inProgressCounts.approved}
-                        tone="emerald"
-                      />
-                      <StatusSummaryTile
-                        label="Selesai"
-                        value={inProgressCounts.completed}
-                        tone="slate"
-                      />
-                    </div>
-                  </IonCardContent>
-                </IonCard>
-              </div>
-
-              {/* Kolom Kanan: Stok Bahan & Deteksi Terbaru */}
-              <div className="space-y-5 lg:col-span-5">
-                {/* Ringkasan Stok Bahan */}
-                <IonCard className="m-0">
-                  <IonCardHeader className="pb-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#1b6b3a]">
-                          <IonIcon icon={cubeOutline} className="text-base" />
-                        </div>
-                        <IonCardTitle className="text-base font-bold text-[#102116]">
-                          Ringkasan Stok Bahan
-                        </IonCardTitle>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/inventory')}
-                        className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent text-xs font-semibold text-[#1b6b3a] hover:underline"
-                      >
-                        Kelola
-                        <IonIcon icon={arrowForwardOutline} />
-                      </button>
-                    </div>
-                  </IonCardHeader>
-                  <IonCardContent className="pt-1">
-                    {!metrics || metrics.inventoryCount === 0 ? (
-                      <EmptyStateBox
-                        icon={cubeOutline}
-                        title="Belum ada data stok bahan"
-                        description="Catat stok pupuk dan pestisida Anda untuk memantau ketersediaan bahan secara akurat."
-                      />
-                    ) : lowStockItems.length === 0 ? (
-                      <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-sm text-emerald-900">
-                        <IonIcon icon={checkmarkCircleOutline} className="shrink-0 text-xl text-[#1b6b3a]" />
-                        <div>
-                          <p className="font-semibold">Seluruh stok dalam kondisi aman</p>
-                          <p className="text-xs text-emerald-800">
-                            {metrics.inventoryCount} jenis bahan tersedia di atas batas minimum.
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {lowStockItems.slice(0, 4).map((item) => (
+                  {upcomingSchedules.length === 0 ? (
+                    <EmptyStateBox
+                      icon="calendar-outline"
+                      title="Belum ada jadwal pekerjaan terdekat"
+                      description="Susun atau tinjau draft rencana kerja melalui ruang asisten maupun menu Jadwal Kerja."
+                    />
+                  ) : (
+                    <div className="space-y-2.5">
+                      {upcomingSchedules.map((item) => {
+                        const badge = getFriendlyScheduleBadge(item.status);
+                        return (
                           <div
                             key={item.id}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs"
+                            className="flex flex-col justify-between gap-2 rounded-2xl border border-[#E5EBE2] bg-[#F6F8F3] p-3.5 sm:flex-row sm:items-center"
                           >
                             <div className="min-w-0">
-                              <p className="truncate font-semibold text-[#102116]">
-                                {item.productName}
+                              <p className="truncate text-sm font-bold text-[#1F2D24]">
+                                {item.title}
                               </p>
-                              <p className="text-slate-600">
-                                Minimum: {item.minimumStock} {item.unit}
-                              </p>
-                            </div>
-                            <IonBadge color="warning">
-                              {item.currentStock} {item.unit}
-                            </IonBadge>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </IonCardContent>
-                </IonCard>
-
-                {/* Deteksi Tanaman Terbaru */}
-                <IonCard className="m-0">
-                  <IonCardHeader className="pb-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#1b6b3a]">
-                          <IonIcon icon={cameraOutline} className="text-base" />
-                        </div>
-                        <IonCardTitle className="text-base font-bold text-[#102116]">
-                          Deteksi Tanaman Terbaru
-                        </IonCardTitle>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/ai-assistant?tab=detect')}
-                        className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent text-xs font-semibold text-[#1b6b3a] hover:underline"
-                      >
-                        Deteksi
-                        <IonIcon icon={arrowForwardOutline} />
-                      </button>
-                    </div>
-                  </IonCardHeader>
-                  <IonCardContent className="pt-1">
-                    {recentDetections.length === 0 ? (
-                      <EmptyStateBox
-                        icon={cameraOutline}
-                        title="Belum ada deteksi tanaman"
-                        description="Unggah foto daun atau buah melalui menu TaniPilot AI untuk pemeriksaan visual awal."
-                      />
-                    ) : (
-                      <div className="space-y-2.5">
-                        {recentDetections.map((det) => (
-                          <button
-                            key={det.id}
-                            type="button"
-                            onClick={() => navigate('/ai-assistant?tab=detect')}
-                            className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-left transition hover:border-[#1b6b3a]/40 hover:bg-emerald-50/40"
-                          >
-                            {det.signedImageUrl ? (
-                              <img
-                                src={det.signedImageUrl}
-                                alt="Foto deteksi tanaman"
-                                className="h-12 w-12 shrink-0 rounded-lg object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#1b6b3a]">
-                                <IonIcon icon={leafOutline} className="text-xl" />
-                              </div>
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold text-[#102116]">
-                                {det.suspectedIssue || 'Indikasi visual awal'}
-                              </p>
-                              <p className="truncate text-xs text-slate-500">
-                                {det.block?.name ?? 'Foto tanaman'} •{' '}
-                                {new Date(det.createdAt).toLocaleDateString('id-ID', {
+                              <p className="mt-0.5 text-xs text-[#7C887D]">
+                                {WORK_TYPE_LABELS[item.workType]}
+                                {item.block?.name ? ` • ${item.block.name}` : ''} •{' '}
+                                {new Date(item.scheduledAt).toLocaleDateString('id-ID', {
                                   day: 'numeric',
                                   month: 'short',
+                                  year: 'numeric',
                                 })}
                               </p>
                             </div>
-                          </button>
-                        ))}
+                            <IonBadge color={badge.color} className="shrink-0 self-start sm:self-center">
+                              {badge.label}
+                            </IonBadge>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+
+                {/* Status Pekerjaan Perkebunan */}
+                <section className="tp-surface-card p-5">
+                  <div className="mb-3.5 flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF4E4] text-[#245B35]">
+                      <AppIcon name="time-outline" className="text-base" />
+                    </div>
+                    <h2 className="text-base font-extrabold text-[#1F2D24]">
+                      Status Pekerjaan Perkebunan
+                    </h2>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <StatusSummaryTile label="Draft" value={inProgressCounts.draft} tone="amber" />
+                    <StatusSummaryTile label="Menunggu" value={inProgressCounts.pending} tone="amber" />
+                    <StatusSummaryTile label="Aktif" value={inProgressCounts.approved} tone="emerald" />
+                    <StatusSummaryTile label="Selesai" value={inProgressCounts.completed} tone="slate" />
+                  </div>
+                </section>
+              </div>
+
+              {/* Kolom Kanan */}
+              <div className="space-y-4 lg:col-span-5">
+                {/* Ringkasan Stok Bahan */}
+                <section className="tp-surface-card p-5">
+                  <div className="mb-3.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF4E4] text-[#245B35]">
+                        <AppIcon name="cube-outline" className="text-base" />
                       </div>
-                    )}
-                  </IonCardContent>
-                </IonCard>
+                      <h2 className="text-base font-extrabold text-[#1F2D24]">
+                        Ringkasan Stok Bahan
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/inventory')}
+                      className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent text-xs font-bold text-[#245B35] hover:underline"
+                    >
+                      Kelola
+                      <AppIcon name="arrow-forward-outline" />
+                    </button>
+                  </div>
+
+                  {!metrics || metrics.inventoryCount === 0 ? (
+                    <EmptyStateBox
+                      icon="cube-outline"
+                      title="Belum ada data stok bahan"
+                      description="Catat stok pupuk dan pestisida Anda untuk memantau ketersediaan bahan secara akurat."
+                    />
+                  ) : lowStockItems.length === 0 ? (
+                    <div className="flex items-center gap-3 rounded-2xl border border-[#C6DFBA] bg-[#EAF4E4] p-3.5 text-sm text-[#153D29]">
+                      <AppIcon name="checkmark-circle-outline" className="shrink-0 text-xl text-[#245B35]" />
+                      <div>
+                        <p className="font-bold">Seluruh stok dalam kondisi aman</p>
+                        <p className="text-xs text-[#245B35]">
+                          {metrics.inventoryCount} jenis bahan tersedia di atas batas minimum.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {lowStockItems.slice(0, 4).map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-bold text-[#1F2D24]">{item.productName}</p>
+                            <p className="text-[#7C887D]">
+                              Minimum: {item.minimumStock} {item.unit}
+                            </p>
+                          </div>
+                          <IonBadge color="warning">
+                            {item.currentStock} {item.unit}
+                          </IonBadge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Deteksi Tanaman Terbaru (AI Insights Aktual) */}
+                <section className="tp-surface-card p-5">
+                  <div className="mb-3.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF4E4] text-[#245B35]">
+                        <AppIcon name="camera-outline" className="text-base" />
+                      </div>
+                      <h2 className="text-base font-extrabold text-[#1F2D24]">
+                        Deteksi Tanaman Terbaru
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/ai-assistant')}
+                      className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent text-xs font-bold text-[#245B35] hover:underline"
+                    >
+                      Deteksi
+                      <AppIcon name="arrow-forward-outline" />
+                    </button>
+                  </div>
+
+                  {recentDetections.length === 0 ? (
+                    <EmptyStateBox
+                      icon="camera-outline"
+                      title="Belum ada deteksi tanaman"
+                      description="Unggah foto daun atau buah untuk mendapatkan indikasi visual awal tanaman."
+                    />
+                  ) : (
+                    <div className="space-y-2.5">
+                      {recentDetections.map((det) => (
+                        <button
+                          key={det.id}
+                          type="button"
+                          onClick={() => navigate('/ai-assistant')}
+                          className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-[#E5EBE2] bg-[#F6F8F3] p-2.5 text-left transition hover:border-[#245B35]/40 hover:bg-[#EAF4E4]/50"
+                        >
+                          {det.signedImageUrl ? (
+                            <img
+                              src={det.signedImageUrl}
+                              alt="Foto deteksi tanaman"
+                              loading="lazy"
+                              decoding="async"
+                              className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EAF4E4] text-[#245B35]">
+                              <AppIcon name="leaf-outline" className="text-xl" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold text-[#1F2D24]">
+                              {det.suspectedIssue || 'Indikasi visual awal'}
+                            </p>
+                            <p className="truncate text-xs text-[#7C887D]">
+                              {det.block?.name ?? 'Foto tanaman'} •{' '}
+                              {new Date(det.createdAt).toLocaleDateString('id-ID', {
+                                day: 'numeric',
+                                month: 'short',
+                              })}
+                            </p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
               </div>
             </div>
           </>
@@ -524,39 +637,34 @@ const MetricCard: React.FC<{
   accent?: 'default' | 'warning';
   onClick?: () => void;
 }> = ({ icon, title, value, subtitle, accent = 'default', onClick }) => (
-  <IonCard
-    className={`m-0 transition ${onClick ? 'cursor-pointer hover:border-[#1b6b3a]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1b6b3a]/40' : ''}`}
-    role={onClick ? 'button' : undefined}
-    tabIndex={onClick ? 0 : undefined}
+  <button
+    type="button"
     onClick={onClick}
-    onKeyDown={
+    className={`tp-surface-card flex h-full w-full flex-col justify-between p-4 text-left transition ${
       onClick
-        ? (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onClick();
-            }
-          }
-        : undefined
-    }
+        ? 'cursor-pointer hover:-translate-y-0.5 hover:border-[#245B35]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#245B35]/40'
+        : ''
+    }`}
   >
-    <IonCardContent className="p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-slate-500">{title}</span>
-        <div
-          className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-            accent === 'warning'
-              ? 'bg-amber-50 text-amber-600'
-              : 'bg-emerald-50 text-[#1b6b3a]'
-          }`}
-        >
-          <IonIcon icon={icon} className="text-base" />
-        </div>
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-xs font-bold text-[#7C887D]">{title}</span>
+      <div
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+          accent === 'warning'
+            ? 'bg-amber-50 text-amber-600'
+            : 'bg-[#EAF4E4] text-[#245B35]'
+        }`}
+      >
+        <AppIcon name={icon} className="text-base" />
       </div>
-      <p className="mt-2.5 text-2xl font-bold tracking-tight text-[#102116]">{value}</p>
-      <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
-    </IonCardContent>
-  </IonCard>
+    </div>
+    <div className="mt-3">
+      <p className="text-2xl font-extrabold tracking-tight text-[#1F2D24] sm:text-3xl">
+        {value}
+      </p>
+      <p className="mt-0.5 text-[11px] font-medium text-[#7C887D]">{subtitle}</p>
+    </div>
+  </button>
 );
 
 const StatusSummaryTile: React.FC<{
@@ -566,15 +674,15 @@ const StatusSummaryTile: React.FC<{
 }> = ({ label, value, tone }) => {
   const toneClasses =
     tone === 'emerald'
-      ? 'border-emerald-200 bg-emerald-50/70 text-[#1b6b3a]'
+      ? 'border-[#C6DFBA] bg-[#EAF4E4] text-[#245B35]'
       : tone === 'amber'
-        ? 'border-amber-200 bg-amber-50/70 text-amber-800'
-        : 'border-slate-200 bg-slate-50 text-slate-700';
+        ? 'border-amber-200 bg-amber-50/80 text-amber-800'
+        : 'border-[#E5EBE2] bg-[#F6F8F3] text-[#1F2D24]';
 
   return (
-    <div className={`rounded-xl border p-3 text-center ${toneClasses}`}>
-      <p className="text-xl font-bold">{value}</p>
-      <p className="mt-0.5 text-[11px] font-semibold">{label}</p>
+    <div className={`rounded-2xl border p-3.5 text-center ${toneClasses}`}>
+      <p className="text-2xl font-extrabold leading-none">{value}</p>
+      <p className="mt-1.5 text-[11px] font-bold">{label}</p>
     </div>
   );
 };
@@ -584,11 +692,11 @@ const EmptyStateBox: React.FC<{
   title: string;
   description: string;
 }> = ({ icon, title, description }) => (
-  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center">
-    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-400 shadow-xs">
-      <IonIcon icon={icon} className="text-xl" />
+  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D3DFCE] bg-[#F6F8F3] px-4 py-6 text-center">
+    <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#7C887D] shadow-xs">
+      <AppIcon name={icon} className="text-xl" />
     </div>
-    <p className="text-sm font-semibold text-slate-700">{title}</p>
-    <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">{description}</p>
+    <p className="text-sm font-bold text-[#1F2D24]">{title}</p>
+    <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#7C887D]">{description}</p>
   </div>
 );

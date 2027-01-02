@@ -842,7 +842,7 @@ export class AgriculturalImageSearchService implements AgriculturalImageSearchPo
     try {
       const response = await fetch(url, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'TaniPilot-AI/1.0 (https://tanipilot.local)' },
+        headers: { 'User-Agent': 'Agrowana-AI/1.0 (https://agrowana.local)' },
       });
       if (!response.ok) {
         this.logger.warn(`[IMG-SEARCH] Wikimedia HTTP ${response.status} untuk "${searchQuery}"`);
@@ -977,7 +977,7 @@ export class AgriculturalImageSearchService implements AgriculturalImageSearchPo
     try {
       const response = await fetch(url, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'TaniPilot-AI/1.0 (https://tanipilot.local)' },
+        headers: { 'User-Agent': 'Agrowana-AI/1.0 (https://agrowana.local)' },
       });
       if (!response.ok) return [];
       const payload = (await response.json()) as {

@@ -1,9 +1,5 @@
 import type { WorkSchedule } from '../types';
-
-const BASE = (
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
-  'http://localhost:3000/api/v1'
-).replace(/\/+$/, '');
+import { API_BASE_URL, fetchApi, parseJsonSafely } from './apiBase';
 
 export interface AuditLog {
   id: string;
@@ -13,17 +9,31 @@ export interface AuditLog {
 }
 
 export async function callApi<T>(token: string, path: string, method = 'GET', body?: unknown) {
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await fetchApi(`${API_BASE_URL}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = (data as { message?: string | string[] } | null)?.message;
-    throw new Error([message ?? 'Permintaan gagal.'].flat().join(', '));
+    const raw = await response.text().catch(() => '');
+    let message = `Permintaan gagal (${response.status}).`;
+    if (raw && !raw.trim().startsWith('<')) {
+      try {
+        const data = JSON.parse(raw) as { message?: string | string[] };
+        if (Array.isArray(data.message)) {
+          message = data.message.join(', ');
+        } else if (typeof data.message === 'string' && data.message.trim()) {
+          message = data.message;
+        } else {
+          message = raw;
+        }
+      } catch {
+        message = raw;
+      }
+    }
+    throw new Error(message);
   }
-  return data as T;
+  return parseJsonSafely<T>(response);
 }
 
 export const listSchedules = (token: string) => callApi<WorkSchedule[]>(token, '/work-schedules');

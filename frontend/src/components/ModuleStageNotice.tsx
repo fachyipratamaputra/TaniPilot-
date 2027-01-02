@@ -1,6 +1,7 @@
 import React from 'react';
-import { IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonChip, IonIcon } from '@ionic/react';
-import { constructOutline } from 'ionicons/icons';
+import { AppIcon } from './common/AppIcon';
+import { IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonChip } from '@ionic/react';
+
 
 interface ModuleStageNoticeProps {
   title: string;
@@ -21,7 +22,7 @@ export const ModuleStageNotice: React.FC<ModuleStageNoticeProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <IonCardTitle className="text-lg font-bold text-[#102116]">{title}</IonCardTitle>
           <IonChip color="primary" outline>
-            <IonIcon icon={constructOutline} />
+            <AppIcon name="construct-outline" />
             <span>{stage}</span>
           </IonChip>
         </div>

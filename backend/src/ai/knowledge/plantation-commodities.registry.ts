@@ -42,7 +42,7 @@ export interface PlantationCommodityDefinition {
 }
 
 /**
- * Registri komoditas perkebunan multi-komoditas TaniPilot.
+ * Registri komoditas perkebunan multi-komoditas Agrowana.
  *
  * PENTING (Kejujuran Cakupan):
  * Daftar ini mendefinisikan cakupan pengembangan domain perkebunan multi-komoditas,

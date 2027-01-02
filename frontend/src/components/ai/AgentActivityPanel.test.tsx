@@ -74,7 +74,7 @@ describe('AgentActivityPanel & Sidebar AI Navigation', () => {
       />,
     );
 
-    expect(screen.getByText('Aktivitas TaniPilot AI')).toBeTruthy();
+    expect(screen.getByText('Aktivitas AI Agent')).toBeTruthy();
     expect(screen.getByText('3 langkah')).toBeTruthy();
     expect(screen.getByText('Memeriksa data kebun')).toBeTruthy();
     expect(screen.getByText('Mengambil informasi cuaca')).toBeTruthy();
@@ -153,14 +153,14 @@ describe('AgentActivityPanel & Sidebar AI Navigation', () => {
       />,
     );
 
-    expect(screen.getByText('Aktivitas TaniPilot AI')).toBeTruthy();
+    expect(screen.getByText('Aktivitas AI Agent')).toBeTruthy();
     expect(screen.getByText('Sedang diproses')).toBeTruthy();
     expect(screen.getByText('Memeriksa data kebun yang relevan...')).toBeTruthy();
   });
 
   it('shows clear empty state when requested and hides when idle without evidence', () => {
     const { unmount } = render(<AgentActivityPanel toolExecutions={[]} />);
-    expect(screen.queryByText('Aktivitas TaniPilot AI')).toBeNull();
+    expect(screen.queryByText('Aktivitas AI Agent')).toBeNull();
     unmount();
 
     render(<AgentActivityPanel toolExecutions={[]} defaultOpen showEmptyState />);
@@ -170,11 +170,11 @@ describe('AgentActivityPanel & Sidebar AI Navigation', () => {
     ).toBeTruthy();
   });
 
-  it.each(['/ai', '/ai-assistant'])('marks TaniPilot AI sidebar item active on %s', (path) => {
+  it.each(['/ai', '/ai-assistant'])('does not render duplicate Agrowana AI drawer item on %s', (path) => {
     render(
       <MemoryRouter initialEntries={[path]}>
         <AuthContext.Provider value={mockAuth}>
-          <MainLayout title="TaniPilot AI">
+          <MainLayout title="AI Agent">
             <div>Konten</div>
           </MainLayout>
         </AuthContext.Provider>
@@ -182,9 +182,11 @@ describe('AgentActivityPanel & Sidebar AI Navigation', () => {
     );
 
     const menuItems = Array.from(document.querySelectorAll('ion-menu ion-item'));
-    const aiItem = menuItems.find((el) => el.textContent?.includes('TaniPilot AI'));
-    expect(aiItem).toBeTruthy();
-    expect(aiItem?.getAttribute('color')).toBe('light');
+    const aiItem = menuItems.find((el) => el.textContent?.includes('Agrowana AI'));
+    expect(aiItem).toBeUndefined();
+    expect(screen.getByRole('navigation', { name: /Navigasi Utama Mobile/i }).textContent).toContain(
+      'AI Agent',
+    );
   });
 
   it('shows BMKG, fallback, and comparison weather activity labels accurately', () => {

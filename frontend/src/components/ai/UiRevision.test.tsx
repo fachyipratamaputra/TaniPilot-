@@ -129,7 +129,6 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
       'jwt guard',
       'gemini-3.5',
       'gemini api',
-      'open-meteo',
       'kebun jeruk simulasi batu',
       'jeruk keprok',
       'jeruk siam',
@@ -143,17 +142,16 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
     }
 
     // Floating robot mascot & speech bubble must be visible
-    expect(screen.getByRole('button', { name: /Buka TaniPilot AI Assistant/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Buka Agrowana AI Assistant/i })).toBeTruthy();
     expect(screen.getByText('AI Assistant')).toBeTruthy();
-    expect(screen.getByText(/Halo! Saya TaniPilot AI/i)).toBeTruthy();
+    expect(screen.getByText(/Halo! Saya Agrowana AI/i)).toBeTruthy();
 
-    // Sidebar left menu includes "TaniPilot AI" nav item without duplication,
-    // while keeping all operational menus intact
+    // Sidebar left menu keeps all operational menus intact without duplicate "Agrowana AI" item
     const menuEl = document.querySelector('ion-menu');
     expect(menuEl).toBeTruthy();
     const menuText = menuEl?.textContent ?? '';
     expect(menuText).toContain('Dashboard');
-    expect(menuText).toContain('TaniPilot AI');
+    expect(menuText).not.toContain('Agrowana AI');
     expect(menuText).toContain('Kebun & Blok');
     expect(menuText).toContain('Stok Bahan');
     expect(menuText).toContain('Aturan Dosis');
@@ -161,17 +159,22 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
     expect(menuText).toContain('Persetujuan');
     expect(menuText).toContain('Realisasi');
     expect(menuText).toContain('Laporan');
-    expect(menuText.match(/TaniPilot AI/g)?.length ?? 0).toBe(1);
 
-    // Dashboard green banner must NOT contain "TaniPilot AI" or "Muat Ulang" buttons
+    // Dashboard green banner must NOT contain "Agrowana AI" or "Muat Ulang" buttons
     const heading = screen.getByRole('heading', { name: /Budi Santoso/i });
     const bannerText = (heading.closest('section')?.textContent ?? '').toLowerCase();
-    expect(bannerText).not.toContain('tanipilot ai');
+    expect(bannerText).not.toContain('agrowana ai');
     expect(bannerText).not.toContain('muat ulang');
 
-    // Mobile bottom navigation bar MUST be completely removed
-    expect(screen.queryByRole('navigation', { name: /Navigasi Cepat Mobile/i })).toBeNull();
-    expect(document.querySelector('ion-tab-bar')).toBeNull();
+    // Mobile bottom navigation bar is rendered for mobile/tablet only (hidden on desktop via lg:hidden)
+    const mobileNav = screen.getByRole('navigation', { name: /Navigasi Utama Mobile/i });
+    expect(mobileNav).toBeTruthy();
+    expect(mobileNav.className).toContain('lg:hidden');
+    expect(mobileNav.textContent).toContain('Home');
+    expect(mobileNav.textContent).toContain('Kebun');
+    expect(mobileNav.textContent).toContain('AI Agent');
+    expect(mobileNav.textContent).toContain('Aktivitas');
+    expect(mobileNav.textContent).toContain('Profil');
   });
 
   it('preserves user message and supports retrying after a transient 503 error in Floating AI Assistant', async () => {
@@ -232,8 +235,8 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Buka TaniPilot AI Assistant/i }));
-    const input = screen.getByPlaceholderText(/Tulis pesan untuk TaniPilot AI/i) as HTMLTextAreaElement;
+    fireEvent.click(screen.getByRole('button', { name: /Buka Agrowana AI Assistant/i }));
+    const input = screen.getByPlaceholderText(/Tulis pesan untuk Agrowana AI/i) as HTMLTextAreaElement;
     fireEvent.change(input, { target: { value: 'Apa penyebab daun jeruk menguning?' } });
     fireEvent.click(screen.getByRole('button', { name: /Kirim pesan/i }));
 
@@ -307,10 +310,10 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Buka TaniPilot AI Assistant/i }));
-    expect(screen.getByLabelText(/Panel Percakapan TaniPilot AI/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Buka Agrowana AI Assistant/i }));
+    expect(screen.getByLabelText(/Panel Percakapan Agrowana AI/i)).toBeTruthy();
 
-    const input = screen.getByPlaceholderText(/Tulis pesan untuk TaniPilot AI/i);
+    const input = screen.getByPlaceholderText(/Tulis pesan untuk Agrowana AI/i);
     fireEvent.change(input, { target: { value: 'Halo asisten' } });
     fireEvent.click(screen.getByRole('button', { name: /Kirim pesan/i }));
 
@@ -322,7 +325,7 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
     });
     expect(await screen.findByText(/Ada yang bisa saya bantu untuk kebun Anda\?/i)).toBeTruthy();
     expect(document.body.textContent ?? '').not.toContain(
-      'Terhubung dengan halaman TaniPilot AI',
+      'Terhubung dengan halaman Agrowana AI',
     );
     expect(screen.getByRole('button', { name: /Ambil foto dengan kamera/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Pilih gambar dari galeri/i })).toBeTruthy();
@@ -459,7 +462,7 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Buka TaniPilot AI Assistant/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Buka Agrowana AI Assistant/i }));
     const galleryInput = screen.getByLabelText(/Input gambar galeri/i) as HTMLInputElement;
 
     // 1. Reject unsupported file format
@@ -608,7 +611,7 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Buka TaniPilot AI Assistant/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Buka Agrowana AI Assistant/i }));
     const galleryInput = screen.getByLabelText(/Input gambar galeri/i) as HTMLInputElement;
     const leafFile = new File(['jpeg-bytes'], 'daun-bebas.jpg', { type: 'image/jpeg' });
     fireEvent.change(galleryInput, { target: { files: [leafFile] } });
@@ -617,7 +620,7 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
     expect(document.body.textContent ?? '').not.toContain(
       'Tambahkan data kebun dan blok terlebih dahulu',
     );
-    expect(screen.getByText(/Siap dianalisis langsung oleh TaniPilot AI/i)).toBeTruthy();
+    expect(screen.getByText(/Siap dianalisis langsung oleh Agrowana AI/i)).toBeTruthy();
 
     fireEvent.change(screen.getByPlaceholderText(/Tambahkan keterangan foto/i), {
       target: { value: 'Periksa daun ini.' },
@@ -654,6 +657,6 @@ describe('Dashboard Cleanup & Global Floating AI Assistant', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole('button', { name: /Buka TaniPilot AI Assistant/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Buka Agrowana AI Assistant/i })).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 {
-  "name": "tanipilot-backend",
+  "name": "agrowana-backend",
   "version": "0.1.0",
-  "description": "TaniPilot NestJS Backend API — AI Agent untuk Pengelolaan Perkebunan dengan Persetujuan Manusia",
+  "description": "Agrowana NestJS Backend API — AI Agent untuk manajemen perkebunan multi-komoditas dengan Human-in-the-Loop",
   "private": true,
   "license": "UNLICENSED",
   "engines": {

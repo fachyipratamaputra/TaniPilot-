@@ -7,6 +7,8 @@ export interface AuthContextValue {
   session: Session | null;
   accessToken: string | null;
   loading: boolean;
+  initError?: string | null;
+  retryInit?: () => void;
   supabaseConfigured: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (

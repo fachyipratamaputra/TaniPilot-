@@ -1,28 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  IonBadge,
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonIcon,
-  IonItem,
-  IonSelect,
-  IonSelectOption,
-  IonSpinner,
-  IonTextarea,
-  IonToast,
-} from '@ionic/react';
-import {
-  alertCircleOutline,
-  cameraOutline,
-  cloudUploadOutline,
-  imageOutline,
-  leafOutline,
-  refreshOutline,
-  sparklesOutline,
-} from 'ionicons/icons';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppIcon } from '../components/common/AppIcon';
+import { IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonItem, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonToast } from '@ionic/react';
+
 import { dataUrlToBlob, toFriendlyAiError, validatePlantImageFile } from '../components/ai/aiUiHelpers';
 import { PlantDetectionMeta } from '../components/ai/PlantDetectionMeta';
 import {
@@ -187,17 +166,17 @@ export const DetectionsPage: React.FC = () => {
 
   return (
     <MainLayout title="Deteksi Tanaman">
-      <div className="mx-auto max-w-5xl space-y-5 pb-12">
+      <div className="mx-auto max-w-5xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-[#102116]">Deteksi Foto Tanaman (AI Multimodal)</h1>
+            <h1 className="text-xl font-bold text-[#1F2D24]">Deteksi Foto Tanaman (AI Multimodal)</h1>
             <p className="text-sm text-slate-600">
               Unggah foto daun/buah untuk penyimpanan privat Supabase Storage dan indikasi visual
               awal berbasis Gemini.
             </p>
           </div>
           <IonButton fill="outline" size="small" onClick={() => void loadData()} disabled={loading}>
-            <IonIcon slot="start" icon={refreshOutline} />
+            <AppIcon slot="start" name="refresh-outline" />
             Muat Ulang
           </IonButton>
         </div>
@@ -205,7 +184,7 @@ export const DetectionsPage: React.FC = () => {
         {health && (!geminiReady || !storageReady) && (
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <div className="flex items-start gap-2.5">
-              <IonIcon icon={alertCircleOutline} className="mt-0.5 text-lg shrink-0" />
+              <AppIcon name="alert-circle-outline" className="mt-0.5 text-lg shrink-0" />
               <div className="space-y-1">
                 <p className="font-semibold">Konfigurasi Eksternal Belum Lengkap</p>
                 {!geminiReady && (
@@ -228,8 +207,8 @@ export const DetectionsPage: React.FC = () => {
         <IonCard>
           <IonCardHeader>
             <div className="flex items-center gap-2">
-              <IonIcon icon={cameraOutline} className="text-xl text-[#1b6b3a]" />
-              <IonCardTitle className="text-base font-bold text-[#102116]">
+              <AppIcon name="camera-outline" className="text-xl text-[#245B35]" />
+              <IonCardTitle className="text-base font-bold text-[#1F2D24]">
                 Unggah Foto Daun atau Buah
               </IonCardTitle>
             </div>
@@ -268,11 +247,11 @@ export const DetectionsPage: React.FC = () => {
 
                 <div className="flex flex-wrap gap-2">
                   <IonButton size="small" fill="outline" onClick={() => void handleCapture('camera')}>
-                    <IonIcon slot="start" icon={cameraOutline} />
+                    <AppIcon slot="start" name="camera-outline" />
                     Ambil Kamera
                   </IonButton>
                   <IonButton size="small" fill="outline" onClick={() => void handleCapture('gallery')}>
-                    <IonIcon slot="start" icon={imageOutline} />
+                    <AppIcon slot="start" name="image-outline" />
                     Galeri
                   </IonButton>
                   <IonButton
@@ -280,7 +259,7 @@ export const DetectionsPage: React.FC = () => {
                     fill="outline"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <IonIcon slot="start" icon={cloudUploadOutline} />
+                    <AppIcon slot="start" name="cloud-upload-outline" />
                     Pilih File
                   </IonButton>
                   <input
@@ -305,7 +284,7 @@ export const DetectionsPage: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      <IonIcon slot="start" icon={sparklesOutline} />
+                      <AppIcon slot="start" name="sparkles-outline" />
                       Analisis Foto Tanaman
                     </>
                   )}
@@ -321,7 +300,7 @@ export const DetectionsPage: React.FC = () => {
                   />
                 ) : (
                   <div className="space-y-2 py-8 text-center text-sm text-slate-500">
-                    <IonIcon icon={leafOutline} className="text-4xl text-slate-400" />
+                    <AppIcon name="leaf-outline" className="text-4xl text-slate-400" />
                     <p>Belum ada foto dipilih (JPEG, PNG, atau WEBP maksimal 4 MB).</p>
                   </div>
                 )}
@@ -336,7 +315,7 @@ export const DetectionsPage: React.FC = () => {
         </IonCard>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold text-[#102116]">Riwayat Deteksi Foto</h2>
+          <h2 className="text-base font-bold text-[#1F2D24]">Riwayat Deteksi Foto</h2>
           {loading ? (
             <div className="flex items-center justify-center py-10">
               <IonSpinner name="crescent" />
@@ -358,7 +337,7 @@ export const DetectionsPage: React.FC = () => {
                   <IonCardHeader>
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <IonCardTitle className="text-sm font-bold text-[#102116]">
+                        <IonCardTitle className="text-sm font-bold text-[#1F2D24]">
                           {det.suspectedIssue || 'Indikasi visual awal'}
                         </IonCardTitle>
                         <p className="mt-0.5 text-xs text-slate-500">
@@ -379,6 +358,8 @@ export const DetectionsPage: React.FC = () => {
                       <img
                         src={det.signedImageUrl}
                         alt="Foto deteksi tanaman"
+                        loading="lazy"
+                        decoding="async"
                         className="max-h-48 w-full rounded-lg border border-slate-200 object-cover"
                       />
                     )}

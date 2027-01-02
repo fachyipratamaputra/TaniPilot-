@@ -1,5 +1,5 @@
 /**
- * Kontrak Persistence Percakapan AI TaniPilot.
+ * Kontrak Persistence Percakapan AI Agrowana.
  *
  * DIRANCANG UNTUK INTEGRASI BELLA (Firebase Cloud Firestore):
  * Modul AI Agent Core tidak bergantung langsung pada Firestore SDK maupun Prisma.
@@ -57,6 +57,10 @@ export interface UserLocationMemory {
   longitude: number;
   accuracyM?: number;
   label?: string;
+  village?: string | null;
+  district?: string | null;
+  city?: string | null;
+  province?: string | null;
   source: 'device_gps' | 'profile_location' | 'manual';
   capturedAt: string;
 }

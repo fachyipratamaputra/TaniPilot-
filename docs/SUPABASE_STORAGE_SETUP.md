@@ -1,4 +1,4 @@
-# Konfigurasi Supabase Auth & Storage Privat (`plant-detections`) — TaniPilot
+# Konfigurasi Supabase Auth & Storage Privat (`plant-detections`) — Agrowana
 
 Dokumen ini menjelaskan langkah aktivasi keamanan cloud Supabase untuk Tahap 3. **Jangan pernah commit API Key atau secret ke repositori.**
 

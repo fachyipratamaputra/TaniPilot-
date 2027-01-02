@@ -325,8 +325,28 @@ export interface UserLocationContext {
   longitude: number;
   accuracyM?: number;
   label?: string;
+  village?: string | null;
+  district?: string | null;
+  city?: string | null;
+  province?: string | null;
   source: 'device_gps' | 'profile_location' | 'manual';
   capturedAt?: string;
+}
+
+export interface ReverseGeocodeResult {
+  resolved: boolean;
+  latitude: number;
+  longitude: number;
+  label: string | null;
+  village: string | null;
+  district: string | null;
+  city: string | null;
+  province: string | null;
+  country: string | null;
+  adm4Code: null;
+  source: 'nominatim' | 'none';
+  cached: boolean;
+  message?: string;
 }
 
 export interface MutatedDataRecordSummary {

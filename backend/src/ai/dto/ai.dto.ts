@@ -92,6 +92,30 @@ export class UserLocationContextDto {
   @MaxLength(150)
   label?: string;
 
+  @ApiPropertyOptional({ example: 'Sumbersekar' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  village?: string | null;
+
+  @ApiPropertyOptional({ example: 'Dau' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  district?: string | null;
+
+  @ApiPropertyOptional({ example: 'Kabupaten Malang' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  city?: string | null;
+
+  @ApiPropertyOptional({ example: 'Jawa Timur' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  province?: string | null;
+
   @ApiPropertyOptional({ enum: ['device_gps', 'profile_location', 'manual'] })
   @IsOptional()
   @IsIn(['device_gps', 'profile_location', 'manual'])

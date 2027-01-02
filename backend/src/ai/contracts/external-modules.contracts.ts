@@ -1,5 +1,5 @@
 /**
- * Kontrak Integrasi Modul Eksternal untuk TaniPilot AI Agent Core.
+ * Kontrak Integrasi Modul Eksternal untuk Agrowana AI Agent Core.
  *
  * File ini HANYA mendefinisikan interface, tipe data input/output, dan DI token
  * agar modul milik Arya dan Yosef dapat diintegrasikan tanpa mengubah inti

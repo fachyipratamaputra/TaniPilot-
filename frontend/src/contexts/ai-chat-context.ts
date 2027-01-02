@@ -46,7 +46,7 @@ export interface AiChatContextValue {
   clearInlineError: () => void;
   clearDraftCountNotice: () => void;
   refreshWorkspace: () => Promise<void>;
-  requestUserLocation: () => Promise<UserLocationContext | null>;
+  requestUserLocation: (options?: { force?: boolean }) => Promise<UserLocationContext | null>;
   openConversation: (id: string) => Promise<void>;
   startNewConversation: () => void;
   deleteConversation: (id: string) => Promise<{ ok: boolean; error?: string }>;

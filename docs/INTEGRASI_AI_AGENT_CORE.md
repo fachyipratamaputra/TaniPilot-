@@ -1,4 +1,4 @@
-# Panduan Integrasi AI Agent Core TaniPilot
+# Panduan Integrasi AI Agent Core Agrowana
 
 Dokumen ini disusun oleh **Putra** (penanggung jawab AI Agent Core, Orchestrator, Function Calling, Conversation Management, dan UI AI Assistant) sebagai panduan integrasi resmi bagi **Bella**, **Arya**, dan **Yosef**.
 

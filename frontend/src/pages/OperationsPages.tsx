@@ -1,16 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import {
-  IonBadge,
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonIcon,
-  IonInput,
-  IonSpinner,
-  IonText,
-  IonTextarea,
-} from '@ionic/react';
-import { alertCircleOutline, refreshOutline } from 'ionicons/icons';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppIcon } from '../components/common/AppIcon';
+import { IonBadge, IonButton, IonInput, IonSpinner, IonText, IonTextarea } from '@ionic/react';
+
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
 import { AuditLog, callApi, listSchedules } from '../services/operationsApi';
@@ -33,6 +25,13 @@ const STATUS_COLORS: Record<WorkScheduleStatus, string> = {
   COMPLETED: 'primary',
   CANCELLED: 'dark',
 };
+
+const ACTIVITY_TABS = [
+  { label: 'Jadwal', path: '/schedules', icon: 'calendar-outline' },
+  { label: 'Persetujuan', path: '/approvals', icon: 'checkmark-done-circle-outline' },
+  { label: 'Realisasi', path: '/realizations', icon: 'clipboard-outline' },
+  { label: 'Laporan', path: '/reports', icon: 'analytics-outline' },
+];
 
 const formatDateTime = (value: string) => {
   const parsed = new Date(value);
@@ -91,6 +90,40 @@ function useSchedules() {
 
 type State = ReturnType<typeof useSchedules>;
 
+const ActivitySubNav: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Navigasi Aktivitas Operasional"
+      className="tp-no-scrollbar flex gap-2 overflow-x-auto pb-1"
+    >
+      {ACTIVITY_TABS.map((tab) => {
+        const active = location.pathname === tab.path;
+        return (
+          <button
+            key={tab.path}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => navigate(tab.path)}
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl border px-3.5 py-2 text-xs font-bold transition ${
+              active
+                ? 'border-[#245B35] bg-[#245B35] text-white shadow-xs'
+                : 'border-[#E5EBE2] bg-white text-[#7C887D] hover:text-[#1F2D24]'
+            }`}
+          >
+            <AppIcon name={tab.icon} className="text-sm" />
+            <span>{tab.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
 const List: React.FC<{
   title: string;
   subtitle?: string;
@@ -103,86 +136,106 @@ const List: React.FC<{
   const rows = state.items.filter((item) => show.includes(item.status));
   return (
     <MainLayout title={title}>
-      <div className="mx-auto max-w-4xl space-y-4 pb-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="mx-auto max-w-4xl space-y-4">
+        <ActivitySubNav />
+
+        <div className="tp-hero-card flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
-            <h1 className="text-xl font-bold text-slate-800">{title}</h1>
-            {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
+            <h1 className="text-xl font-extrabold text-white">{title}</h1>
+            {subtitle && <p className="mt-1 text-xs leading-relaxed text-[#E7F2E2] sm:text-sm">{subtitle}</p>}
           </div>
           <IonButton
-            fill="outline"
+            color="tertiary"
             size="small"
             disabled={state.loading || state.busy}
             onClick={() => void state.reload()}
           >
-            <IonIcon slot="start" icon={refreshOutline} />
+            <AppIcon slot="start" name="refresh-outline" />
             Muat ulang
           </IonButton>
         </div>
 
         {state.error && (
-          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            <IonIcon icon={alertCircleOutline} className="mt-0.5 shrink-0 text-lg" />
-            <IonText color="danger">{state.error}</IonText>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+            <div className="flex min-w-0 flex-1 items-start gap-2">
+              <AppIcon name="alert-circle-outline" className="mt-0.5 shrink-0 text-lg" />
+              <IonText color="danger">{state.error}</IonText>
+            </div>
+            <IonButton
+              size="small"
+              color="danger"
+              fill="outline"
+              disabled={state.loading || state.busy}
+              onClick={() => void state.reload()}
+            >
+              <AppIcon slot="start" name="refresh-outline" />
+              Coba Lagi
+            </IonButton>
           </div>
         )}
 
         {state.notice && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+          <div className="rounded-2xl border border-[#C6DFBA] bg-[#EAF4E4] p-3.5 text-sm font-medium text-[#153D29]">
             {state.notice}
           </div>
         )}
 
         {state.loading && (
-          <div className="flex items-center justify-center py-10">
-            <IonSpinner name="crescent" />
+          <div className="flex flex-col items-center justify-center gap-2 py-12 text-xs text-[#7C887D]">
+            <IonSpinner name="crescent" color="primary" />
+            <span>Memuat data aktivitas...</span>
           </div>
         )}
 
         {!state.loading && !state.error && rows.length === 0 && (
-          <IonCard className="m-0 rounded-2xl border border-slate-200 shadow-none">
-            <IonCardContent className="py-8 text-center text-sm text-slate-500">
-              {emptyMessage}
-            </IonCardContent>
-          </IonCard>
+          <div className="tp-surface-card p-10 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4E4] text-[#245B35]">
+              <AppIcon name="calendar-outline" className="text-2xl" />
+            </div>
+            <p className="mt-3 text-sm font-bold text-[#1F2D24]">{emptyMessage}</p>
+          </div>
         )}
 
         {!state.loading &&
           rows.map((item) => (
-            <IonCard key={item.id} className="m-0 rounded-2xl border border-slate-200 shadow-sm">
-              <IonCardContent className="space-y-2">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <h2 className="text-base font-semibold text-slate-800">{item.title}</h2>
-                  <IonBadge color={STATUS_COLORS[item.status]}>
-                    {STATUS_LABELS[item.status]}
-                  </IonBadge>
+            <article key={item.id} className="tp-surface-card space-y-2.5 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h2 className="text-base font-extrabold text-[#1F2D24]">{item.title}</h2>
+                <IonBadge color={STATUS_COLORS[item.status]}>
+                  {STATUS_LABELS[item.status]}
+                </IonBadge>
+              </div>
+              <p className="text-xs font-medium text-[#7C887D]">
+                {formatDateTime(item.scheduledAt)}
+                {item.block?.name ? ` • ${item.block.name}` : ''}
+              </p>
+              {item.inventoryItem && (
+                <div className="rounded-2xl bg-[#F6F8F3] px-3.5 py-2.5 text-xs text-[#1F2D24]">
+                  Bahan: <span className="font-bold">{item.inventoryItem.productName}</span> •
+                  Rencana <strong>{item.plannedQuantity ?? '-'}</strong>{' '}
+                  {item.plannedUnit ?? item.inventoryItem.unit} • Stok{' '}
+                  <strong>{item.inventoryItem.currentStock}</strong> {item.inventoryItem.unit}
                 </div>
-                <p className="text-xs text-slate-500">
-                  {formatDateTime(item.scheduledAt)}
-                  {item.block?.name ? ` · ${item.block.name}` : ''}
+              )}
+              {item.recommendationReason && (
+                <p className="text-xs leading-relaxed text-[#1F2D24]">
+                  <span className="font-bold text-[#7C887D]">Alasan: </span>
+                  {item.recommendationReason}
                 </p>
-                {item.inventoryItem && (
-                  <p className="text-sm text-slate-700">
-                    Bahan: <span className="font-medium">{item.inventoryItem.productName}</span> ·
-                    Rencana {item.plannedQuantity ?? '-'} {item.plannedUnit ?? item.inventoryItem.unit}{' '}
-                    · Stok {item.inventoryItem.currentStock} {item.inventoryItem.unit}
-                  </p>
-                )}
-                {item.recommendationReason && (
-                  <p className="text-sm text-slate-600">Alasan: {item.recommendationReason}</p>
-                )}
-                {item.limitations && (
-                  <p className="text-xs text-amber-700">Keterbatasan: {item.limitations}</p>
-                )}
-                {item.doseRule && (
-                  <p className="text-xs text-slate-500">
-                    Aturan dosis: {item.doseRule.productName}, {item.doseRule.doseAmount}{' '}
-                    {item.doseRule.doseUnit}
-                  </p>
-                )}
-                {actions && <div className="pt-2">{actions(item)}</div>}
-              </IonCardContent>
-            </IonCard>
+              )}
+              {item.limitations && (
+                <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  Keterbatasan: {item.limitations}
+                </p>
+              )}
+              {item.doseRule && (
+                <p className="text-xs text-[#7C887D]">
+                  Aturan dosis: <strong className="text-[#1F2D24]">{item.doseRule.productName}</strong>,{' '}
+                  {item.doseRule.doseAmount} {item.doseRule.doseUnit}
+                </p>
+              )}
+              {actions && <div className="pt-2">{actions(item)}</div>}
+            </article>
           ))}
 
         {children}
@@ -225,7 +278,7 @@ export const ApprovalsPage: React.FC = () => {
       state={state}
       show={['DRAFT', 'PENDING_APPROVAL', 'APPROVED']}
       actions={(item) => (
-        <div className="space-y-2 border-t border-slate-100 pt-3">
+        <div className="space-y-3 border-t border-[#E5EBE2] pt-3">
           {item.inventoryItem && (
             <div className="flex flex-wrap items-end gap-2">
               <IonInput
@@ -320,7 +373,7 @@ export const RealizationsPage: React.FC = () => {
         const unit = item.inventoryItem?.unit ?? item.plannedUnit ?? undefined;
         const obs = observations[item.id]?.trim();
         return (
-          <div className="space-y-2 border-t border-slate-100 pt-3">
+          <div className="space-y-3 border-t border-[#E5EBE2] pt-3">
             <IonInput
               type="number"
               fill="outline"
@@ -403,51 +456,52 @@ export const ReportsPage: React.FC = () => {
       state={state}
       show={['COMPLETED']}
     >
-      <IonCard className="m-0 rounded-2xl border border-slate-200 shadow-sm">
-        <IonCardContent className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-slate-800">Riwayat aktivitas</h2>
-            <IonButton
-              fill="clear"
-              size="small"
-              disabled={logsLoading}
-              onClick={() => void loadLogs()}
-            >
-              <IonIcon slot="start" icon={refreshOutline} />
-              Segarkan
-            </IonButton>
+      <section className="tp-surface-card space-y-3 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-extrabold text-[#1F2D24]">Riwayat aktivitas</h2>
+          <IonButton
+            fill="clear"
+            size="small"
+            disabled={logsLoading}
+            onClick={() => void loadLogs()}
+          >
+            <AppIcon slot="start" name="refresh-outline" />
+            Segarkan
+          </IonButton>
+        </div>
+
+        {logsLoading && (
+          <div className="flex justify-center py-4">
+            <IonSpinner name="dots" color="primary" />
           </div>
+        )}
 
-          {logsLoading && (
-            <div className="flex justify-center py-4">
-              <IonSpinner name="dots" />
-            </div>
-          )}
+        {!logsLoading && logsError && (
+          <IonText color="danger" className="text-sm">
+            {logsError}
+          </IonText>
+        )}
 
-          {!logsLoading && logsError && (
-            <IonText color="danger" className="text-sm">
-              {logsError}
-            </IonText>
-          )}
+        {!logsLoading && !logsError && logs.length === 0 && (
+          <p className="text-sm text-[#7C887D]">Belum ada catatan aktivitas.</p>
+        )}
 
-          {!logsLoading && !logsError && logs.length === 0 && (
-            <p className="text-sm text-slate-500">Belum ada catatan aktivitas.</p>
-          )}
-
-          {!logsLoading && !logsError && logs.length > 0 && (
-            <div className="divide-y divide-slate-100">
-              {logs.map((log) => (
-                <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                  <span className="font-medium text-slate-700">{log.action}</span>
-                  <span className="text-xs text-slate-500">
-                    {log.actorType} · {formatDateTime(log.createdAt)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </IonCardContent>
-      </IonCard>
+        {!logsLoading && !logsError && logs.length > 0 && (
+          <div className="divide-y divide-[#E5EBE2]">
+            {logs.map((log) => (
+              <div
+                key={log.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+              >
+                <span className="font-semibold text-[#1F2D24]">{log.action}</span>
+                <span className="text-xs text-[#7C887D]">
+                  {log.actorType} • {formatDateTime(log.createdAt)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </List>
   );
 };

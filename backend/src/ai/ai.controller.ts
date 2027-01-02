@@ -108,7 +108,7 @@ export class AiController {
   }
 
   @Post('chat')
-  @ApiOperation({ summary: 'Kirim pesan ke TaniPilot AI Agent (multi-turn + function calling)' })
+  @ApiOperation({ summary: 'Kirim pesan ke Agrowana AI Agent (multi-turn + function calling)' })
   chat(@CurrentUser() user: AuthenticatedUser, @Body() dto: ChatMessageDto) {
     return this.chatService.sendMessage(user.id, dto);
   }

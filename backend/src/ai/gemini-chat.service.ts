@@ -149,7 +149,7 @@ export class GeminiChatService {
   }
 
   async createConversation(ownerId: string, title?: string, initialContext?: ConversationContextState) {
-    const cleanTitle = title?.trim() || 'Percakapan TaniPilot AI';
+    const cleanTitle = title?.trim() || 'Percakapan Agrowana AI';
     return this.persistence.createConversation({
       ownerId,
       title: cleanTitle.slice(0, 150),

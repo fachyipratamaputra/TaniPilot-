@@ -1,8 +1,8 @@
-# Analisis Kompetitor — Proposal TaniPilot
+# Analisis Kompetitor — Proposal Agrowana
 
-Bagian ini disusun sebagai bahan **proposal TaniPilot** (bagian Arya) berdasarkan informasi publik dari halaman resmi dan ulasan produk yang berhasil diakses. Tidak ada angka pengguna, klaim akurasi internal, atau tarif berbayar yang dikarang.
+Bagian ini disusun sebagai bahan **proposal Agrowana** (bagian Arya) berdasarkan informasi publik dari halaman resmi dan ulasan produk yang berhasil diakses. Tidak ada angka pengguna, klaim akurasi internal, atau tarif berbayar yang dikarang.
 
-> **Catatan:** Karena fitur **TaniPilot** adalah **AI Agent untuk pengelolaan perkebunan** dengan alur *Tool Calling*, *Human-in-the-Loop*, integrasi cuaca (Open-Meteo), basis data operasional (Cloud Firestore), penyimpanan privat (Supabase Storage), dan RAG referensi terverifikasi (UC IPM & EPPO), perbandingan difokuskan pada **alur kerja end-to-end**, bukan sekadar kemampuan mengenali gambar daun.
+> **Catatan:** Karena fitur **Agrowana** adalah **AI Agent untuk pengelolaan perkebunan** dengan alur *Tool Calling*, *Human-in-the-Loop*, integrasi cuaca (Open-Meteo), basis data operasional (Cloud Firestore), penyimpanan privat (Supabase Storage), dan RAG referensi terverifikasi (UC IPM & EPPO), perbandingan difokuskan pada **alur kerja end-to-end**, bukan sekadar kemampuan mengenali gambar daun.
 
 ---
 
@@ -21,7 +21,7 @@ Bagian ini disusun sebagai bahan **proposal TaniPilot** (bagian Arya) berdasarka
 
 Keterangan: **✓** = tersedia menurut informasi publik; **◐** = tersedia sebagian / fokus berbeda / terbatas paket; **—** = bukan fokus utama produk.
 
-| Aspek / Kemampuan | Plantix | Dokter Tania (Neurafarm) | Agrio | PictureThis | Habibi Garden | Elevarm (RANI/VarmOS) | **TaniPilot (Prototipe)** |
+| Aspek / Kemampuan | Plantix | Dokter Tania (Neurafarm) | Agrio | PictureThis | Habibi Garden | Elevarm (RANI/VarmOS) | **Agrowana (Prototipe)** |
 |---|---|---|---|---|---|---|---|
 | Fokus utama | Petani kecil (multi-komoditas) | Petani Indonesia (kesehatan tanaman) | Pertanian presisi & komersial | Tanaman hias & penghobi | Otomasi IoT lahan hortikultura | Ekosistem hulu & pendampingan | **Operasional kebun & AI Agent (*Citrus* awal)** |
 | Deteksi foto tanaman | ✓ | ✓ | ✓ | ✓ | — *(fokus sensor IoT)* | ◐ | **✓ *(Gemini Vision, anti-diagnosis pasti)*** |
@@ -34,22 +34,22 @@ Keterangan: **✓** = tersedia menurut informasi publik; **◐** = tersedia seba
 
 ---
 
-## 3. Posisi & Keunggulan Diferensiasi TaniPilot
+## 3. Posisi & Keunggulan Diferensiasi Agrowana
 
-Berdasarkan perbandingan di atas, **TaniPilot tidak bersaing di jumlah spesies tanaman atau citra satelit** (area yang sudah dikuasai Plantix, Agrio, dan PictureThis), melainkan mengisi **celah alur kerja operasional kebun berbasis AI Agent yang aman dan transparan**:
+Berdasarkan perbandingan di atas, **Agrowana tidak bersaing di jumlah spesies tanaman atau citra satelit** (area yang sudah dikuasai Plantix, Agrio, dan PictureThis), melainkan mengisi **celah alur kerja operasional kebun berbasis AI Agent yang aman dan transparan**:
 
 1. **Bukan Sekadar "Foto → Tebak Penyakit" (*Beyond Text Generation*)**
    Hasil analisis foto dari Gemini Vision dihubungkan langsung dengan **basis data kebun (Cloud Firestore)**, **prakiraan cuaca nyata (Open-Meteo)**, **stok inventaris**, serta **aturan dosis terverifikasi** milik pengelola.
 2. **Transparansi Sumber & Pencegahan Halusinasi (RAG Terverifikasi)**
    Setiap rekomendasi penanganan pada fitur deteksi merujuk pada dokumen publik yang benar-benar diverifikasi (32 entri `CITRUS` dari UC IPM & EPPO Global Database). Jika foto buram, bukan tanaman, tampak sehat, atau referensinya belum tersedia, sistem **menyatakan keterbatasannya secara jujur** dan tidak mengarang diagnosis, persentase keyakinan, maupun dosis kimia.
 3. **Kontrol Penuh di Tangan Manusia (*Human-in-the-Loop*)**
-   Berbeda dari sistem otomasi penuh yang berisiko merugikan tanaman/stok, TaniPilot AI hanya menyusun **draft rencana kerja**. Pengelola tetap bisa **mengoreksi kondisi lapangan**, menyetujui/menolak draft, dan stok baru berkurang satu kali saat **realisasi dikonfirmasi** melalui transaksi Firestore.
+   Berbeda dari sistem otomasi penuh yang berisiko merugikan tanaman/stok, Agrowana AI hanya menyusun **draft rencana kerja**. Pengelola tetap bisa **mengoreksi kondisi lapangan**, menyetujui/menolak draft, dan stok baru berkurang satu kali saat **realisasi dikonfirmasi** melalui transaksi Firestore.
 4. **Tanpa Beban Perangkat Keras IoT**
-   Dibandingkan solusi IoT seperti Habibi Garden yang memerlukan pembelian dan perawatan sensor lapangan, TaniPilot dapat mulai digunakan hanya dari ponsel/browser dengan memanfaatkan koordinat kebun untuk data cuaca Open-Meteo.
+   Dibandingkan solusi IoT seperti Habibi Garden yang memerlukan pembelian dan perawatan sensor lapangan, Agrowana dapat mulai digunakan hanya dari ponsel/browser dengan memanfaatkan koordinat kebun untuk data cuaca Open-Meteo.
 
 ---
 
-## 4. Keterbatasan TaniPilot Dibanding Kompetitor (Jujur)
+## 4. Keterbatasan Agrowana Dibanding Kompetitor (Jujur)
 
 - **Cakupan referensi terkurasi saat ini masih fokus `CITRUS` (32 entri)**, jauh lebih sempit dibanding basis data global Plantix atau PictureThis yang mencakup ratusan hingga ratusan ribu spesies.
 - **Belum memiliki pemantauan satelit NDVI** seperti Agrio atau **otomasi pompa/sensor tanah *real-time*** seperti Habibi Garden.

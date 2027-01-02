@@ -1,5 +1,5 @@
 /**
- * Enum domain TaniPilot. Nilai string-nya identik dengan enum pada schema PostgreSQL lama
+ * Enum domain Agrowana. Nilai string-nya identik dengan enum pada schema PostgreSQL lama
  * sehingga DTO, respons API, dan data hasil migrasi tetap sama.
  * Urutan deklarasi penting: PostgreSQL mengurutkan enum menurut urutan deklarasi.
  */

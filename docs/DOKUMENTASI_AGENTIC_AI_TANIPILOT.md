@@ -1,4 +1,4 @@
-# Dokumentasi Arsitektur & Bukti Agentic AI — TaniPilot
+# Dokumentasi Arsitektur & Bukti Agentic AI — Agrowana
 
 **Tema Kompetisi:** *Agentic Era: Human-AI Collaboration in the Digital Economy*
 **Lingkup:** AI Agent Core & Orchestrator (Tugas Putra)
@@ -10,7 +10,7 @@ Dokumen ini menyajikan arsitektur aktual, mekanisme Gemini Function Calling resm
 
 ---
 
-## 1. Arsitektur AI Agent TaniPilot
+## 1. Arsitektur AI Agent Agrowana
 
 ```mermaid
 flowchart TD
@@ -75,7 +75,7 @@ sequenceDiagram
     G-->>BE: Respons akhir berbasis data aktual
     BE->>BE: Draft persistence honesty guard & KB guard
     BE->>UI: Balasan + draft + referensi + aktivitas ter-sanitasi
-    UI->>U: Tampilkan jawaban & panel "Aktivitas TaniPilot AI"
+    UI->>U: Tampilkan jawaban & panel "Aktivitas Agrowana AI"
 ```
 
 Poin kepatuhan terhadap protokol resmi `@google/genai`:
@@ -167,7 +167,7 @@ Prinsip wajib:
 | Backend Typecheck & Build | `npm run typecheck && npm run build` | **EXIT 0** | Bersih |
 | Backend Lint | `npm run lint` | **0 error di modul Putra** | 3 error pre-existing `_args` di `firestore.service.spec.ts` (milik Bella, tidak disentuh) |
 | Live Gemini FC + Emulator + Open-Meteo | `verify-live-gemini-fc.ts` (`demo-tanipilot`) | **LULUS (exit 0)** | Self-recovery tool validation error + weather conflict guard live terbukti (Bagian 8) |
-| Frontend Unit & Component Tests | `npm test` (Vitest) | **6/6 files, 38/38 lulus** | Termasuk route `/ai` alias, sidebar `TaniPilot AI`, `AgentActivityPanel` (semua state) |
+| Frontend Unit & Component Tests | `npm test` (Vitest) | **6/6 files, 38/38 lulus** | Termasuk route `/ai` alias, sidebar `Agrowana AI`, `AgentActivityPanel` (semua state) |
 | Frontend Typecheck, Lint, Build | `typecheck`, `lint`, `build` | **EXIT 0** | Bersih (warning bundle chunk >500 kB bersifat minor) |
 | Browser E2E (Chrome 159 CDP) | Unauthenticated checks | **LULUS** | `/login`, redirect `/ai` `/ai-assistant` `/approvals` `/dashboard`, CORS `localhost:5173`, 401 guard, Supabase invalid-login error (`400`) |
 | Browser E2E Authenticated | `/login` → `/ai-assistant` → `/approvals` | **BELUM DIUJI** | Menunggu akun QA khusus / local Supabase Auth (dilarang memakai/membuat akun production) |

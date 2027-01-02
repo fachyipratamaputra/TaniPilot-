@@ -1,29 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  IonAlert,
-  IonBadge,
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonIcon,
-  IonInput,
-  IonItem,
-  IonList,
-  IonSelect,
-  IonSelectOption,
-  IonSpinner,
-  IonTextarea,
-  IonToast,
-} from '@ionic/react';
-import {
-  alertCircleOutline,
-  arrowBackOutline,
-  refreshOutline,
-  saveOutline,
-  trashOutline,
-} from 'ionicons/icons';
+import { AppIcon } from '../components/common/AppIcon';
+import { IonAlert, IonBadge, IonButton, IonInput, IonItem, IonList, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonToast } from '@ionic/react';
+
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { MainLayout } from '../layouts/MainLayout';
@@ -66,7 +44,10 @@ export const BlockDetailPage: React.FC = () => {
   };
 
   const loadBlock = useCallback(async () => {
-    if (!accessToken || !id) return;
+    if (!accessToken || !id) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setLoadError(null);
     try {
@@ -95,7 +76,7 @@ export const BlockDetailPage: React.FC = () => {
   }, [accessToken, id]);
 
   useEffect(() => {
-    loadBlock();
+    void loadBlock();
   }, [loadBlock]);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -170,7 +151,7 @@ export const BlockDetailPage: React.FC = () => {
 
   return (
     <MainLayout title={block ? `Blok: ${block.name}` : 'Detail Blok'}>
-      <div className="mx-auto max-w-4xl space-y-5 pb-10">
+      <div className="mx-auto max-w-4xl space-y-5">
         <div>
           <IonButton
             fill="outline"
@@ -179,55 +160,81 @@ export const BlockDetailPage: React.FC = () => {
               navigate(block?.orchardId ? `/orchards/${block.orchardId}` : '/orchards')
             }
           >
-            <IonIcon slot="start" icon={arrowBackOutline} />
+            <AppIcon slot="start" name="arrow-back-outline" />
             Kembali ke Kebun
           </IonButton>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-slate-600">
+          <div className="flex flex-col items-center justify-center gap-2 py-14 text-sm text-[#7C887D]">
             <IonSpinner name="crescent" color="primary" />
             <span>Memuat detail blok...</span>
           </div>
         ) : loadError ? (
-          <IonCard className="border-red-200 bg-red-50">
-            <IonCardContent className="flex flex-col items-center gap-3 py-8 text-center">
-              <IonIcon icon={alertCircleOutline} className="text-4xl text-red-600" />
-              <p className="text-sm font-semibold text-red-900">{loadError}</p>
-              <IonButton size="small" color="danger" fill="outline" onClick={loadBlock}>
-                <IonIcon slot="start" icon={refreshOutline} />
-                Coba Lagi
-              </IonButton>
-            </IonCardContent>
-          </IonCard>
+          <div className="rounded-[20px] border border-red-200 bg-red-50 p-6 text-center">
+            <AppIcon name="alert-circle-outline" className="mx-auto text-4xl text-red-600" />
+            <p className="mt-2 text-sm font-bold text-red-900">{loadError}</p>
+            <IonButton size="small" color="danger" fill="outline" className="mt-3" onClick={() => void loadBlock()}>
+              <AppIcon slot="start" name="refresh-outline" />
+              Coba Lagi
+            </IonButton>
+          </div>
         ) : !block ? (
-          <IonCard>
-            <IonCardContent className="py-8 text-center text-sm text-slate-600">
-              Data blok tidak ditemukan.
-            </IonCardContent>
-          </IonCard>
+          <div className="tp-surface-card p-8 text-center text-sm text-[#7C887D]">
+            Data blok tidak ditemukan.
+          </div>
         ) : (
-          <IonCard>
-            <IonCardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
+          <>
+            {/* Actual Data Summary Header */}
+            <section className="tp-hero-card p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">
-                    {block.orchard?.name ?? 'Kebun'} • {block.orchard?.location ?? ''}
+                  <p className="text-[11px] font-semibold text-[#DCEAD5]">
+                    {block.orchard?.name ?? 'Kebun'}
+                    {block.orchard?.location ? ` • ${block.orchard.location}` : ''}
                   </p>
-                  <IonCardTitle className="text-xl font-bold text-[#102116]">
-                    {block.name}
-                  </IonCardTitle>
+                  <h1 className="mt-0.5 text-2xl font-extrabold text-white">{block.name}</h1>
+                  <p className="mt-1 text-xs text-[#E7F2E2]">
+                    {block.commodity?.scientificName ?? 'Nama ilmiah belum dipetakan'}
+                    {block.variety ? ` • Varietas ${block.variety}` : ''}
+                  </p>
                 </div>
-                <IonBadge color="primary">{CROP_LABELS[block.cropType]}</IonBadge>
+                <IonBadge color="tertiary">{CROP_LABELS[block.cropType]}</IonBadge>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
-                {block.commodity?.scientificName ?? 'Nama ilmiah belum dipetakan'}
-                {block.variety ? ` • Varietas ${block.variety}` : ''}
-              </p>
-            </IonCardHeader>
-            <IonCardContent>
+
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <div className="rounded-2xl bg-white/12 p-3">
+                  <p className="text-[10px] text-[#DCEAD5]">Luas Lahan</p>
+                  <p className="mt-0.5 text-base font-extrabold text-white">{block.areaHa} ha</p>
+                </div>
+                <div className="rounded-2xl bg-white/12 p-3">
+                  <p className="text-[10px] text-[#DCEAD5]">Populasi</p>
+                  <p className="mt-0.5 text-base font-extrabold text-white">
+                    {block.plantCount !== null ? `${block.plantCount} btg` : '-'}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white/12 p-3">
+                  <p className="text-[10px] text-[#DCEAD5]">Usia Tanaman</p>
+                  <p className="mt-0.5 text-base font-extrabold text-white">
+                    {block.plantAgeMonths !== null ? `${block.plantAgeMonths} bln` : '-'}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white/12 p-3">
+                  <p className="text-[10px] text-[#DCEAD5]">Fase</p>
+                  <p className="mt-0.5 text-xs leading-snug font-extrabold text-white sm:text-sm">
+                    {GROWTH_STAGE_LABELS[block.growthStage ?? 'UNKNOWN']}
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Editable Form */}
+            <section className="tp-surface-card p-5">
+              <h2 className="mb-3.5 text-base font-extrabold text-[#1F2D24]">
+                Perbarui Informasi Blok
+              </h2>
               <form onSubmit={handleSave} className="space-y-4">
-                <IonList lines="full" className="rounded-xl border border-slate-200">
+                <IonList lines="full" className="overflow-hidden rounded-2xl border border-[#E5EBE2]">
                   <IonItem>
                     <IonInput
                       label="Nama Blok *"
@@ -278,7 +285,9 @@ export const BlockDetailPage: React.FC = () => {
                       onIonChange={(e) => setGrowthStage(e.detail.value as BlockGrowthStage)}
                     >
                       {Object.entries(GROWTH_STAGE_LABELS).map(([stage, label]) => (
-                        <IonSelectOption key={stage} value={stage}>{label}</IonSelectOption>
+                        <IonSelectOption key={stage} value={stage}>
+                          {label}
+                        </IonSelectOption>
                       ))}
                     </IonSelect>
                   </IonItem>
@@ -359,12 +368,12 @@ export const BlockDetailPage: React.FC = () => {
                   </IonItem>
                 </IonList>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2.5">
                   <IonButton type="submit" color="primary" disabled={saving}>
                     {saving ? (
                       <IonSpinner name="crescent" className="mr-2" />
                     ) : (
-                      <IonIcon slot="start" icon={saveOutline} />
+                      <AppIcon slot="start" name="save-outline" />
                     )}
                     Simpan Perubahan Blok
                   </IonButton>
@@ -375,13 +384,13 @@ export const BlockDetailPage: React.FC = () => {
                     disabled={saving}
                     onClick={() => setDeleteConfirmOpen(true)}
                   >
-                    <IonIcon slot="start" icon={trashOutline} />
+                    <AppIcon slot="start" name="trash-outline" />
                     Hapus Blok
                   </IonButton>
                 </div>
               </form>
-            </IonCardContent>
-          </IonCard>
+            </section>
+          </>
         )}
       </div>
 
