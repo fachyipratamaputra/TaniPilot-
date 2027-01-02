@@ -39,7 +39,7 @@ import type {
 } from '../types';
 import type { AuditLog } from './operationsApi';
 
-import { API_BASE_URL, fetchApi, parseJsonSafely } from './apiBase';
+import { API_BASE_URL, ApiHttpError, fetchApi, parseJsonSafely } from './apiBase';
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -77,7 +77,7 @@ async function requestJson<T>(path: string, options: RequestOptions = {}): Promi
         // Keep raw message if not JSON
       }
     }
-    throw new Error(message);
+    throw new ApiHttpError(message, response.status);
   }
 
   return parseJsonSafely<T>(response);

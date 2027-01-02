@@ -21,35 +21,66 @@ function mapAuthErrorToIndonesian(rawError: string): string {
     lower.includes('too many requests') ||
     lower.includes('rate limit') ||
     lower.includes('terlalu banyak') ||
-    lower.includes('batas permintaan')
+    lower.includes('batas permintaan') ||
+    lower.includes('(429)')
   ) {
     return 'Terlalu banyak percobaan masuk. Tunggu beberapa saat lalu coba lagi.';
   }
-  if (lower.includes('expired') || lower.includes('kedaluwarsa') || lower.includes('jwt')) {
-    return 'Sesi autentikasi telah kedaluwarsa. Silakan masuk kembali.';
+  if (
+    lower.includes('pembentukan sesi') ||
+    lower.includes('set session') ||
+    lower.includes('setsession') ||
+    lower.includes('expired') ||
+    lower.includes('kedaluwarsa') ||
+    lower.includes('jwt')
+  ) {
+    return 'Proses pembentukan sesi login gagal. Silakan coba lagi.';
   }
   if (lower.includes('belum diaktifkan') || lower.includes('konfigurasi akun demo')) {
     return rawError;
   }
-  if (lower.includes('supabase') && (lower.includes('tidak dapat dijangkau') || lower.includes('gangguan'))) {
-    return rawError;
-  }
-  if (lower.includes('service unavailable') || lower.includes('(503)')) {
-    return 'Layanan autentikasi atau mode demo sedang tidak tersedia. Coba beberapa saat lagi.';
-  }
-  if (
-    lower.includes('tidak dapat terhubung ke server kebun') ||
-    lower.includes('batas waktu') ||
-    lower.includes('timeout') ||
-    lower.includes('network') ||
-    lower.includes('fetch')
-  ) {
-    return 'Tidak dapat terhubung ke server kebun. Periksa koneksi internet dan ketersediaan layanan backend lalu coba lagi.';
-  }
   if (lower.includes('(404)')) {
     return 'Endpoint Mode Demo belum tersedia pada backend yang sedang dipakai.';
   }
-  return rawError;
+  if (
+    lower.includes('(401)') ||
+    lower.includes('(403)') ||
+    lower.includes('autentikasi atau akses ditolak') ||
+    lower.includes('unauthorized') ||
+    lower.includes('forbidden')
+  ) {
+    return 'Autentikasi atau akses ditolak. Silakan coba lagi atau hubungi pengelola aplikasi.';
+  }
+  if (
+    lower.includes('batas waktu') ||
+    lower.includes('timeout') ||
+    lower.includes('abort') ||
+    lower.includes('terlalu lama')
+  ) {
+    return 'Permintaan membutuhkan waktu terlalu lama. Server mungkin sedang sibuk, silakan coba beberapa saat lagi.';
+  }
+  if (
+    lower.includes('tidak dapat terhubung ke server kebun') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('network') ||
+    lower.includes('load failed') ||
+    lower.includes('fetch')
+  ) {
+    return 'Tidak dapat terhubung ke server kebun. Periksa koneksi internet Anda lalu coba lagi.';
+  }
+  if (lower.includes('supabase') && (lower.includes('tidak dapat dijangkau') || lower.includes('gangguan'))) {
+    return rawError;
+  }
+  if (
+    /\((50[0-9]|5[1-9][0-9])\)/.test(lower) ||
+    lower.includes('service unavailable') ||
+    lower.includes('internal server error') ||
+    lower.includes('bad gateway') ||
+    lower.includes('gangguan sementara')
+  ) {
+    return 'Server sedang mengalami gangguan sementara. Silakan coba beberapa saat lagi.';
+  }
+  return 'Terjadi kesalahan saat masuk ke aplikasi. Silakan coba beberapa saat lagi.';
 }
 
 export const LoginPage: React.FC = () => {

@@ -41,6 +41,31 @@ export function resolveApiBaseUrl(): string {
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
+export class ApiHttpError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiHttpError';
+    this.status = status;
+  }
+}
+
+export function getErrorStatus(err: unknown): number | undefined {
+  if (err instanceof ApiHttpError) return err.status;
+  if (err && typeof err === 'object' && 'status' in err) {
+    const status = (err as { status?: unknown }).status;
+    if (typeof status === 'number' && Number.isInteger(status)) return status;
+  }
+  return undefined;
+}
+
+export function isTimeoutError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const msg = err.message.toLowerCase();
+  return err.name === 'AbortError' || msg.includes('batas waktu') || msg.includes('timeout');
+}
+
 export function isNetworkFetchError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
   const msg = err.message.toLowerCase();

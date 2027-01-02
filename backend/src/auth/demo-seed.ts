@@ -4,12 +4,22 @@ import { COLLECTIONS } from '../database/firestore/collections';
 import { encodeJson, uniqueKeys } from '../database/firestore/codec';
 
 const DEMO_TAG = 'DATA DEMO';
+export const DEMO_SEED_VERSION = 'demo-v2';
 const FLORIDA_NOTE =
   'Prinsip umum dari panduan referensi (DATA DEMO); bukan anjuran lapangan langsung.';
 
 export function demoDocId(ownerId: string, key: string): string {
-  const h = createHash('sha256').update(`${ownerId}\ndemo-v2\n${key}`).digest('hex');
+  const h = createHash('sha256').update(`${ownerId}\n${DEMO_SEED_VERSION}\n${key}`).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+/**
+ * Kunci penanda status seeding persisten di Firestore (menggunakan koleksi `unique_keys`
+ * yang sudah ada sehingga tidak memerlukan perubahan collection maupun Firestore Rules).
+ */
+export function demoSeedStateKey(ownerId: string): string {
+  const h = createHash('sha256').update(`${ownerId}\ndemo-seed-state`).digest('hex');
+  return `demo_seed_state_${h}`;
 }
 
 export interface DemoSeedSummary {
@@ -26,27 +36,45 @@ export interface DemoSeedSummary {
   conversations: number;
   auditLogs: number;
   created: number;
+  skipped?: boolean;
+  seedVersion?: string;
+  checkMs?: number;
+  seedMs?: number;
 }
 
-/**
- * Mengisi data contoh lengkap untuk akun demo panitia kompetisi.
- * - ID deterministik per `ownerId` + `key`, aman diulang (idempoten).
- * - Mewakili 8 komoditas utama: Kelapa Sawit, Karet, Kopi, Kakao, Teh, Kelapa, Tebu, Jeruk.
- * - Semua data diberi penanda jelas `DATA DEMO` dan tidak mencampur data produksi.
- * - Tidak memalsukan respons cuaca live BMKG / Open-Meteo (cuaca tetap diambil live oleh WeatherService).
- */
-export async function seedCompetitionDemoData(
-  db: Firestore,
-  ownerId: string,
-): Promise<DemoSeedSummary> {
+type DemoCounts = Omit<DemoSeedSummary, 'created' | 'skipped' | 'seedVersion' | 'checkMs' | 'seedMs'>;
+
+interface SeedEntry {
+  ref: DocumentReference;
+  data: Record<string, unknown>;
+  counterKey?: keyof DemoCounts;
+}
+
+const activeSeedRuns = new Map<string, Promise<DemoSeedSummary>>();
+
+function isAlreadyExistsError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as { code?: unknown }).code;
+  const message = (err as { message?: unknown }).message;
+  return (
+    code === 6 ||
+    code === 'ALREADY_EXISTS' ||
+    code === 'already-exists' ||
+    (typeof message === 'string' && message.toUpperCase().includes('ALREADY_EXISTS'))
+  );
+}
+
+function buildDemoSeedPlan(db: Firestore, ownerId: string): {
+  entries: SeedEntry[];
+  counts: DemoCounts;
+} {
   const nowMs = Date.now();
   const daysAgo = (days: number, hourOffset = 0) =>
     new Date(nowMs - days * 86_400_000 + hourOffset * 3_600_000);
   const daysFromNow = (days: number, hourOffset = 0) =>
     new Date(nowMs + days * 86_400_000 + hourOffset * 3_600_000);
 
-  let created = 0;
-  const counts: Omit<DemoSeedSummary, 'created'> = {
+  const counts: DemoCounts = {
     orchards: 0,
     blocks: 0,
     inventoryItems: 0,
@@ -60,43 +88,41 @@ export async function seedCompetitionDemoData(
     conversations: 0,
     auditLogs: 0,
   };
+  const entries: SeedEntry[] = [];
 
-  const put = async (
+  const plan = (
     collection: string,
     key: string,
     data: Record<string, unknown>,
-    counterKey?: keyof typeof counts,
-    options?: { idempotentUniqueKey?: string },
-  ) => {
+    counterKey?: keyof DemoCounts,
+  ): string => {
     const id = demoDocId(ownerId, key);
-    const ref = db.collection(collection).doc(id);
     const createdAt = (data.createdAt as Date | undefined) ?? daysAgo(1);
     const updatedAt = (data.updatedAt as Date | undefined) ?? createdAt;
-
-    const isNew = await db.runTransaction(async (tx) => {
-      if ((await tx.get(ref)).exists) return false;
-      tx.create(ref, {
+    entries.push({
+      ref: db.collection(collection).doc(id),
+      data: {
         ...data,
         id,
         ownerId,
         createdAt,
         updatedAt,
-      });
-      if (options?.idempotentUniqueKey) {
-        tx.set(db.collection(COLLECTIONS.uniqueKeys).doc(options.idempotentUniqueKey), {
-          refId: id,
-        });
-      }
-      return true;
+      },
+      counterKey,
     });
-
     if (counterKey) counts[counterKey] += 1;
-    if (isNew) created += 1;
     return id;
   };
 
+  const planUniqueKey = (docId: string, refId: string) => {
+    entries.push({
+      ref: db.collection(COLLECTIONS.uniqueKeys).doc(docId),
+      data: { refId },
+    });
+  };
+
   // --- 3 Kebun Demo (koordinat & kode wilayah Kemendagri ADM4 resmi terverifikasi BMKG agar cuaca live jujur) ---
-  const orchardBogor = await put(
+  const orchardBogor = plan(
     COLLECTIONS.orchards,
     'orchard-bogor',
     {
@@ -115,7 +141,7 @@ export async function seedCompetitionDemoData(
     'orchards',
   );
 
-  const orchardBandung = await put(
+  const orchardBandung = plan(
     COLLECTIONS.orchards,
     'orchard-bandung',
     {
@@ -133,7 +159,7 @@ export async function seedCompetitionDemoData(
     'orchards',
   );
 
-  const orchardMalang = await put(
+  const orchardMalang = plan(
     COLLECTIONS.orchards,
     'orchard-malang',
     {
@@ -245,7 +271,7 @@ export async function seedCompetitionDemoData(
 
   const blockIds: Record<string, string> = {};
   for (const [idx, b] of blockDefs.entries()) {
-    blockIds[b.key] = await put(
+    blockIds[b.key] = plan(
       COLLECTIONS.blocks,
       b.key,
       {
@@ -271,7 +297,7 @@ export async function seedCompetitionDemoData(
   }
 
   // --- 4 Produk Stok Demo + mutasi stok awal ---
-  const invNpk = await put(
+  const invNpk = plan(
     COLLECTIONS.inventory,
     'inv-npk',
     {
@@ -287,7 +313,7 @@ export async function seedCompetitionDemoData(
     },
     'inventoryItems',
   );
-  const invUrea = await put(
+  const invUrea = plan(
     COLLECTIONS.inventory,
     'inv-urea',
     {
@@ -303,7 +329,7 @@ export async function seedCompetitionDemoData(
     },
     'inventoryItems',
   );
-  const invFungicide = await put(
+  const invFungicide = plan(
     COLLECTIONS.inventory,
     'inv-fungicide',
     {
@@ -319,7 +345,7 @@ export async function seedCompetitionDemoData(
     },
     'inventoryItems',
   );
-  const invCompost = await put(
+  const invCompost = plan(
     COLLECTIONS.inventory,
     'inv-compost',
     {
@@ -342,7 +368,7 @@ export async function seedCompetitionDemoData(
     { key: 'mov-init-fung', itemId: invFungicide, qty: 12, bal: 12, note: `${DEMO_TAG}: stok awal Fungisida`, days: 38 },
     { key: 'mov-init-comp', itemId: invCompost, qty: 18, bal: 18, note: `${DEMO_TAG}: stok awal Kompos`, days: 37 },
   ]) {
-    await put(
+    plan(
       COLLECTIONS.stockMovements,
       m.key,
       {
@@ -359,7 +385,7 @@ export async function seedCompetitionDemoData(
   }
 
   // --- 2 Aturan Dosis Demo (jujur ditandai SIMULATION_ONLY agar tidak dianggap anjuran resmi) ---
-  await put(
+  plan(
     COLLECTIONS.doseRules,
     'dose-citrus-demo',
     {
@@ -378,7 +404,7 @@ export async function seedCompetitionDemoData(
     },
     'doseRules',
   );
-  await put(
+  plan(
     COLLECTIONS.doseRules,
     'dose-coffee-demo',
     {
@@ -432,7 +458,7 @@ export async function seedCompetitionDemoData(
   const careRuleIds: string[] = [];
   for (const cr of careRuleSpecs) {
     careRuleIds.push(
-      await put(
+      plan(
         COLLECTIONS.careRules,
         cr.key,
         {
@@ -455,7 +481,7 @@ export async function seedCompetitionDemoData(
   }
 
   // --- 5 Jadwal Kerja Demo mencakup seluruh alur HITL (DRAFT, PENDING_APPROVAL, APPROVED, COMPLETED, REJECTED) ---
-  const schedDraft = await put(
+  const schedDraft = plan(
     COLLECTIONS.workSchedules,
     'sched-draft',
     {
@@ -478,7 +504,7 @@ export async function seedCompetitionDemoData(
     'workSchedules',
   );
 
-  const schedPending = await put(
+  const schedPending = plan(
     COLLECTIONS.workSchedules,
     'sched-pending',
     {
@@ -501,7 +527,7 @@ export async function seedCompetitionDemoData(
     'workSchedules',
   );
 
-  const schedApproved = await put(
+  const schedApproved = plan(
     COLLECTIONS.workSchedules,
     'sched-approved',
     {
@@ -524,7 +550,7 @@ export async function seedCompetitionDemoData(
     'workSchedules',
   );
 
-  const schedCompleted = await put(
+  const schedCompleted = plan(
     COLLECTIONS.workSchedules,
     'sched-completed',
     {
@@ -547,7 +573,7 @@ export async function seedCompetitionDemoData(
     'workSchedules',
   );
 
-  const schedRejected = await put(
+  const schedRejected = plan(
     COLLECTIONS.workSchedules,
     'sched-rejected',
     {
@@ -571,7 +597,7 @@ export async function seedCompetitionDemoData(
   );
 
   // --- Approvals Demo ---
-  await put(
+  plan(
     COLLECTIONS.approvals,
     'appr-approved',
     {
@@ -584,7 +610,7 @@ export async function seedCompetitionDemoData(
     },
     'approvals',
   );
-  await put(
+  plan(
     COLLECTIONS.approvals,
     'appr-completed',
     {
@@ -597,7 +623,7 @@ export async function seedCompetitionDemoData(
     },
     'approvals',
   );
-  await put(
+  plan(
     COLLECTIONS.approvals,
     'appr-rejected',
     {
@@ -613,7 +639,7 @@ export async function seedCompetitionDemoData(
 
   // --- 1 Realisasi Demo + Mutasi Stok OUT_REALIZATION (muncul di Laporan Historis & PDF) ---
   const idempotencyKey = `demo-real-${ownerId}-tea-e1`;
-  const realCompleted = await put(
+  const realCompleted = plan(
     COLLECTIONS.workRealizations,
     'real-completed-tea',
     {
@@ -628,14 +654,11 @@ export async function seedCompetitionDemoData(
       createdAt: daysAgo(6),
     },
     'realizations',
-    { idempotentUniqueKey: uniqueKeys.realizationIdempotency(idempotencyKey) },
   );
-  await db
-    .collection(COLLECTIONS.uniqueKeys)
-    .doc(uniqueKeys.realizationSchedule(schedCompleted))
-    .set({ refId: realCompleted });
+  planUniqueKey(uniqueKeys.realizationIdempotency(idempotencyKey), realCompleted);
+  planUniqueKey(uniqueKeys.realizationSchedule(schedCompleted), realCompleted);
 
-  const movOutId = await put(
+  const movOutId = plan(
     COLLECTIONS.stockMovements,
     'mov-out-tea',
     {
@@ -648,12 +671,11 @@ export async function seedCompetitionDemoData(
       createdAt: daysAgo(6),
     },
     'stockMovements',
-    { idempotentUniqueKey: uniqueKeys.movementRealization(realCompleted) },
   );
-  void movOutId;
+  planUniqueKey(uniqueKeys.movementRealization(realCompleted), movOutId);
 
   // --- 3 Sesi Rekomendasi AI Demo (isSimulation: true, cuaca TIDAK dikarang sebagai BMKG/Open-Meteo live) ---
-  const recWaiting = await put(
+  const recWaiting = plan(
     COLLECTIONS.recommendationSessions,
     'rec-waiting',
     {
@@ -688,7 +710,7 @@ export async function seedCompetitionDemoData(
     'recommendations',
   );
 
-  await put(
+  plan(
     COLLECTIONS.recommendationSessions,
     'rec-feedback',
     {
@@ -727,7 +749,7 @@ export async function seedCompetitionDemoData(
     'recommendations',
   );
 
-  const recCompleted = await put(
+  const recCompleted = plan(
     COLLECTIONS.recommendationSessions,
     'rec-completed',
     {
@@ -772,7 +794,7 @@ export async function seedCompetitionDemoData(
   );
 
   // --- 1 Percakapan AI Demo (terpisah dari Riwayat Rekomendasi) ---
-  const convId = await put(
+  const convId = plan(
     COLLECTIONS.aiConversations,
     'conv-welcome',
     {
@@ -782,14 +804,14 @@ export async function seedCompetitionDemoData(
     },
     'conversations',
   );
-  await put(COLLECTIONS.aiMessages, 'msg-demo-1', {
+  plan(COLLECTIONS.aiMessages, 'msg-demo-1', {
     conversationId: convId,
     role: 'USER',
     content: 'Apa saja kebun yang tersedia pada mode demo ini?',
     metadata: encodeJson({ isDemo: true }),
     createdAt: daysAgo(2),
   });
-  await put(COLLECTIONS.aiMessages, 'msg-demo-2', {
+  plan(COLLECTIONS.aiMessages, 'msg-demo-2', {
     conversationId: convId,
     role: 'ASSISTANT',
     content:
@@ -810,7 +832,7 @@ export async function seedCompetitionDemoData(
     { key: 'audit-rec-done', actor: 'AI_AGENT', action: 'FINALIZE_RECOMMENDATION', entityType: 'RecommendationSession', entityId: recCompleted, days: 8 },
   ];
   for (const l of logs) {
-    await put(
+    plan(
       COLLECTIONS.auditLogs,
       l.key,
       {
@@ -825,7 +847,132 @@ export async function seedCompetitionDemoData(
     );
   }
 
-  return { ...counts, created };
+  return { entries, counts };
+}
+
+function isMarkerComplete(
+  markerData: Record<string, unknown> | undefined,
+  ownerId: string,
+  expectedDocCount: number,
+): boolean {
+  if (!markerData) return false;
+  return (
+    markerData.type === 'DEMO_SEED_STATE' &&
+    markerData.ownerId === ownerId &&
+    markerData.seedVersion === DEMO_SEED_VERSION &&
+    markerData.status === 'COMPLETE' &&
+    markerData.expectedDocCount === expectedDocCount
+  );
+}
+
+async function runSeedCompetitionDemoData(
+  db: Firestore,
+  ownerId: string,
+  attempt = 0,
+): Promise<DemoSeedSummary> {
+  const { entries, counts } = buildDemoSeedPlan(db, ownerId);
+  const markerRef = db.collection(COLLECTIONS.uniqueKeys).doc(demoSeedStateKey(ownerId));
+
+  // Fast path: 1 pembacaan penanda persisten.
+  // Jika versi seed sesuai dan status COMPLETE, lewati seluruh proses seeding agar cepat
+  // dan tidak menimpa perubahan data demo yang sudah dibuat panitia.
+  const checkStart = Date.now();
+  const markerSnap = await markerRef.get();
+  const checkMs = Date.now() - checkStart;
+  if (
+    markerSnap.exists &&
+    isMarkerComplete(markerSnap.data() as Record<string, unknown> | undefined, ownerId, entries.length)
+  ) {
+    return {
+      ...counts,
+      created: 0,
+      skipped: true,
+      seedVersion: DEMO_SEED_VERSION,
+      checkMs,
+      seedMs: 0,
+    };
+  }
+
+  // Slow path (akun baru, seed parsial, versi seed berbeda, atau pasca reset demo):
+  // Periksa seluruh dokumen rencana dalam 1 panggilan batch getAll().
+  const seedStart = Date.now();
+  const snaps = await db.getAll(...entries.map((entry) => entry.ref));
+  const missingEntries = entries.filter((_, idx) => !snaps[idx]?.exists);
+
+  // Gunakan WriteBatch atomik: semua dokumen yang kurang ditulis dengan batch.create()
+  // (tidak pernah menimpa dokumen yang sudah ada/diubah panitia), dan penanda COMPLETE
+  // hanya ditulis di dalam commit atomik yang sama.
+  const batch = db.batch();
+  for (const entry of missingEntries) {
+    batch.create(entry.ref, entry.data);
+  }
+  const nowDate = new Date();
+  batch.set(markerRef, {
+    type: 'DEMO_SEED_STATE',
+    ownerId,
+    seedVersion: DEMO_SEED_VERSION,
+    status: 'COMPLETE',
+    expectedDocCount: entries.length,
+    seedCounts: counts,
+    completedAt: nowDate,
+    updatedAt: nowDate,
+  });
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    // Jika dua instance serverless berlomba menulis dokumen deterministik yang sama,
+    // ulangi sekali agar membaca penanda / hanya melengkapi dokumen yang masih kurang.
+    if (isAlreadyExistsError(err) && attempt < 1) {
+      return runSeedCompetitionDemoData(db, ownerId, attempt + 1);
+    }
+    throw err;
+  }
+
+  const seedMs = Date.now() - seedStart;
+  return {
+    ...counts,
+    created: missingEntries.filter((entry) => entry.ref.parent.id !== COLLECTIONS.uniqueKeys).length,
+    skipped: false,
+    seedVersion: DEMO_SEED_VERSION,
+    checkMs,
+    seedMs,
+  };
+}
+
+/**
+ * Mengisi data contoh lengkap untuk akun demo panitia kompetisi.
+ * - Menggunakan penanda seeding persisten berversi (`DEMO_SEED_VERSION`) di Firestore.
+ * - Login berulang melewati seeding dalam 1 pembacaan Firestore jika penanda COMPLETE.
+ * - Seeding awal atau perbaikan parsial memakai `getAll()` + satu `WriteBatch` atomik.
+ * - Penulisan memakai `batch.create()` pada ID deterministik sehingga aman terhadap
+ *   race condition dan tidak pernah menimpa perubahan data panitia.
+ * - Mewakili 8 komoditas utama: Kelapa Sawit, Karet, Kopi, Kakao, Teh, Kelapa, Tebu, Jeruk.
+ * - Tidak memalsukan respons cuaca live BMKG / Open-Meteo.
+ */
+export async function seedCompetitionDemoData(
+  db: Firestore,
+  ownerId: string,
+): Promise<DemoSeedSummary> {
+  const existing = activeSeedRuns.get(ownerId);
+  if (existing) {
+    const shared = await existing;
+    return {
+      ...shared,
+      created: 0,
+      skipped: true,
+    };
+  }
+
+  const run = runSeedCompetitionDemoData(db, ownerId);
+  activeSeedRuns.set(ownerId, run);
+  try {
+    return await run;
+  } finally {
+    if (activeSeedRuns.get(ownerId) === run) {
+      activeSeedRuns.delete(ownerId);
+    }
+  }
 }
 
 const OWNER_SCOPED_DEMO_COLLECTIONS = [
@@ -846,14 +993,20 @@ const OWNER_SCOPED_DEMO_COLLECTIONS = [
 ] as const;
 
 /**
- * Menghapus HANYA dokumen milik `ownerId` akun demo yang sudah terverifikasi,
- * lalu mengisi ulang data demo. Tidak pernah menyentuh data pengguna lain.
+ * Menghapus penanda seeding demo terlebih dahulu, lalu menghapus HANYA dokumen
+ * milik `ownerId` akun demo yang sudah terverifikasi, dan mengisi ulang data demo.
+ * Tidak pernah menyentuh data pengguna lain.
  */
 export async function resetCompetitionDemoData(
   db: Firestore,
   ownerId: string,
 ): Promise<{ deletedDocuments: number; summary: DemoSeedSummary }> {
   let deletedDocuments = 0;
+
+  // Hapus penanda seeding terlebih dahulu agar bila reset terputus di tengah jalan,
+  // login demo berikutnya tetap mendeteksi seed tidak lengkap dan memulihkannya.
+  const markerRef = db.collection(COLLECTIONS.uniqueKeys).doc(demoSeedStateKey(ownerId));
+  await markerRef.delete();
 
   const deleteRefsInBatches = async (refs: DocumentReference[]) => {
     for (let i = 0; i < refs.length; i += 400) {

@@ -127,12 +127,18 @@ describe('Demo Mode UI (LoginPage & ProfilePage)', () => {
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
   });
 
-  it('maps 404, rate-limit, and network demo login errors to clear Indonesian messages', async () => {
+  it('maps 404, rate-limit, timeout, network, 401/403, 5xx, and session errors to distinct Indonesian messages', async () => {
     const signInDemo = vi
       .fn()
       .mockResolvedValueOnce({ error: 'Permintaan ke server gagal (404).' })
       .mockResolvedValueOnce({ error: 'Too many requests' })
-      .mockResolvedValueOnce({ error: 'Failed to fetch' });
+      .mockResolvedValueOnce({
+        error: 'Permintaan ke server kebun melebihi batas waktu. Periksa koneksi internet Anda lalu coba lagi.',
+      })
+      .mockResolvedValueOnce({ error: 'Failed to fetch' })
+      .mockResolvedValueOnce({ error: 'Permintaan ke server gagal (401).' })
+      .mockResolvedValueOnce({ error: 'Permintaan ke server gagal (503).' })
+      .mockResolvedValueOnce({ error: 'Proses pembentukan sesi login gagal. Silakan coba lagi.' });
     render(
       <MemoryRouter initialEntries={['/login']}>
         <AuthContext.Provider value={{ ...baseAuth, signInDemo }}>
@@ -149,6 +155,40 @@ describe('Demo Mode UI (LoginPage & ProfilePage)', () => {
     expect(await screen.findByText(/Terlalu banyak percobaan masuk/i)).toBeTruthy();
 
     fireEvent.click(demoBtn);
-    expect(await screen.findByText(/Tidak dapat terhubung ke server kebun/i)).toBeTruthy();
+    const timeoutMsg = await screen.findByText(/membutuhkan waktu terlalu lama/i);
+    expect(timeoutMsg.textContent).not.toMatch(/Tidak dapat terhubung ke server kebun/i);
+
+    fireEvent.click(demoBtn);
+    const networkMsg = await screen.findByText(/Tidak dapat terhubung ke server kebun/i);
+    expect(networkMsg.textContent).not.toMatch(/membutuhkan waktu terlalu lama/i);
+
+    fireEvent.click(demoBtn);
+    expect(await screen.findByText(/Autentikasi atau akses ditolak/i)).toBeTruthy();
+
+    fireEvent.click(demoBtn);
+    expect(await screen.findByText(/Server sedang mengalami gangguan sementara/i)).toBeTruthy();
+
+    fireEvent.click(demoBtn);
+    expect(await screen.findByText(/Proses pembentukan sesi login gagal/i)).toBeTruthy();
+  });
+
+  it('keeps normal email/password login working alongside demo login', async () => {
+    const signIn = vi.fn().mockResolvedValue({ error: null });
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AuthContext.Provider value={{ ...baseAuth, signIn }}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/dashboard" element={<div>Halaman Dashboard Biasa</div>} />
+          </Routes>
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'pengelola@kebun.id' } });
+    fireEvent.change(screen.getByLabelText('Kata Sandi'), { target: { value: 'Rahasia123!' } });
+    fireEvent.click(screen.getByRole('button', { name: /Masuk ke Agrowana/i }));
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('pengelola@kebun.id', 'Rahasia123!'));
+    expect(await screen.findByText('Halaman Dashboard Biasa')).toBeTruthy();
   });
 });

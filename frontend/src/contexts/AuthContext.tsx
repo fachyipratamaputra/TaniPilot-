@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { apiClient } from '../services/api';
+import { getErrorStatus, isNetworkFetchError, isTimeoutError } from '../services/apiBase';
 import { isSupabaseConfigured, supabaseClient } from '../services/supabase';
 import type { ManagerUser } from '../types';
 import { AuthContext, AuthContextValue } from './auth-context';
@@ -125,11 +126,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refresh_token: demo.session.refresh_token,
       });
       if (error) {
-        return { error: error.message };
+        if (isTimeoutError(error)) {
+          return {
+            error:
+              'Permintaan membutuhkan waktu terlalu lama. Server mungkin sedang sibuk, silakan coba beberapa saat lagi.',
+          };
+        }
+        if (isNetworkFetchError(error)) {
+          return {
+            error:
+              'Tidak dapat terhubung ke server kebun. Periksa koneksi internet Anda lalu coba lagi.',
+          };
+        }
+        return { error: 'Proses pembentukan sesi login gagal. Silakan coba lagi.' };
       }
       setIsDemo(true);
       return { error: null };
     } catch (err) {
+      if (isTimeoutError(err)) {
+        return {
+          error:
+            'Permintaan membutuhkan waktu terlalu lama. Server mungkin sedang sibuk, silakan coba beberapa saat lagi.',
+        };
+      }
+      const status = getErrorStatus(err);
+      if (status === 401 || status === 403) {
+        return {
+          error: 'Autentikasi atau akses ditolak. Silakan coba lagi atau hubungi pengelola aplikasi.',
+        };
+      }
+      if (status === 429) {
+        return { error: 'Terlalu banyak percobaan masuk. Tunggu beberapa saat lalu coba lagi.' };
+      }
+      if (status === 404) {
+        return { error: 'Endpoint Mode Demo belum tersedia pada backend yang sedang dipakai.' };
+      }
+      if (status !== undefined && status >= 500) {
+        const msg = err instanceof Error ? err.message.toLowerCase() : '';
+        if (
+          msg.includes('belum diaktifkan') ||
+          msg.includes('konfigurasi akun demo') ||
+          (msg.includes('supabase') && (msg.includes('tidak dapat dijangkau') || msg.includes('gangguan')))
+        ) {
+          return { error: (err as Error).message };
+        }
+        return { error: 'Server sedang mengalami gangguan sementara. Silakan coba beberapa saat lagi.' };
+      }
+      if (isNetworkFetchError(err)) {
+        return {
+          error:
+            'Tidak dapat terhubung ke server kebun. Periksa koneksi internet Anda lalu coba lagi.',
+        };
+      }
       return {
         error:
           err instanceof Error

@@ -2,12 +2,23 @@ import {
   ConflictException,
   ForbiddenException,
   HttpException,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { FirestoreService } from '../database/firestore/firestore.service';
 import type { UsersService } from '../users/users.service';
 import { DemoAuthService } from './demo-auth.service';
+import * as demoSeed from './demo-seed';
+
+const mockSignInWithPassword = jest.fn();
+jest.mock('@supabase/supabase-js', () => ({
+  createClient: jest.fn(() => ({
+    auth: {
+      signInWithPassword: mockSignInWithPassword,
+    },
+  })),
+}));
 
 function makeConfig(overrides: Record<string, string | undefined> = {}) {
   const values: Record<string, string | undefined> = {
@@ -120,5 +131,83 @@ describe('DemoAuthService (security & fail-closed)', () => {
         fullName: 'Panitia Demo',
       }),
     ).rejects.toThrow(ConflictException);
+  });
+
+  it('logs safe non-secret duration metrics without leaking email, password, or tokens', async () => {
+    const secretEmail = 'demo@agrowana.local';
+    const secretPassword = 'super-secret-password-123';
+    const secretAccessToken = 'eyJ-secret-access-token';
+    const secretRefreshToken = 'secret-refresh-token-xyz';
+
+    mockSignInWithPassword.mockResolvedValueOnce({
+      data: {
+        session: {
+          access_token: secretAccessToken,
+          refresh_token: secretRefreshToken,
+          expires_in: 3600,
+          expires_at: 1999999999,
+          token_type: 'bearer',
+        },
+        user: {
+          id: 'demo-user-uuid',
+          email: secretEmail,
+          user_metadata: { full_name: 'Panitia Demo' },
+        },
+      },
+      error: null,
+    });
+
+    const seedSpy = jest.spyOn(demoSeed, 'seedCompetitionDemoData').mockResolvedValueOnce({
+      orchards: 3,
+      blocks: 8,
+      inventoryItems: 4,
+      stockMovements: 5,
+      doseRules: 2,
+      careRules: 4,
+      workSchedules: 5,
+      approvals: 3,
+      realizations: 1,
+      recommendations: 3,
+      conversations: 1,
+      auditLogs: 8,
+      created: 0,
+      skipped: true,
+      seedVersion: demoSeed.DEMO_SEED_VERSION,
+      checkMs: 12,
+      seedMs: 0,
+    });
+    const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+
+    const ensureProfile = jest.fn().mockResolvedValue(null);
+    const service = new DemoAuthService(
+      makeConfig({
+        DEMO_MODE_ENABLED: 'true',
+        DEMO_ACCOUNT_EMAIL: secretEmail,
+        DEMO_ACCOUNT_PASSWORD: secretPassword,
+      }),
+      { isConnected: () => true, db: {} } as unknown as FirestoreService,
+      { ensureProfile } as unknown as UsersService,
+    );
+
+    const res = await service.createDemoSession('10.0.0.2');
+    expect(res.isDemo).toBe(true);
+    expect(res.session.access_token).toBe(secretAccessToken);
+    expect(ensureProfile).toHaveBeenCalledTimes(1);
+    expect(seedSpy).toHaveBeenCalledTimes(1);
+
+    const loggedText = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(loggedText).toContain('authMs=');
+    expect(loggedText).toContain('profileMs=');
+    expect(loggedText).toContain('seedCheckMs=12');
+    expect(loggedText).toContain('seedMs=0');
+    expect(loggedText).toContain('seedSkipped=true');
+    expect(loggedText).toContain('totalMs=');
+    expect(loggedText).not.toContain(secretEmail);
+    expect(loggedText).not.toContain(secretPassword);
+    expect(loggedText).not.toContain(secretAccessToken);
+    expect(loggedText).not.toContain(secretRefreshToken);
+
+    seedSpy.mockRestore();
+    logSpy.mockRestore();
   });
 });

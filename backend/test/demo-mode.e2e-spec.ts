@@ -5,7 +5,8 @@ import { randomUUID } from 'crypto';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
-import { demoDocId, seedCompetitionDemoData } from '../src/auth/demo-seed';
+import { demoDocId, demoSeedStateKey, DEMO_SEED_VERSION, seedCompetitionDemoData } from '../src/auth/demo-seed';
+import { COLLECTIONS } from '../src/database/firestore/collections';
 import { SupabaseService } from '../src/common/supabase.service';
 import { FirestoreService } from '../src/database/firestore/firestore.service';
 import { FarmRepository } from '../src/database/repositories/farm.repository';
@@ -312,5 +313,73 @@ describe('Mode Demo Agrowana — isolasi, HITL, reset aman, dan 8 komoditas (Fir
     expect(ureaAfterReset.currentStock).toBe(80);
     expect((await farm.getOrchard(realUserId, realOrchard.id)).name).toBe('Kebun Asli Rahasia');
     expect((await inventory.getItem(realUserId, realItem.id)).currentStock).toBe(50);
+  });
+
+  it('mengoptimalkan seeding dengan penanda persisten, mendeteksi partial seed, aman terhadap race condition, dan tidak menimpa edit panitia', async () => {
+    const freshDemoId = randomUUID();
+    const markerRef = firestore.db.collection(COLLECTIONS.uniqueKeys).doc(demoSeedStateKey(freshDemoId));
+
+    // 1. Login pertama: seeding awal membuat seluruh data + penanda COMPLETE
+    const first = await seedCompetitionDemoData(firestore.db, freshDemoId);
+    expect(first.skipped).toBe(false);
+    expect(first.created).toBe(49);
+    expect(first.seedVersion).toBe(DEMO_SEED_VERSION);
+    const markerAfterFirst = (await markerRef.get()).data();
+    expect(markerAfterFirst?.status).toBe('COMPLETE');
+    expect(markerAfterFirst?.seedVersion).toBe(DEMO_SEED_VERSION);
+
+    // 2. Ubah data demo (simulasi panitia mengedit nama kebun & stok)
+    const bogorRef = firestore.db.collection(COLLECTIONS.orchards).doc(demoDocId(freshDemoId, 'orchard-bogor'));
+    await bogorRef.update({ name: 'Kebun Diedit Panitia (DATA DEMO)' });
+
+    // 3. Login kedua: melewati seluruh proses seeding (hanya 1 pembacaan marker, tidak menimpa edit)
+    const batchSpy = jest.spyOn(firestore.db, 'batch');
+    const getAllSpy = jest.spyOn(firestore.db, 'getAll');
+    const second = await seedCompetitionDemoData(firestore.db, freshDemoId);
+    expect(second.skipped).toBe(true);
+    expect(second.created).toBe(0);
+    expect(second.seedMs).toBe(0);
+    expect(batchSpy).not.toHaveBeenCalled();
+    // firebase-admin mengimplementasikan markerRef.get() di atas getAll(markerRef):
+    // pastikan hanya tepat 1 panggilan dengan tepat 1 dokumen penanda (bukan 52 dokumen seed).
+    expect(getAllSpy).toHaveBeenCalledTimes(1);
+    expect(getAllSpy.mock.calls[0]).toHaveLength(1);
+    batchSpy.mockRestore();
+    getAllSpy.mockRestore();
+
+    // Edit panitia tetap utuh
+    expect((await bogorRef.get()).data()?.name).toBe('Kebun Diedit Panitia (DATA DEMO)');
+
+    // 4. Simulasi seeding parsial: hapus 2 dokumen dan set marker belum COMPLETE (IN_PROGRESS)
+    const deletedBlockRef = firestore.db.collection(COLLECTIONS.blocks).doc(demoDocId(freshDemoId, 'block-tea'));
+    const deletedInvRef = firestore.db.collection(COLLECTIONS.inventory).doc(demoDocId(freshDemoId, 'inv-compost'));
+    await Promise.all([
+      deletedBlockRef.delete(),
+      deletedInvRef.delete(),
+      markerRef.set({ status: 'IN_PROGRESS', seedVersion: DEMO_SEED_VERSION, ownerId: freshDemoId }, { merge: true }),
+    ]);
+
+    const repaired = await seedCompetitionDemoData(firestore.db, freshDemoId);
+    expect(repaired.skipped).toBe(false);
+    expect(repaired.created).toBe(2);
+    expect((await deletedBlockRef.get()).exists).toBe(true);
+    expect((await deletedInvRef.get()).exists).toBe(true);
+    expect((await markerRef.get()).data()?.status).toBe('COMPLETE');
+    // Edit panitia yang sudah ada tidak tertimpa saat perbaikan parsial
+    expect((await bogorRef.get()).data()?.name).toBe('Kebun Diedit Panitia (DATA DEMO)');
+
+    // 5. Simulasi dua login bersamaan pada akun baru: tidak menghasilkan duplikat / error
+    const concurrentDemoId = randomUUID();
+    const [resA, resB] = await Promise.all([
+      seedCompetitionDemoData(firestore.db, concurrentDemoId),
+      seedCompetitionDemoData(firestore.db, concurrentDemoId),
+    ]);
+    expect([resA.skipped, resB.skipped].sort()).toEqual([false, true]);
+    expect(resA.created + resB.created).toBe(49);
+    const concurrentOrchards = await firestore.db
+      .collection(COLLECTIONS.orchards)
+      .where('ownerId', '==', concurrentDemoId)
+      .get();
+    expect(concurrentOrchards.size).toBe(3);
   });
 });

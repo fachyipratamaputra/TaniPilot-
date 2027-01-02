@@ -114,6 +114,7 @@ export class DemoAuthService {
   }
 
   async createDemoSession(clientKey = 'unknown'): Promise<DemoSessionResponse> {
+    const totalStart = Date.now();
     this.enforceRateLimit(clientKey);
 
     const { enabled, email, password, supabaseUrl, supabaseKey } = this.getDemoConfig();
@@ -136,23 +137,28 @@ export class DemoAuthService {
       },
     });
 
+    const authStart = Date.now();
     let authResult: Awaited<ReturnType<typeof ephemeralClient.auth.signInWithPassword>>;
     try {
       authResult = await ephemeralClient.auth.signInWithPassword({ email, password });
     } catch {
-      this.logger.warn('Koneksi ke Supabase Auth gagal saat membuat sesi demo.');
+      const authMs = Date.now() - authStart;
+      this.logger.warn(
+        `Koneksi ke Supabase Auth gagal saat membuat sesi demo (authMs=${authMs}, totalMs=${Date.now() - totalStart}).`,
+      );
       throw new ServiceUnavailableException(
         'Layanan autentikasi Supabase sedang tidak dapat dijangkau. Coba beberapa saat lagi.',
       );
     }
+    const authMs = Date.now() - authStart;
 
     const { data, error } = authResult;
     if (error || !data.session || !data.user?.email) {
-      // Log hanya kode/status non-rahasia; JANGAN pernah mencetak email, password, atau token.
+      // Log hanya kode/status/durasi non-rahasia; JANGAN pernah mencetak email, password, atau token.
       const errorStatus = (error as { status?: number } | null)?.status;
       const errorCode = (error as { code?: string } | null)?.code;
       this.logger.warn(
-        `Gagal mengautentikasi akun demo ke Supabase Auth (status=${errorStatus ?? 'unknown'}, code=${errorCode ?? 'unknown'}).`,
+        `Gagal mengautentikasi akun demo ke Supabase Auth (status=${errorStatus ?? 'unknown'}, code=${errorCode ?? 'unknown'}, authMs=${authMs}, totalMs=${Date.now() - totalStart}).`,
       );
       if (errorStatus === 429 || errorCode === 'over_request_rate_limit') {
         throw new HttpException(
@@ -176,16 +182,27 @@ export class DemoAuthService {
         ? data.user.user_metadata.full_name.trim()
         : 'Panitia Kompetisi (Mode Demo)';
 
+    const profileStart = Date.now();
     await this.usersService.ensureProfile({
       id: data.user.id,
       email: data.user.email,
       fullName,
     });
+    const profileMs = Date.now() - profileStart;
 
     let demoSeeded: DemoSeedSummary | null = null;
+    let seedCheckMs = 0;
+    let seedMs = 0;
     if (this.firestore.isConnected()) {
       demoSeeded = await seedCompetitionDemoData(this.firestore.db, data.user.id);
+      seedCheckMs = demoSeeded.checkMs ?? 0;
+      seedMs = demoSeeded.seedMs ?? 0;
     }
+
+    const totalMs = Date.now() - totalStart;
+    this.logger.log(
+      `Sesi demo siap (authMs=${authMs}, profileMs=${profileMs}, seedCheckMs=${seedCheckMs}, seedMs=${seedMs}, seedSkipped=${demoSeeded?.skipped ?? true}, seedCreated=${demoSeeded?.created ?? 0}, totalMs=${totalMs}).`,
+    );
 
     return {
       isDemo: true,
